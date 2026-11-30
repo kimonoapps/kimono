@@ -488,6 +488,7 @@ private fun NotesList(model: NotesModel, platform: app.kimono.data.Platform, acc
                 }
                 if (searching) ListHeadButton("close", "Stop searching", onClick = endSearch)
                 else {
+                    ListHeadButton("search", "Search notes") { model.askSearch() }
                     /* Who has it: share it, or leave one shared with you. */
                     if (notebook != null) ListHeadButton("people", if (notebook.sharedWithYou) "Leave" else "Share") { if (notebook.sharedWithYou) leaving = notebook else sharing = notebook.id to true }
                     /* A note in the place you're looking at. */
