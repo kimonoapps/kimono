@@ -5,19 +5,20 @@ import { SkeletonRows } from "@/components/skeleton";
 import { rise, riseWhenReady, slide } from "@/components/motion";
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCrossTo } from "@/components/crossing";
 import { useFileDrop } from "@/components/file-drop";
 import { InkCrest } from "@/components/ink-crest";
 import { AppBloom, BackButton, Choice, cx, EmptyState, InkBlot, InkPortraitFrame, InkWave, InkLoader, PageHeader, Seal, SearchField, Toast as KataToast, type ToastMessage } from "@kimono/ui";
 import { Portrait as Face } from "@/components/portrait";
 import { knowPeople, PeopleSearch, usePeopleBook } from "@/components/people-search";
-import { AccessChoice, ShareFind } from "@/components/share-access";
+import { ShareSheet } from "@/components/share-sheet";
 import {
   contentUrl, drive, DriveProblem, extension, hasThumb, isText, kindOf, linkUrl, thumbUrl, readableSize, shared, spaceLinkUrl, upload, when,
   type Crests, type Download, type DriveNode, type Folder, type LinkAccess, type Person, type Role, type ShareInfo, type SharedSpace, type Space, type SpaceDetail,
 } from "./api";
 import { Icon, type IconName } from "./icons";
+import { driveHref, legacyPlace, placeOf, segment, type DrivePlace } from "./place";
 import { FilePreview, TypeMark } from "@/components/file-preview/file-preview";
 
 /* Markdown's reader loads only when a Markdown file is opened. */
@@ -25,10 +26,10 @@ import { FilePreview, TypeMark } from "@/components/file-preview/file-preview";
 /*
  * 帳 Kimono Drive on the web, layout A (Ledger). One page: the sidebar of
  * spaces, the sheet for where you are, and the tray of uploads, which keeps
- * going as you move between folders. Where you are lives in the address
- * (?space=…&folder=…), so it can be shared and survives a reload.
+ * going as you move between folders. Where you are is the address's path
+ * (/drive/<space>/<folder>, see ./place.ts), so it can be shared and survives a reload.
  *
- * The same sheet opens a space for someone holding its link (/s/<token>):
+ * The same sheet opens a space for someone holding its link (/s/<token>[/<folder>]):
  * no sidebar, no people, and only what the link allows.
  */
 
@@ -48,12 +49,19 @@ const SHARED = "shared-with-you";
 const sharedRoom: Space = { id: SHARED, name: "Shared with you", crest: "", color: "", rootId: SHARED, role: "viewer", members: 0, createdBy: "" };
 const sharedTop: DriveNode = { id: SHARED, spaceId: SHARED, parentId: null, kind: "folder", name: sharedRoom.name, size: 0, mime: null, createdBy: "", updatedAt: 0, trashedAt: null, link: null, role: "viewer" };
 
-/** Where you are is this page's own state, kept in the address: the next entry in history, no crossing. */
-function goTo(base: string, to: Record<string, string | null>) {
-  const next = new URLSearchParams();
-  for (const [key, value] of Object.entries(to)) if (value) next.set(key, value);
-  window.history.pushState(null, "", `${base}${next.size ? `?${next}` : ""}`);
+/**
+ * Where you are is this page's own state, kept in the address: the next entry
+ * in history, no crossing and no trip to the server (Next syncs pushState into
+ * usePathname). An older query-style address is swapped for its path in place.
+ */
+function goTo(href: string, replace = false) {
+  if (replace) window.history.replaceState(null, "", href);
+  else window.history.pushState(null, "", href);
 }
+
+/** A link's address for the guest sheet: /s/<token>[/<folder>][?file=<id>]. */
+const guestHref = (token: string, folder: string | null, file: string | null) =>
+  `/s/${encodeURIComponent(token)}${folder ? `/${encodeURIComponent(folder)}` : ""}${file ? `?file=${encodeURIComponent(file)}` : ""}`;
 
 /* ── uploads, which outlive the folder they started in ── */
 
@@ -177,10 +185,12 @@ const guestName = {
 /* ── Drive, signed in ── */
 
 export function DriveApp({ me }: { me: Me }) {
+  const pathname = usePathname();
   const params = useSearchParams();
-  const view = params.get("view");
-  const spaceParam = params.get("space");
-  const folderParam = params.get("folder");
+  const legacy = legacyPlace((key) => params.get(key));
+  const { view, space: spaceParam, folder: folderParam } = legacy ?? placeOf(pathname);
+  const legacyHref = legacy ? driveHref(legacy, params.get("file")) : null;
+  useEffect(() => { if (legacyHref) goTo(legacyHref, true); }, [legacyHref]);
   // Drive moves by its own address, not by page: each new space or view slides its sheet in.
   const where = `${view ?? ""}|${spaceParam ?? ""}`;
   const body = useRef<HTMLDivElement>(null);
@@ -212,7 +222,7 @@ export function DriveApp({ me }: { me: Me }) {
     return () => { live = false; };
   }, []);
 
-  const go = useCallback((to: Record<string, string | null>) => goTo("/drive", to), []);
+  const go = useCallback(({ file, ...place }: Partial<DrivePlace> & { file?: string | null }) => goTo(driveHref(place, file)), []);
   const current = spaces?.find((s) => s.id === spaceParam) ?? (view ? null : spaces?.[0] ?? null);
   /* Trash, Recent and a space's settings name the tab here; a space or Shared with you names it in SpaceView. */
   useTabTitle(view === "trash" ? "Trash" : view === "recent" ? "Recent" : view === "settings" && current ? `${current.name} settings` : null, "Kimono Drive");
@@ -285,7 +295,12 @@ export function DriveApp({ me }: { me: Me }) {
 /* ── Drive, through a space's link ── */
 
 export function GuestDrive({ token, space, mark }: { token: string; space: SharedSpace; mark: string }) {
+  const pathname = usePathname();
   const params = useSearchParams();
+  /* /s/<token>/<folder>; an older ?folder= is read, then swapped for the path. */
+  const legacyFolder = params.get("folder");
+  const folder = legacyFolder || segment(pathname.split("/")[3] ?? "") || null;
+  useEffect(() => { if (legacyFolder) goTo(guestHref(token, legacyFolder, params.get("file")), true); }, [legacyFolder, token, params]);
   const [toast, setToast] = useToast();
   const uploads = useUploads();
   const asSpace = useMemo((): Space => ({
@@ -298,11 +313,11 @@ export function GuestDrive({ token, space, mark }: { token: string; space: Share
       <SpaceView
         space={asSpace}
         guest={guest}
-        folderId={params.get("folder") || space.rootId}
+        folderId={folder || space.rootId}
         openFile={params.get("file")}
         people={{}}
         landed={uploads.landed}
-        onGo={(folder, file) => goTo(`/s/${token}`, { folder: folder === space.rootId ? null : folder, file: file ?? null })}
+        onGo={(to, file) => goTo(guestHref(token, to === space.rootId ? null : to, file ?? null))}
         onUpload={(files, folderId) => uploads.start(files, folderId, space.name, { link: token, name: guestName.get().trim() || undefined })}
         onToast={setToast}
       />
@@ -754,7 +769,7 @@ function SpaceView({ space, guest = null, room = false, me, folderId, openFile, 
     </FloatingMenu> : null}
 
     {naming && folder ? <NameDialog title="New folder" action="Make it" onClose={() => setNaming(false)} onSave={async (folderName) => { await drive.createFolder(folder.folder.id, folderName); setNaming(false); await load(); }} /> : null}
-    {sharing && me ? <ShareDialog node={sharing} me={me} people={people} canEdit={editable(sharing)} onClose={(changed) => { setSharing(null); if (changed) void load(); }} /> : null}
+    {sharing && me ? <ShareDialog node={sharing} me={me} canEdit={editable(sharing)} onClose={(changed) => { setSharing(null); if (changed) void load(); }} /> : null}
     {moving ? <MoveDialog space={space} nodes={moving} onClose={() => setMoving(null)} onMove={async (target) => {
       const nodes = moving;
       setMoving(null);
@@ -808,8 +823,8 @@ const NOTES_TINT = "#b56d78";
 /** Where a notebook or chat opens, in its own app; null for anything Drive opens itself. */
 function appHref(node: DriveNode): string | null {
   if (node.kind !== "folder") return null;
-  if (node.purpose === "notebook") return `/notes?notebook=${encodeURIComponent(node.id)}`;
-  if (node.purpose === "chat" && node.ref) return `/code#w=${encodeURIComponent(node.ref)}`;
+  if (node.purpose === "notebook") return `/notes/${encodeURIComponent(node.id)}`;
+  if (node.purpose === "chat" && node.ref) return `/code/${encodeURIComponent(node.ref)}`;
   return null;
 }
 
@@ -1004,18 +1019,17 @@ function NameDialog({ title, action, initial = "", onClose, onSave }: { title: s
 }
 
 /**
- * Sharing a folder or file with people outside its space, like a document:
- * each able to view or edit (components/share-access), taken off with ×, every
- * change applied as it is made. Viewers see who has it, and no switches.
+ * Sharing a folder or file with people outside its space, in the sheet every app
+ * shares with (components/share-sheet): each able to view or edit, taken off with
+ * ×, and for a file its link, for anyone to view or edit. Every change applies as
+ * it's made; viewers see who has it, and nothing to change.
  */
-function ShareDialog({ node, me, people, canEdit, onClose }: { node: DriveNode; me: Me; people: Record<string, Person>; canEdit: boolean; onClose: (changed: boolean) => void }) {
+function ShareDialog({ node, me, canEdit, onClose }: { node: DriveNode; me: Me; canEdit: boolean; onClose: (changed: boolean) => void }) {
   const [info, setInfo] = useState<ShareInfo | null>(null);
   const [busy, setBusy] = useState<Set<string>>(() => new Set());
   const [problem, setProblem] = useState<string | null>(null);
   const [changed, setChanged] = useState(false);
   useEffect(() => { drive.shares(node.id).then(setInfo, (error) => setProblem(problemText(error))); }, [node.id]);
-  const nameOf = (username: string) => people[username.toLowerCase()]?.name ?? username;
-  const isMe = (username: string) => username.toLowerCase() === me.username.toLowerCase();
   const working = (key: string, on: boolean) => setBusy((now) => { const next = new Set(now); if (on) next.add(key); else next.delete(key); return next; });
   const change = async (username: string, role: "editor" | "viewer" | null) => {
     setProblem(null); working(username, true);
@@ -1027,34 +1041,25 @@ function ShareDialog({ node, me, people, canEdit, onClose }: { node: DriveNode; 
     } catch (error) { setProblem(problemText(error)); }
     finally { working(username, false); }
   };
-  const taken = [me.username, ...(info?.shares ?? []).map((x) => x.username)];
-  const lead = info && info.space.name && info.space.members > 1 ? `Everyone in ${info.space.name} can see this.` : undefined;
-  const can = (role: string) => role === "editor" ? "Can edit" : "Can view";
-  return <Dialog title={`Share “${node.name}”`} lead={lead} onClose={() => onClose(changed)} footer={<>
-    <span className={cx("left", problem && "bad")} role={problem ? "alert" : undefined}>{problem}</span>
-    <Seal type="button" onClick={() => onClose(changed)}>Done</Seal>
-  </>}>
-    {info === null && !problem ? <SkeletonRows rows={2} /> : null}
-    {info && canEdit ? <div className="dv-share-add">
-      <ShareFind className="dv-share-find" autoFocus skip={taken} onAdd={(p, access) => change(p.username, access === "edit" ? "editor" : "viewer")} />
-    </div> : null}
-    {info && (info.shares.length || info.inherited.length) ? <ul className="dv-people">
-      {info.shares.map((m) => <li key={m.username} className={cx(!canEdit && "is-in")}>
-        <Portrait person={people[m.username.toLowerCase()]} username={m.username} size={36} />
-        <span className="dv-who"><b>{nameOf(m.username)}{isMe(m.username) ? " (you)" : ""}</b><small>{canEdit ? `@${m.username}` : can(m.role)}</small></span>
-        {busy.has(m.username) ? <InkLoader className="dv-saving" label="Saving" /> : null}
-        {canEdit ? <>
-          <AccessChoice who={nameOf(m.username)} value={m.role === "editor" ? "edit" : "view"} disabled={busy.has(m.username)}
-            onChange={(next) => void change(m.username, next === "edit" ? "editor" : "viewer")} />
-          <button type="button" className="dv-more" aria-label={`Take ${nameOf(m.username)} off`} title="Take off" disabled={busy.has(m.username)} onClick={() => void change(m.username, null)}><Icon name="close" /></button>
-        </> : null}
-      </li>)}
-      {info.inherited.map((m) => <li key={`${m.via.id}-${m.username}`} className="is-in">
-        <Portrait person={people[m.username.toLowerCase()]} username={m.username} size={36} />
-        <span className="dv-who"><b>{nameOf(m.username)}{isMe(m.username) ? " (you)" : ""}</b><small>{can(m.role)} · through {m.via.name}</small></span>
-      </li>)}
-    </ul> : info && !canEdit ? <p className="dv-quiet-text">Only you have it.</p> : null}
-  </Dialog>;
+  const setLink = async (access: "off" | "view" | "edit") => {
+    setProblem(null); working("link", true);
+    try {
+      if (access === "off") { await drive.unlink(node.id); setInfo((now) => now && { ...now, link: null }); }
+      else { const next = await drive.setLink(node.id, access); setInfo((now) => now && { ...now, link: next }); }
+      setChanged(true);
+    } catch (error) { setProblem(problemText(error)); }
+    finally { working("link", false); }
+  };
+  const role = (r: string) => r === "editor" ? "edit" as const : "view" as const;
+  return <ShareSheet name={node.name} me={me.username} loading={info === null && !problem} problem={problem} canChange={canEdit} busy={busy}
+    lead={info && info.space.name && info.space.members > 1 ? `Everyone in ${info.space.name} can see this.` : undefined}
+    people={(info?.shares ?? []).map((m) => ({ username: m.username, access: role(m.role) }))}
+    through={(info?.inherited ?? []).map((m) => ({ username: m.username, access: role(m.role), note: `through ${m.via.name}` }))}
+    onAdd={(p, access) => change(p.username, access === "edit" ? "editor" : "viewer")}
+    onAccess={(username, access) => change(username, access === "edit" ? "editor" : "viewer")}
+    onRemove={(username) => change(username, null)}
+    link={info?.linkable ? { access: info.link?.access ?? "off", url: info.link?.url ?? null, busy: busy.has("link"), onChange: setLink } : null}
+    onClose={() => onClose(changed)} />;
 }
 
 /** Move to…: the space's folders, browsed like the folder view, and "Move here". */
