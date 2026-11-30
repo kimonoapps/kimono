@@ -179,7 +179,8 @@ fun RoomBar(app: RoomApp, route: String?, launcherApp: LauncherApp?, me: Account
         val shown by androidx.compose.animation.core.animateFloatAsState(if (chosen >= 0 || holding) 1f else 0f)
         fun slotAt(x: Float) = if (slotPx == 0f) -1 else (x / slotPx).toInt().coerceIn(0, slots.lastIndex)
         val current by androidx.compose.runtime.rememberUpdatedState(slots)
-        val gestures = Modifier.pointerInput(Unit) {
+        /* Keyed on the slots and their width: a bar of another app (two rooms, not three) must not hit-test with the last one's sizes. */
+        val gestures = Modifier.pointerInput(slots.size, slotPx) {
             awaitEachGesture {
                 val down = awaitFirstDown()
                 var held = false
