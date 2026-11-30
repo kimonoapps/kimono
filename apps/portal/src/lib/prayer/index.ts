@@ -11,7 +11,7 @@ import { stateDir } from "../state";
 import { prayerConfig, type PrayerConfig } from "./config";
 import { PrayerProblem, type Place, type Timetable } from "./model";
 import {
-  calculatedAt, calculatedPlace, calculatedTimes, distance, findMosques, isoDay, linkOf, masjidboxFind, masjidboxFromLink, masjidboxMatch, masjidboxTimes, mawaqitFromLink,
+  calculatedAt, calculatedPlace, calculatedTimes, distance, findMosques, isoDay, linkOf, masjidboxFind, masjidboxFromLink, masjidboxMatch, masjidboxTimes, mawaqitFromLink, words, whereIs, masjidboxZone,
   mawaqitMatch, mawaqitTimes, mosquesAround, mosquesNamedAround, parseCalculatedId, townAt, townNamed, validZone, type Fetched, type Found, type PlaceRecord, type Town,
 } from "./sources";
 
@@ -282,7 +282,43 @@ function trim(table: Timetable): Timetable {
 
 /* ---------- someone's place ---------- */
 
-export type Mine = { place: Place | null; timetable: Timetable | null; recent: Place[]; problem?: string };
+/** `better`: for a mosque whose times are only calculated, mosques of the same name that keep their own (with iqama), to switch to. */
+export type Mine = { place: Place | null; timetable: Timetable | null; recent: Place[]; problem?: string; better?: Place[] };
+
+/*
+ * A mosque picked from the map has times calculated where it stands, and no iqama.
+ * When MasjidBox (or a mosque someone here already added) has one by the same name,
+ * that's very likely the one meant: it's offered, never switched to unasked. The ones
+ * whose address names the same town come first. Asked once a day per place.
+ */
+const betterKept = new Map<string, { at: number; places: PlaceRecord[] }>();
+async function betterFor(place: PlaceRecord): Promise<PlaceRecord[]> {
+  if (place.kind !== "calculated" || place.name === "Where you are") return [];
+  const own = words(place.name);
+  if (!own.size) return [];
+  const kept = betterKept.get(place.id);
+  if (kept && Date.now() - kept.at < 24 * HOUR) return kept.places;
+  const named = (p: PlaceRecord) => p.kind !== "calculated" && [...own].every((w) => words(p.name).has(w));
+  const known = (db().prepare("SELECT data FROM places").all() as { data: string }[]).map((r) => JSON.parse(r.data) as PlaceRecord).filter(named);
+  /* MasjidBox's search is picky: the name as picked, and the name alone ("Al Tawheed" for "Al Tawheed Mosque"). */
+  const bare = fold(place.name).split(" ").filter((w) => w.length < 3 || words(w).size).join(" ");
+  const asked = await Promise.all([...new Set([place.name, bare])].filter((q) => q.trim().length >= 3).map((q) => masjidboxFind(q).catch(() => [] as PlaceRecord[])));
+  const boxed = asked.flat().filter(named);
+  /* Nearest the mosque picked first: MasjidBox gives an address and no position, so the address is looked up. */
+  const from = { lat: place.latitude!, lon: place.longitude! };
+  const all = [...known, ...boxed].filter((p, i, list) => list.findIndex((o) => o.id === p.id) === i).slice(0, 6);
+  /* The same time zone as the one picked comes first (a masjid across the country is rarely the one meant), then the nearest. */
+  const placed = await Promise.all(all.map(async (p) => {
+    const [at, zone] = await Promise.all([
+      typeof p.latitude === "number" && typeof p.longitude === "number" ? { lat: p.latitude, lon: p.longitude } : p.detail ? whereIs(p.detail) : null,
+      p.kind === "masjidbox" && p.slug ? masjidboxZone(p.slug) : null,
+    ]);
+    return { p, away: at ? distance(from, at) : 1e6, apart: zone && zone !== place.timezone ? 1 : 0 };
+  }));
+  const places = placed.sort((a, b) => a.apart - b.apart || a.away - b.away).map(({ p }) => p).slice(0, 3);
+  betterKept.set(place.id, { at: Date.now(), places });
+  return places;
+}
 
 export async function mine(config: PrayerConfig, username: string): Promise<Mine> {
   const rows = db().prepare("SELECT place FROM choices WHERE username = ? ORDER BY chosen_at DESC LIMIT 6").all(username.toLowerCase()) as { place: string }[];
@@ -290,7 +326,11 @@ export async function mine(config: PrayerConfig, username: string): Promise<Mine
   const place = recent[0] ?? null;
   if (!place) return { place: null, timetable: null, recent };
   try {
-    return { place, timetable: await timetable(config, place.id), recent };
+    /* The suggestion waits a couple of seconds at most; it's there next time if it takes longer. */
+    const record = knownPlace(place.id);
+    const better = record ? await Promise.race([betterFor(record).catch(() => []), new Promise<PlaceRecord[]>((done) => setTimeout(() => done([]), 2500))]) : [];
+    const extra = better.length ? { better: better.map((p) => publicPlace(rememberPlace(p))) } : {};
+    return { place, timetable: await timetable(config, place.id), recent, ...extra };
   } catch (error) {
     return { place, timetable: null, recent, problem: error instanceof PrayerProblem ? error.message : "The prayer times couldn't be reached. Try again in a moment." };
   }
