@@ -24,7 +24,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
@@ -184,11 +183,22 @@ fun RoomBar(app: RoomApp, route: String?, launcherApp: LauncherApp?, me: Account
             awaitEachGesture {
                 val down = awaitFirstDown()
                 var held = false
+                /* Pressed on the lit pill itself, a slide takes it along at once: no hold needed to pick up what's already under your finger. */
+                val onPill = slotAt(down.position.x).let { it >= 0 && it == current.indexOfFirst { s -> s.selected } }
                 val up = try {
-                    withTimeout(viewConfiguration.longPressTimeoutMillis) { waitForUpOrCancellation() }
+                    withTimeout(viewConfiguration.longPressTimeoutMillis) {
+                        var lifted: androidx.compose.ui.input.pointer.PointerInputChange? = null
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) { lifted = change; break }
+                            if (change.isConsumed) break
+                            if (onPill && kotlin.math.abs(change.position.x - down.position.x) > viewConfiguration.touchSlop) { held = true; break }
+                        }
+                        lifted
+                    }
                 } catch (_: androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException) { held = true; null }
                 if (!held) { if (up != null) { up.consume(); current.getOrNull(slotAt(up.position.x))?.onClick?.invoke() }; return@awaitEachGesture }
-                /* Held: the pill comes to the finger and follows it. */
+                /* Held (or slid off the lit pill): the pill comes to the finger and follows it. */
                 holding = true
                 haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                 val half = slotPx / 2
