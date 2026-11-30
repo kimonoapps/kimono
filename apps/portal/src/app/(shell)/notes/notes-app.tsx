@@ -9,7 +9,8 @@ import { Choice, cx, InkBlot, InkPortraitFrame, InkLoader, Seal } from "@kimono/
 import { HoldSeal } from "@/components/hold-seal";
 import { InkCrest } from "@/components/ink-crest";
 import { Portrait as Face } from "@/components/portrait";
-import { knowPeople, PeopleSearch, usePeopleBook } from "@/components/people-search";
+import { usePeopleBook } from "@/components/people-search";
+import { AccessChoice, ShareFind } from "@/components/share-access";
 import { SkeletonRows } from "@/components/skeleton";
 import { swap } from "@/components/motion";
 import { notes, when, type Cursor, type Library, type Note, type Notebook, type Person, type Section, type Shareable, type Sharing } from "./api";
@@ -829,7 +830,7 @@ function ShareSheet({ thing, me, owner, people, publicLinks, onClose }: { thing:
     <div className="nt-share-body">
       {info === null && !problem ? <SkeletonRows rows={2} mark={false} /> : null}
       {info && editing ? <div className="nt-share-find">
-        <PeopleSearch autoFocus skip={taken} onPick={(p) => { knowPeople([p]); void change(p.username, "editor"); }} />
+        <ShareFind autoFocus skip={taken} onAdd={(p, access) => change(p.username, access === "edit" ? "editor" : "viewer")} />
       </div> : null}
       {info ? <ul className="nt-share-people">
         <li className="nt-share-person">
@@ -840,9 +841,8 @@ function ShareSheet({ thing, me, owner, people, publicLinks, onClose }: { thing:
           <Faces usernames={[m.username]} people={people} size={36} />
           <span className="nt-share-who"><b>{nameOf(m.username)}{m.username.toLowerCase() === me.toLowerCase() ? " (you)" : ""}</b><small>{editing ? `@${m.username}` : m.role === "editor" ? "Can edit" : "Can view"}</small></span>
           {editing && m.username.toLowerCase() !== me.toLowerCase() ? <>
-            <Choice compact aria-label={`What ${nameOf(m.username)} can do`} className="nt-share-can" value={m.role} disabled={busy.has(m.username)}
-              options={[{ value: "viewer", label: "Can view" }, { value: "editor", label: "Can edit" }]}
-              onChange={(next) => void change(m.username, next as "editor" | "viewer")} />
+            <AccessChoice who={nameOf(m.username)} className="nt-share-can" value={m.role === "editor" ? "edit" : "view"} disabled={busy.has(m.username)}
+              onChange={(next) => void change(m.username, next === "edit" ? "editor" : "viewer")} />
             <button type="button" className="nt-roundbutton" aria-label={`Remove ${nameOf(m.username)}`} title="Remove" disabled={busy.has(m.username)} onClick={() => void change(m.username, null)}><Icon name="close" /></button>
           </> : null}
         </li>)}

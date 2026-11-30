@@ -9,9 +9,10 @@ import { useSearchParams } from "next/navigation";
 import { useCrossTo } from "@/components/crossing";
 import { useFileDrop } from "@/components/file-drop";
 import { InkCrest } from "@/components/ink-crest";
-import { AppBloom, BackButton, Choice, cx, EmptyState, InkBlot, InkPortraitFrame, InkWave, InkLoader, Joint, PageHeader, Seal, SearchField, Toast as KataToast, type ToastMessage } from "@kimono/ui";
+import { AppBloom, BackButton, Choice, cx, EmptyState, InkBlot, InkPortraitFrame, InkWave, InkLoader, PageHeader, Seal, SearchField, Toast as KataToast, type ToastMessage } from "@kimono/ui";
 import { Portrait as Face } from "@/components/portrait";
 import { knowPeople, PeopleSearch, usePeopleBook } from "@/components/people-search";
+import { AccessChoice, ShareFind } from "@/components/share-access";
 import {
   contentUrl, drive, DriveProblem, extension, hasThumb, isText, kindOf, linkUrl, thumbUrl, readableSize, shared, spaceLinkUrl, upload, when,
   type Crests, type Download, type DriveNode, type Folder, type LinkAccess, type Person, type Role, type ShareInfo, type SharedSpace, type Space, type SpaceDetail,
@@ -1004,7 +1005,7 @@ function NameDialog({ title, action, initial = "", onClose, onSave }: { title: s
 
 /**
  * Sharing a folder or file with people outside its space, like a document:
- * each an editor or a viewer on a joint switch, taken off with ×, every
+ * each able to view or edit (components/share-access), taken off with ×, every
  * change applied as it is made. Viewers see who has it, and no switches.
  */
 function ShareDialog({ node, me, people, canEdit, onClose }: { node: DriveNode; me: Me; people: Record<string, Person>; canEdit: boolean; onClose: (changed: boolean) => void }) {
@@ -1035,16 +1036,16 @@ function ShareDialog({ node, me, people, canEdit, onClose }: { node: DriveNode; 
   </>}>
     {info === null && !problem ? <SkeletonRows rows={2} /> : null}
     {info && canEdit ? <div className="dv-share-add">
-      <PeopleSearch className="dv-share-find" autoFocus skip={taken} onPick={(p) => { knowPeople([p]); void change(p.username, "editor"); }} />
+      <ShareFind className="dv-share-find" autoFocus skip={taken} onAdd={(p, access) => change(p.username, access === "edit" ? "editor" : "viewer")} />
     </div> : null}
     {info && (info.shares.length || info.inherited.length) ? <ul className="dv-people">
       {info.shares.map((m) => <li key={m.username} className={cx(!canEdit && "is-in")}>
         <Portrait person={people[m.username.toLowerCase()]} username={m.username} size={36} />
-        <span className="dv-who"><b>{nameOf(m.username)}{isMe(m.username) ? " (you)" : ""}</b><small>{can(m.role)}</small></span>
+        <span className="dv-who"><b>{nameOf(m.username)}{isMe(m.username) ? " (you)" : ""}</b><small>{canEdit ? `@${m.username}` : can(m.role)}</small></span>
         {busy.has(m.username) ? <InkLoader className="dv-saving" label="Saving" /> : null}
         {canEdit ? <>
-          <Joint checked={m.role === "editor"} onText="EDIT" offText="VIEW" label={`${nameOf(m.username)} can edit`} disabled={busy.has(m.username)}
-            onChange={(on) => void change(m.username, on ? "editor" : "viewer")} />
+          <AccessChoice who={nameOf(m.username)} value={m.role === "editor" ? "edit" : "view"} disabled={busy.has(m.username)}
+            onChange={(next) => void change(m.username, next === "edit" ? "editor" : "viewer")} />
           <button type="button" className="dv-more" aria-label={`Take ${nameOf(m.username)} off`} title="Take off" disabled={busy.has(m.username)} onClick={() => void change(m.username, null)}><Icon name="close" /></button>
         </> : null}
       </li>)}

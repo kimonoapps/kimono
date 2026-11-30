@@ -92,6 +92,8 @@ fun ShareSheet(target: ShareTarget, me: String?, platform: Platform, onDismiss: 
     var problem by remember { mutableStateOf<String?>(null) }
     var linkBusy by remember { mutableStateOf(false) }
     val saving = remember { mutableStateListOf<String>() }
+    /* What the next person added may do. */
+    var adding by remember { mutableStateOf("editor") }
     LaunchedEffect(Unit) {
         try { sharing = target.load() } catch (_: KimonoProblem) { problem = DIDNT_WORK }
     }
@@ -137,10 +139,13 @@ fun ShareSheet(target: ShareTarget, me: String?, platform: Platform, onDismiss: 
                     }
                 }
                 if (canEdit) {
-                    Text("Add people", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Add people", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        RoleSwitch(adding) { adding = it }
+                    }
                     /* Anyone who has it already, on its list or through a folder above, isn't offered again. */
                     val taken = (shown.shares.map { it.username } + shown.inherited.map { it.username } + listOfNotNull(me)).toSet()
-                    PeopleSearch(target.people, skip = taken, placeholder = "Name or username", onPick = { change(it.username, "editor") })
+                    PeopleSearch(target.people, skip = taken, placeholder = "Name or username", onPick = { change(it.username, adding) })
                 }
                 /* The public link, at the foot: read-only, no sign-in. */
                 val link = target.link
@@ -181,7 +186,7 @@ private fun Quietly(text: String) = Text(text, style = MaterialTheme.typography.
 private fun RoleSwitch(role: String, onPick: (String) -> Unit) = JointSwitch(listOf("editor" to "Edit", "viewer" to "View"), role, onPick)
 
 @Composable
-private fun JointSwitch(options: List<Pair<String, String>>, chosen: String, onPick: (String) -> Unit) {
+internal fun JointSwitch(options: List<Pair<String, String>>, chosen: String, onPick: (String) -> Unit) {
     SingleChoiceSegmentedButtonRow(Modifier.width(140.dp)) {
         options.forEachIndexed { index, (value, label) ->
             SegmentedButton(selected = chosen == value, onClick = { onPick(value) }, shape = SegmentedButtonDefaults.itemShape(index, options.size), icon = {}) {

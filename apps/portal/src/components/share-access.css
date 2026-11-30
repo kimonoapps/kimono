@@ -1,0 +1,6 @@
+/* 共 Adding someone: the search, and at its end what they'll be able to do. */
+.share-find.share-find { display: flex; align-items: flex-start; gap: var(--k-space-2); }
+.share-find > .people-search { flex: 1; min-width: 0; }
+.share-find .k-search { width: 100%; max-width: none; }
+.share-find > .share-find-can { flex: none; margin-top: 4px; }
+.share-access { flex: none; }
