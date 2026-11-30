@@ -477,13 +477,13 @@ private fun NotesList(model: NotesModel, platform: app.kimono.data.Platform, acc
                     decorationBox = { field -> Box { if (query.isEmpty()) Text("Search notes", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant); field() } },
                 ) else Column(Modifier.weight(1f).padding(start = 2.dp)) {
                     val small = when (place) {
-                        NotePlace.All -> null
+                        NotePlace.All, NotePlace.Shared -> null
                         is NotePlace.InNotebook -> if (notebook?.sharedWithYou == true) "Shared with you" else "Notes"
                         is NotePlace.InSection -> section?.let { model.notebook(it.notebookId)?.name } ?: "Notes"
                     }
                     if (small != null) Text(small, fontSize = 11.5.sp, lineHeight = 11.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 3.dp))
                     Text(
-                        when (place) { NotePlace.All -> "Notes"; is NotePlace.InSection -> section?.name.orEmpty(); is NotePlace.InNotebook -> notebook?.name.orEmpty() },
+                        when (place) { NotePlace.All -> "Notes"; NotePlace.Shared -> "Shared with you"; is NotePlace.InSection -> section?.name.orEmpty(); is NotePlace.InNotebook -> notebook?.name.orEmpty() },
                         fontFamily = MaterialTheme.typography.headlineMedium.fontFamily, fontSize = 18.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold,
                         color = plumColor(), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
@@ -516,7 +516,7 @@ private fun NotesList(model: NotesModel, platform: app.kimono.data.Platform, acc
                 library == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { InkLoader() }
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, top = 0.dp, bottom = 120.dp)) {
                     if (shown.isEmpty()) item(key = "quiet-${place.key}-$searching") {
-                        NotesQuiet(if (searching) "search" else place.key, when { searching && query.isNotBlank() -> "No notes match."; place is NotePlace.InSection -> "Nothing here yet."; else -> "Your notes will be here." }) {
+                        NotesQuiet(if (searching) "search" else place.key, when { searching && query.isNotBlank() -> "No notes match."; place is NotePlace.InSection -> "Nothing here yet."; place == NotePlace.Shared -> "What people share with you will be here."; else -> "Your notes will be here." }) {
                             if (!searching && model.canWrite(place)) TextButton(onClick = { open(model.startNew(place)) }) {
                                 Icon(kimonoIcon("plus"), null, modifier = Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text("New note")
                             }

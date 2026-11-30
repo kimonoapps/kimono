@@ -101,8 +101,8 @@ private val drive = RoomApp("kimono-drive", "Drive", "#5f5596", "file", listOf(R
 private val code = RoomApp(app.kimono.data.Code.APP_ID, "Kimono AI", "#2c7783", "code", listOf(Room("ai/chats", "Chats", "chat", action = true), Room("ai/memory", "For you", "spark")), listOf(Room("ai/connections", "Connections", "link")))
 private val vpn = RoomApp("kimono-vpn", "VPN", "#2f6b7a", "mesh", listOf(Room("vpn", "Devices", "phone"), Room("vpn/people", "People", "person")), listOf(Room("vpn/connect", "Connect", "link")))
 
-/* Notes: Home (all notes) and the bloom; search is in its header. */
-private val notes = RoomApp(app.kimono.data.Notes.APP_ID, "Notes", "#b56d78", "notes", listOf(Room("notes", "Home", "home")))
+/* Notes: Home (all notes) left of the bloom, what's shared with you right; search is in its header. */
+private val notes = RoomApp(app.kimono.data.Notes.APP_ID, "Notes", "#b56d78", "notes", listOf(Room("notes", "Home", "home")), listOf(Room("notes-shared", "Shared with you", "people")))
 
 /* Books: Home left of the bloom, your shelf right. Search is on Home, opened over it. */
 private val books = RoomApp(app.kimono.data.Books.APP_ID, "Books", "#5b6b3f", "book", listOf(Room("books", "Home", "home")), listOf(Room("books/shelf", "Shelf", "book")))
@@ -119,7 +119,7 @@ fun appOfRoom(route: String?): RoomApp? = when (route) {
     "drive", "trash" -> drive
     "code", "ai/new", "ai/new/{in}", "code/{id}", "ai/connections", "ai/memory" -> code
     "vpn", "vpn/people", "vpn/connect" -> vpn
-    "notes", "notes/{notebook}" -> notes
+    "notes", "notes/{notebook}", "notes-shared" -> notes
     "books", "books/shelf" -> books
     "music", "music/you" -> music
     "prayer", "prayer/days" -> prayer
@@ -164,23 +164,44 @@ fun RoomBar(app: RoomApp, route: String?, launcherApp: LauncherApp?, me: Account
         val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
         val scope = androidx.compose.runtime.rememberCoroutineScope()
         var widthPx by remember { mutableStateOf(0f) }
-        val slotPx = if (slots.isEmpty()) 0f else widthPx / slots.size
+        /*
+         * The bloom keeps the middle of the bar whatever the app: it takes one unit there, and each
+         * side's rooms share that side's half evenly, so two rooms on one side and one on the other
+         * still meet the bloom in the centre (the lone one just wider).
+         */
+        val left = app.before.size
+        val right = slots.size - left - 1
+        val sideUnits = maxOf(left, right, 1)
+        val unit = if (widthPx == 0f) 0f else widthPx / (1 + 2 * sideUnits)
+        fun slotWidth(i: Int) = when { i < left -> unit * sideUnits / left; i == left -> unit; else -> unit * sideUnits / right }
+        fun slotStart(i: Int) = when { i < left -> i * unit * sideUnits / left; i == left -> unit * sideUnits; else -> unit * (sideUnits + 1) + (i - left - 1) * unit * sideUnits / right }
+        fun slotMid(i: Int) = slotStart(i) + slotWidth(i) / 2
         /* Where the pill's middle is, in px along the bar. */
         val centre = remember { androidx.compose.animation.core.Animatable(-1f) }
         var holding by remember { mutableStateOf(false) }
         var over by remember { mutableStateOf(-1) }
-        val target = if (chosen >= 0) (chosen + .5f) * slotPx else -1f
-        androidx.compose.runtime.LaunchedEffect(target, slotPx) {
-            if (holding || slotPx == 0f || target < 0f) return@LaunchedEffect
+        val target = if (chosen >= 0) slotMid(chosen) else -1f
+        androidx.compose.runtime.LaunchedEffect(target, unit) {
+            if (holding || unit == 0f || target < 0f) return@LaunchedEffect
             if (centre.value < 0f) centre.snapTo(target)
             else centre.animateTo(target, androidx.compose.animation.core.spring(dampingRatio = .72f, stiffness = 420f))
         }
         val lift by androidx.compose.animation.core.animateFloatAsState(if (holding) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = .6f, stiffness = 500f))
         val shown by androidx.compose.animation.core.animateFloatAsState(if (chosen >= 0 || holding) 1f else 0f)
-        fun slotAt(x: Float) = if (slotPx == 0f) -1 else (x / slotPx).toInt().coerceIn(0, slots.lastIndex)
+        /* The slot under x; a side with no rooms is bare paper. */
+        fun slotAt(x: Float): Int {
+            if (unit == 0f || slots.isEmpty()) return -1
+            val i = slots.indices.firstOrNull { x < slotStart(it) + slotWidth(it) } ?: slots.lastIndex
+            return if (x < slotStart(i)) -1 else i
+        }
+        /* The pill takes the width of the room it's on (or over, held). */
+        val pillWidth by androidx.compose.animation.core.animateFloatAsState(
+            (if (holding) over else chosen).takeIf { it >= 0 }?.let(::slotWidth) ?: unit,
+            androidx.compose.animation.core.spring(dampingRatio = .8f, stiffness = 500f),
+        )
         val current by androidx.compose.runtime.rememberUpdatedState(slots)
         /* Keyed on the slots and their width: a bar of another app (two rooms, not three) must not hit-test with the last one's sizes. */
-        val gestures = Modifier.pointerInput(slots.size, slotPx) {
+        val gestures = Modifier.pointerInput(slots.size, left, unit) {
             awaitEachGesture {
                 val down = awaitFirstDown()
                 var held = false
@@ -202,8 +223,9 @@ fun RoomBar(app: RoomApp, route: String?, launcherApp: LauncherApp?, me: Account
                 /* Held (or slid off the lit pill): the pill comes to the finger and follows it. */
                 holding = true
                 haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                val half = slotPx / 2
-                fun clamp(x: Float) = x.coerceIn(half, (widthPx - half).coerceAtLeast(half))
+                val lo = slotMid(0)
+                val hi = slotMid(current.lastIndex).coerceAtLeast(lo)
+                fun clamp(x: Float) = x.coerceIn(lo, hi)
                 over = slotAt(down.position.x)
                 scope.launch { centre.animateTo(clamp(down.position.x), androidx.compose.animation.core.spring(dampingRatio = .8f, stiffness = 900f)) }
                 var lastX = down.position.x
@@ -225,7 +247,7 @@ fun RoomBar(app: RoomApp, route: String?, launcherApp: LauncherApp?, me: Account
                 val back = current.indexOfFirst { it.selected }
                 if (landed != null && !landed.selected) landed.onClick()
                 if (landed == null || !landed.room || landed.selected) scope.launch {
-                    if (back >= 0) centre.animateTo((back + .5f) * slotPx, androidx.compose.animation.core.spring(dampingRatio = .72f, stiffness = 420f))
+                    if (back >= 0) centre.animateTo(slotMid(back), androidx.compose.animation.core.spring(dampingRatio = .72f, stiffness = 420f))
                 }
             }
         }
@@ -246,10 +268,10 @@ fun RoomBar(app: RoomApp, route: String?, launcherApp: LauncherApp?, me: Account
             ) {
                 Box(Modifier.fillMaxWidth().height(60.dp).onSizeChanged { widthPx = it.width.toFloat() }.then(gestures), contentAlignment = Alignment.CenterStart) {
                     /* The pill, under the icons. */
-                    if (slotPx > 0f && centre.value >= 0f) {
-                        val w = with(density) { slotPx.toDp() }
+                    if (unit > 0f && centre.value >= 0f) {
+                        val w = with(density) { pillWidth.toDp() }
                         Box(
-                            Modifier.offset { androidx.compose.ui.unit.IntOffset((centre.value - slotPx / 2).toInt(), 0) }
+                            Modifier.offset { androidx.compose.ui.unit.IntOffset((centre.value - pillWidth / 2).toInt(), 0) }
                                 .width(w).height(44.dp)
                                 .graphicsLayer { scaleX = 1f + .08f * lift; scaleY = 1f + .12f * lift; alpha = shown }
                                 .shadow((6 * lift).dp, CircleShape, clip = false)
@@ -257,10 +279,12 @@ fun RoomBar(app: RoomApp, route: String?, launcherApp: LauncherApp?, me: Account
                         )
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        if (left == 0) Spacer(Modifier.weight(sideUnits.toFloat()))
                         slots.forEachIndexed { i, slot ->
                             val lit = if (holding) i == over else slot.selected
+                            val share = when { i < left -> sideUnits.toFloat() / left; i == left -> 1f; else -> sideUnits.toFloat() / right }
                             Box(
-                                Modifier.weight(1f).height(48.dp).semantics(mergeDescendants = true) {
+                                Modifier.weight(share).height(48.dp).semantics(mergeDescendants = true) {
                                     contentDescription = slot.label
                                     if (slot.room) { role = Role.Tab; selected = slot.selected }
                                     onClick { slot.onClick(); true }
@@ -268,6 +292,7 @@ fun RoomBar(app: RoomApp, route: String?, launcherApp: LauncherApp?, me: Account
                                 contentAlignment = Alignment.Center,
                             ) { slot.content(lit) }
                         }
+                        if (right == 0) Spacer(Modifier.weight(sideUnits.toFloat()))
                     }
                 }
             }
