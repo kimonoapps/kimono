@@ -159,10 +159,9 @@ fun PrayerScreen(prayers: Prayers, platform: Platform) {
     val view = remember(mine?.timetable, now) { mine?.timetable?.let { ScheduleBuilder.build(it, now) } }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.surface) { pad ->
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = pad.calculateTopPadding() + 8.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = pad.calculateTopPadding(), bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
-                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Times", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                app.kimono.ui.AppHead("Times", mark = { app.kimono.AppMark(Prayers.APP_ID) }) {
                     Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = "Settings") { open = "settings" }, contentAlignment = Alignment.Center) {
                         Glyph(Glyphs.settings, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp)
                     }
@@ -209,11 +208,11 @@ fun PrayerDaysScreen(prayers: Prayers, platform: Platform) {
     val today = remember(table, now) { table?.let { ScheduleBuilder.build(it, now)?.date } }
     val days = table?.days.orEmpty().filter { today == null || it.date >= today.toString() }
     Scaffold(containerColor = MaterialTheme.colorScheme.surface) { pad ->
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = pad.calculateTopPadding() + 8.dp, bottom = 40.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = pad.calculateTopPadding(), bottom = 40.dp)) {
             item {
-                Column(Modifier.padding(horizontal = 20.dp)) {
-                    Text("Days", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
-                    mine?.place?.let { Text(it.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                Column {
+                    app.kimono.ui.AppHead("Days", mark = { app.kimono.AppMark(Prayers.APP_ID) })
+                    mine?.place?.let { Text(it.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 20.dp)) }
                 }
             }
             if (days.isNotEmpty()) item {
