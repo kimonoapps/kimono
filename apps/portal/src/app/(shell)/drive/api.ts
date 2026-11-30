@@ -45,7 +45,7 @@ export type ShareInfo = {
   space: { id: string; name: string; members: number };
   /** Whether it can have a link (a file or a notebook), and its link while it's on. */
   linkable?: boolean;
-  link?: { url: string; access: "view" | "edit" } | null;
+  publicLink?: { url: string; access: "view" | "edit" } | null;
 };
 export type Folder = { folder: DriveNode; path: DriveNode[]; children: DriveNode[] };
 export type Person = { username: string; name: string; picture: string | null };

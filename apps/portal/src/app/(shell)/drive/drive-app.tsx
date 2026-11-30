@@ -1044,8 +1044,8 @@ function ShareDialog({ node, me, canEdit, onClose }: { node: DriveNode; me: Me; 
   const setLink = async (access: "off" | "view" | "edit") => {
     setProblem(null); working("link", true);
     try {
-      if (access === "off") { await drive.unlink(node.id); setInfo((now) => now && { ...now, link: null }); }
-      else { const next = await drive.setLink(node.id, access); setInfo((now) => now && { ...now, link: next }); }
+      if (access === "off") { await drive.unlink(node.id); setInfo((now) => now && { ...now, publicLink: null }); }
+      else { const next = await drive.setLink(node.id, access); setInfo((now) => now && { ...now, publicLink: next }); }
       setChanged(true);
     } catch (error) { setProblem(problemText(error)); }
     finally { working("link", false); }
@@ -1058,7 +1058,7 @@ function ShareDialog({ node, me, canEdit, onClose }: { node: DriveNode; me: Me; 
     onAdd={(p, access) => change(p.username, access === "edit" ? "editor" : "viewer")}
     onAccess={(username, access) => change(username, access === "edit" ? "editor" : "viewer")}
     onRemove={(username) => change(username, null)}
-    link={info?.linkable ? { access: info.link?.access ?? "off", url: info.link?.url ?? null, busy: busy.has("link"), onChange: setLink } : null}
+    link={info?.linkable ? { access: info.publicLink?.access ?? "off", url: info.publicLink?.url ?? null, busy: busy.has("link"), onChange: setLink } : null}
     onClose={() => onClose(changed)} />;
 }
 

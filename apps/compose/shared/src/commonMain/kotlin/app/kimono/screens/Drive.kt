@@ -864,6 +864,8 @@ internal fun driveShareTarget(model: DriveModel, node: DriveNode, canEdit: Boole
     canEdit = canEdit,
 )
 
+    /* A file can have a link, to view or edit; a folder can't. */
+    link = if (node.kind == "file") { access -> model.drive.setLink(node.id, access) } else null,
 /** Folders and files shared with you from spaces you aren't in, each standing on its own. */
 @Composable
 fun SharedWithYouScreen(model: DriveModel, platform: Platform, me: String?, open: (String) -> Unit, back: () -> Unit) {

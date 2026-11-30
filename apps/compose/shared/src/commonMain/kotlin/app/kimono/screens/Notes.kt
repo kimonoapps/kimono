@@ -647,7 +647,7 @@ internal fun shareTarget(model: NotesModel, id: String, notebook: Boolean, name:
     load = { model.notes.sharing(id, notebook) },
     set = { username, role -> model.notes.share(id, notebook, username, role) },
     people = model.notes.people,
-    link = { on -> model.notes.link(id, notebook, on) },
+    link = { access -> model.notes.link(id, notebook, access) },
     canEdit = canEdit,
 )
 

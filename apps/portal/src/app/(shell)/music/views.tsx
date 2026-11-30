@@ -514,7 +514,7 @@ function ShareSheet({ data, onClose, onChange }: { data: PlaylistPage; onClose: 
   const [asking, setAsking] = useState<Access>("edit");
   useEffect(() => { fetch("/api/v1/friends").then((r) => r.json()).then((b: { friends?: Person[] }) => setFriends(b.friends ?? [])).catch(() => setFriends([])); }, []);
   const members = new Map((data.members ?? []).map((m) => [m.username, m]));
-  return <InkSheet title="Share this playlist" icon="people" tint="#946c25" onClose={onClose} actions={<Seal compact onClick={onClose}>Done</Seal>}>
+  return <InkSheet title="Share this playlist" icon="people" onClose={onClose} actions={<Seal compact onClick={onClose}>Done</Seal>}>
     <div className="km-share">
       <div className="km-share-modes" role="radiogroup" aria-label="Who sees it">
         <button type="button" role="radio" aria-checked={!data.public} className={!data.public ? "is-on" : undefined} onClick={() => void onChange({ public: false }, "That didn't save.")}>
