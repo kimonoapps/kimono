@@ -9,6 +9,7 @@ import { kimonoCommand } from "@/lib/code/kimono-commands";
 import { Crossing, useCrossTo } from "@/components/crossing";
 import { Scroller } from "@/components/scroller";
 import { knowPeople, PeopleSearch, usePeopleBook } from "@/components/people-search";
+import { AccessChoice, ShareFind } from "@/components/share-access";
 import { filesIn, useFileDrop } from "@/components/file-drop";
 import { FileOverlay, FilePreview, FileThumb, previewable, TypeMark } from "@/components/file-preview/file-preview";
 import { extensionLabel, lowerExtension, pictureExtensions, previewKind } from "@/components/file-preview/kinds";
@@ -2813,6 +2814,9 @@ function ShareChat({ workspace, onClose }: { workspace: Workspace; onClose: () =
   const [sharing, setSharing] = useState<ChatSharing | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const { copied, problem: copyProblem, copy } = useCopy();
+/* In a chat, editing is writing in it. */
+const chatWords = { edit: "Can write" } as const;
+
   /* Each change shows at once; only the newest answer is kept, so a slow earlier one can't put the old choice back. */
   const asked = useRef(0);
   useEffect(() => { const n = ++asked.current; code.sharing(workspace.id).then((next) => { if (n === asked.current) setSharing(next); }, (error) => setProblem(problemText(error))); }, [workspace.id]);
@@ -2834,14 +2838,13 @@ function ShareChat({ workspace, onClose }: { workspace: Workspace; onClose: () =
       <Seal type="button" compact tone="quiet" disabled={!sharing} onClick={() => void copy(url)}><Icon name={copied ? "check" : "link"} />{copied ? "Copied" : "Copy link"}</Seal>
     </>}>
     {sharing === null && !problem ? <SkeletonRows rows={2} mark={false} /> : sharing ? <>
-      <PeopleFinder owner={owner} taken={taken} onPick={(p) => change(code.shareWith(workspace.id, p.username, "read"))} />
+      <ShareFind className="cd-share-find" start="view" label={chatWords} skip={[owner, ...taken]} onAdd={(p, access) => change(code.shareWith(workspace.id, p.username, access === "edit" ? "edit" : "read"))} />
       <ul className="cd-share-people">
         <SharePerson username={owner} note="Owner" />
         {sharing.people.map((p) => <SharePerson key={p.username} username={p.username}>
-          <Choice compact aria-label={`What ${p.username} can do`} className="cd-share-can" value={p.access}
-            options={[{ value: "read", label: "Can view" }, { value: "edit", label: "Can write" }]}
-            onChange={(next) => change(code.shareWith(workspace.id, p.username, next as "read" | "edit"),
-              (now) => ({ ...now, people: now.people.map((q) => q.username === p.username ? { ...q, access: next as "read" | "edit" } : q) }))} />
+          <AccessChoice who={p.username} className="cd-share-can" label={chatWords} value={p.access === "edit" ? "edit" : "view"}
+            onChange={(next) => { const access = next === "edit" ? "edit" as const : "read" as const; change(code.shareWith(workspace.id, p.username, access),
+              (now) => ({ ...now, people: now.people.map((q) => q.username === p.username ? { ...q, access } : q) })); }} />
           <button type="button" className="cd-roundbutton" aria-label={`Remove ${p.username}`} title="Remove" onClick={() => change(code.shareWith(workspace.id, p.username, null))}><Icon name="close" /></button>
         </SharePerson>)}
       </ul>
