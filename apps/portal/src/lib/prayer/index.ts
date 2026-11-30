@@ -129,7 +129,8 @@ async function mosquesNear(lat: number, lon: number, town: Town | null): Promise
 
 /** Nearest first; those with no position, and calculated times, after. */
 function byDistance(places: PlaceRecord[], from: { lat: number; lon: number }): PlaceRecord[] {
-  const km = (p: PlaceRecord) => p.kind === "calculated" && p.name === "Where you are" ? Infinity : typeof p.latitude === "number" && typeof p.longitude === "number" ? distance(from, { lat: p.latitude, lon: p.longitude }) : 1e6;
+  /* A mosque with its own times and no position (MasjidBox's) comes after the ones close by, ahead of those half a world away. */
+  const km = (p: PlaceRecord) => p.kind === "calculated" && p.name === "Where you are" ? Infinity : typeof p.latitude === "number" && typeof p.longitude === "number" ? distance(from, { lat: p.latitude, lon: p.longitude }) : p.kind === "calculated" ? 1e6 : 300;
   return places.map((p) => [km(p), p] as const).sort((a, b) => a[0] - b[0]).map(([, p]) => p);
 }
 
@@ -161,9 +162,9 @@ export async function search(_config: PrayerConfig, query: SearchQuery): Promise
   const lat = coords ? Number(coords[1]) : query.lat, lon = coords ? Number(coords[2]) : query.lon;
   const at = typeof lat === "number" && typeof lon === "number" && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
   const seen = new Set<string>(), named = new Set<string>();
-  /* Shown once each, by id and by name; with how far it is from `from`, when there is one. */
+  /* Shown once each, by id and by name and address (two Masjid Al-Tawheeds in two cities are two); with how far it is from `from`, when there is one. */
   const shown = (places: PlaceRecord[], from?: { lat: number; lon: number }) => places.filter((p) => {
-    const name = `${fold(p.name)}|${p.kind}`;
+    const name = `${fold(p.name)}|${p.kind}|${fold(p.detail ?? "")}`;
     if (seen.has(p.id) || (p.kind !== "calculated" && named.has(name))) return false;
     seen.add(p.id); named.add(name);
     return true;
