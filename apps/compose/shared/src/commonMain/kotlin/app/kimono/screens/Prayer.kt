@@ -174,6 +174,7 @@ fun PrayerScreen(prayers: Prayers, platform: Platform) {
                         scope.launch { platform.keep(TITLE_KEY, if (mode == TitleMode.TimeLeft) "left" else null) }
                     } }
                     item { Problem(problem?.takeIf { it != app.kimono.data.OFFLINE }) }
+                    mine?.let { m -> if (m.better.isNotEmpty() && m.place != null) item(key = "better") { BetterTimes(prayers, platform, m.place, m.better) } }
                     item { PrayerCard(view, h24, iqama) }
                     item { NightTiles(view, h24) }
                 }
@@ -713,6 +714,38 @@ private fun Unplaced(problem: String?, choose: () -> Unit) {
     }
 }
 
+/**
+ * Your mosque was picked from the map, so its times are worked out and it has no iqama;
+ * a mosque of the same name keeps its own. Asked once: "Not these" puts it away for this place.
+ */
+@Composable
+private fun BetterTimes(prayers: Prayers, platform: Platform, place: PrayerPlace, better: List<PrayerPlace>) {
+    val scope = rememberCoroutineScope()
+    val key = "prayer-better-no:${place.id}"
+    var declined by remember(place.id) { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(place.id) { declined = platform.readKept(key) == "1" }
+    if (declined != false) return
+    var picking by remember { mutableStateOf<String?>(null) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(if (better.size == 1) "Is this your mosque?" else "Is one of these your mosque?", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text("Its own times, with iqama.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            PlaceList(better, null, picking, { p ->
+                picking = p.id
+                scope.launch { try { prayers.choose(p.id) } catch (e: KimonoProblem) { problem = e.message }; picking = null }
+            })
+            Problem(problem)
+            Seal("Not these", tone = SealTone.Quiet, compact = true, modifier = Modifier.padding(horizontal = 8.dp), onClick = {
+                declined = true
+                scope.launch { platform.keep(key, "1") }
+            })
+        }
+    }
+}
+
 /** Changing your place: a mosque by name or link, where you are, or one you had before. */
 @Composable
 private fun PlaceSheet(prayers: Prayers, platform: Platform, mine: PrayerMine?, done: () -> Unit) {
@@ -774,7 +807,13 @@ private fun PlaceSheet(prayers: Prayers, platform: Platform, mine: PrayerMine?, 
                 PlaceList(list, mine?.place?.id, picking, ::pick)
                 if (list.isNotEmpty()) Text("Mosques from © OpenStreetMap", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                val recent = mine?.recent.orEmpty()
+                /* A mosque picked from the map, when one of the same name keeps its own times. */
+                val better = mine?.better.orEmpty()
+                if (better.isNotEmpty()) {
+                    Text("With iqama", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp))
+                    PlaceList(better, mine?.place?.id, picking, ::pick)
+                }
+                val recent = mine?.recent.orEmpty().filter { r -> better.none { it.id == r.id } }
                 if (recent.isNotEmpty()) {
                     Text("Recent", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp))
                     PlaceList(recent, mine?.place?.id, picking, ::pick, forget = { place -> scope.launch { try { prayers.forget(place.id) } catch (p: KimonoProblem) { problem = p.message } } })
