@@ -62,9 +62,3 @@ jobs:
       - name: Link the shared framework for the iPhone simulator
         working-directory: apps/compose
         run: ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64 --console=plain
-      # And the simulator's Release framework, the other half of the
-      # Shared.xcframework ios-xcframework.yml packs: its libraries, compiled
-      # for Release.
-      - name: Link the shared Release framework for the iPhone simulator
-        working-directory: apps/compose
-        run: ./gradlew :shared:linkReleaseFrameworkIosSimulatorArm64 --console=plain
