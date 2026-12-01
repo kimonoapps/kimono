@@ -1,7 +1,8 @@
 name: PR build
 
 # Builds what a pull request touches: the Android apps when apps/compose
-# changes, the iPhone app when its side of apps/compose changes, the Portal
+# changes (unless only the iPhone apps' side did), the iPhone app when its
+# side of apps/compose changes, the Portal
 # when it (or the packages it uses) changes, the Go CLI and reconciler when
 # they change. "Checks passed" is the one check main
 # requires: it waits on the others and passes when each one passed or wasn't
@@ -46,8 +47,12 @@ jobs:
           ios=$(printf '%s\n' "$files" | grep -E "^apps/compose/|$ci|^\.github/workflows/ios-caches\.yml$" \
             | grep -Ev '^apps/compose/(androidApp|watchAndroid|watchShared|watchIos|scripts)/|/src/android[A-Za-z]*/|\.md$' \
             | grep -q . && echo true || echo false)
+          # The Android apps: apps/compose without what only the iPhone apps read.
+          android=$(printf '%s\n' "$files" | grep -E "^apps/compose/|$ci" \
+            | grep -Ev '^apps/compose/(iosApp|watchIos)/|/src/ios[A-Za-z]*/' \
+            | grep -q . && echo true || echo false)
           {
-            echo "android=$(has "^apps/compose/|$ci")"
+            echo "android=$android"
             echo "ios=$ios"
             echo "portal=$(has "^(apps/portal/|packages/|patches/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|turbo\.json$|Dockerfile\.portal$)|$ci")"
             echo "go=$(has "^(cli/|infra/|scripts/|go\.(mod|sum)$|[^/]+\.go$|Dockerfile\.reconciler$|apps/portal/public/)|$ci")"
