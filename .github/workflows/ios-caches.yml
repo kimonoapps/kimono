@@ -47,8 +47,9 @@ jobs:
           key: mpvkit-${{ hashFiles('apps/compose/watchIos/MPVKit/fetch.sh') }}
       - name: Fetch MPVKit
         run: ./apps/compose/watchIos/MPVKit/fetch.sh
-      # Compiling the shared code for iPhone fetches the Kotlin/Native
-      # toolchain and every dependency, and fills Gradle's build cache.
-      - name: Compile the shared code for iPhone
+      # Linking the iPhone framework fetches the Kotlin/Native toolchain and
+      # every dependency, compiles each library into ~/.konan's release cache
+      # (gradle.properties), and fills Gradle's build cache.
+      - name: Link the shared framework for iPhone
         working-directory: apps/compose
-        run: ./gradlew :shared:compileKotlinIosArm64 --console=plain
+        run: ./gradlew :shared:linkReleaseFrameworkIosArm64 --console=plain
