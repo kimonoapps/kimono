@@ -87,7 +87,7 @@ export function shared(db: DatabaseSync, id: string) {
  */
 /** Whether this chat has earlier chats of its person's to look back on (none in a chat shared with others): known without the sandbox. */
 export const hasHistory = (db: DatabaseSync, workspace: Workspace) =>
-  !shared(db, workspace.id) && workspacesOf(db, workspace.owner).some((chat) => chat.id !== workspace.id && chat.lastSeq > 0);
+  !workspace.temp && !shared(db, workspace.id) && workspacesOf(db, workspace.owner).some((chat) => chat.id !== workspace.id && chat.lastSeq > 0);
 
 /* One bringing-in per chat at a time: a turn doesn't wait for it, so two quick ones could otherwise overlap. */
 const syncing = new Map<string, Promise<boolean>>();
@@ -106,7 +106,8 @@ async function syncHistoryNow(db: DatabaseSync, config: CodeConfig, workspace: W
     await sandbox.removeFile(config, workspace, `${historyDir}/${file}`).catch(() => {});
     db.prepare("DELETE FROM history_synced WHERE workspace_id = ? AND chat_id = ?").run(workspace.id, id);
   };
-  if (shared(db, workspace.id)) {
+  /* Nor a temporary chat: it knows nothing of its person. */
+  if (workspace.temp || shared(db, workspace.id)) {
     for (const id of kept.keys()) await forget(id, id === "" ? "index.tsv" : `${id}.md`);
     return false;
   }

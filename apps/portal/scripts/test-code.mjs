@@ -601,3 +601,35 @@ test('kimono-* commands read as words, and anything else stays a command', () =>
   assert.equal(tool('ls && kimono-quran 1:1').label, 'Ran');
   assert.equal(tool('kimono-quran $(cat ref)').label, 'Ran');
 });
+
+test('a temporary chat is in no list, takes no name from what was said, and is never a project', () => {
+  const db = fresh();
+  const kept = model.createWorkspace(db, 'mina', { prompt: 'Sort my photos' });
+  const temp = model.createWorkspace(db, 'mina', { prompt: 'Something I would rather not keep', temp: true });
+  assert.equal(temp.temp, true);
+  assert.equal(kept.temp, false);
+  assert.equal(temp.title, 'Temporary chat');
+  assert.equal(temp.namingUntil, null);
+  assert.equal(model.awaitsName(db, temp.id), false);
+  /* its person opens it by id; no list names it */
+  assert.equal(model.workspaceFor(db, temp.id, 'mina').id, temp.id);
+  assert.deepEqual(model.workspacesOf(db, 'mina').map((w) => w.id), [kept.id]);
+  assert.deepEqual(model.tempWorkspacesOf(db, 'mina').map((w) => w.id), [temp.id]);
+  assert.equal(model.tempWorkspacesOf(db, 'akram').length, 0);
+  /* a project's folder is passed over, and a repository refused */
+  const folder = model.createProject(db, 'mina', 'Trips');
+  assert.equal(model.createWorkspace(db, 'mina', { prompt: 'x', folder: folder.id, temp: true }).folder, null);
+  assert.throws(() => model.createWorkspace(db, 'mina', { repoOwner: 'mina', repoName: 'site', base: 'main', prompt: 'x', temp: true }), /temporary/i);
+});
+
+test('temporary chats left alone for a day are the ones to delete', () => {
+  const db = fresh();
+  const day = 24 * 60 * 60_000;
+  const old = model.createWorkspace(db, 'mina', { prompt: 'a', temp: true }, 1_000);
+  const recent = model.createWorkspace(db, 'mina', { prompt: 'b', temp: true }, 1_000 + day);
+  model.createWorkspace(db, 'mina', { prompt: 'an ordinary chat, however old', }, 1_000);
+  assert.deepEqual(model.staleTempWorkspaces(db, 1_000 + day).map((w) => w.id), [old.id]);
+  /* something said in it since keeps it */
+  model.startTurn(db, old.id, 2_000 + day);
+  assert.deepEqual(model.staleTempWorkspaces(db, 1_500 + day).map((w) => w.id), [recent.id]);
+});

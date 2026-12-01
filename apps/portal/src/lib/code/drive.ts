@@ -145,7 +145,8 @@ export function codeSpaceOf(db: DatabaseSync, owner: string): string | null {
 
 /** The task's folder: Code → project → task. Made, or made again, as needed. */
 export async function taskFolder(db: DatabaseSync, workspace: Workspace): Promise<{ spaceId: string; folderId: string } | null> {
-  if (!(await driveOn())) return null;
+  /* A temporary chat leaves nothing in Drive: it has no folder there, so nothing syncs either way. */
+  if (workspace.temp || !(await driveOn())) return null;
   const owner = workspace.owner;
   const space = codeSpace(db, owner);
   const current = workspaceFor(db, workspace.id, owner).drive;
@@ -456,6 +457,7 @@ export type Picked = { name: string; type: string; bytes: Uint8Array } | { attac
  */
 export async function fromDrive(db: DatabaseSync, config: CodeConfig, workspace: Workspace, username: string, ids: unknown): Promise<Picked[]> {
   if (!Array.isArray(ids) || !ids.length || ids.length > 20 || !ids.every((id) => typeof id === "string")) throw new CodeProblem("Choose up to 20 files.");
+  if (workspace.temp) throw new CodeProblem("A temporary chat takes files from this device only.", 409);
   const place = await taskFolder(db, workspace);
   if (!place) throw new CodeProblem("Drive isn't switched on.", 409);
   const picked: (DriveNode & { blob: string | null })[] = [];
@@ -512,6 +514,7 @@ export function driveAttachment(workspace: Workspace, nodeId: string): { path: s
 /** The chat's Drive folder, for a big file to be uploaded into before it's attached. Only its owner's. */
 export async function uploadFolder(db: DatabaseSync, workspace: Workspace, username: string): Promise<string> {
   if (username.toLowerCase() !== workspace.owner) throw new CodeProblem("Only the person this chat belongs to can attach files over 20 MB.", 403);
+  if (workspace.temp) throw new CodeProblem("A temporary chat takes files up to 20 MB.", 409);
   const place = await taskFolder(db, workspace);
   if (!place) throw new CodeProblem("Drive isn't switched on.", 409);
   return place.folderId;

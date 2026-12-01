@@ -1396,6 +1396,8 @@ a.cd-spacechip:focus-visible, .cd-drivename:focus-visible { outline: 2px solid v
 .cd-face.portrait { flex: none; }
 .cd-list b svg.i { width: 15px; height: 15px; margin-right: 6px; vertical-align: -2px; color: color-mix(in srgb, var(--k-suo) var(--k-tint), var(--k-night-ink)); }
 .cd-ws-id .cd-ws-shared { margin: 4px 0 0; font: 500 13.5px/1.3 var(--k-sans); color: var(--k-on-surface-variant); }
+.cd-ws-id .cd-ws-temp { display: flex; align-items: center; gap: 6px; }
+.cd-ws-temp svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 
 /* in a shared chat, whose message it is, just above it */
 .cd-ask-by { justify-self: end; display: inline-flex; align-items: center; gap: 8px; margin: 0 4px -10px 0; font: 600 13px/1.2 var(--k-sans); color: var(--k-on-surface-variant); }
