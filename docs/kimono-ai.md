@@ -272,8 +272,9 @@ project, and:
 - It lives only as long as the screen it was started on shows it, and is then deleted for good
   (`eraseWorkspace`): on the web when its person goes anywhere else in Kimono AI, reloads or shuts the tab; on the
   phone once it's off the back stack. One found open that the page or app didn't start itself (a reload, the app
-  brought back) is deleted on sight. Whatever slips past that (a page that died without saying so) is deleted a
-  day after its last message (`sweepTempChats`).
+  brought back) is deleted on sight. It is also deleted, open or not, after half an hour with
+  nothing happening in it (`sweepTempChats`, every minute): no message, nothing from the agent, nobody writing.
+  A turn still working keeps it.
 
 `scripts/test-temp-chats.mjs` runs all of it against a stand-in node.
 

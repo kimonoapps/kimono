@@ -677,9 +677,17 @@ export function tempWorkspacesOf(db: DatabaseSync, owner: string): Workspace[] {
   return (db.prepare(`${selectWorkspace} WHERE w.owner = ? AND w.temp = 1 ORDER BY w.updated_at DESC LIMIT 20`).all(owner.toLowerCase()) as WorkspaceRow[]).map(toWorkspace);
 }
 
-/** Temporary chats nobody has written in since [before], whoever's: left open or walked away from. */
+/**
+ * Temporary chats nothing has happened in since [before], whoever's: left open or walked away from. Something
+ * happening is a message, anything the agent said or did (a long answer keeps its chat), or its person writing.
+ */
 export function staleTempWorkspaces(db: DatabaseSync, before: number): Workspace[] {
-  return (db.prepare(`${selectWorkspace} WHERE w.temp = 1 AND w.updated_at < ?`).all(before) as WorkspaceRow[]).map(toWorkspace);
+  return (db.prepare(`${selectWorkspace} WHERE w.temp = 1 AND MAX(w.updated_at, COALESCE((SELECT MAX(at) FROM events e WHERE e.workspace_id = w.id), 0)) < ?`).all(before) as WorkspaceRow[]).map(toWorkspace);
+}
+
+/** Its person is writing in a temporary chat: that keeps it from going idle. */
+export function touchTemp(db: DatabaseSync, id: string, now = Date.now()) {
+  db.prepare("UPDATE workspaces SET updated_at = ? WHERE id = ? AND temp = 1").run(now, id);
 }
 
 /* ── projects: folders of chats ── */

@@ -120,7 +120,7 @@ test('an ordinary chat is told who it is with; a temporary one is told nothing, 
   assert.equal(db.prepare('SELECT count(*) AS n FROM events WHERE workspace_id = ?').get(temp.id).n, 0);
 });
 
-test('a temporary chat nobody closed is deleted a day after its last message', async () => {
+test('a temporary chat is deleted after half an hour with nothing happening in it', async () => {
   const db = code.db();
   const temp = code.createWorkspace(db, 'mina', { prompt: 'Left open', temp: true });
   const kept = code.createWorkspace(db, 'mina', { prompt: 'An ordinary chat' });
@@ -130,4 +130,16 @@ test('a temporary chat nobody closed is deleted a day after its last message', a
   assert.throws(() => code.workspaceFor(db, temp.id, 'mina'), (e) => e.status === 404);
   assert.ok(removed.includes(temp.id));
   assert.equal(code.workspaceFor(db, kept.id, 'mina').id, kept.id);
+  assert.equal(code.tempChatFor, 30 * 60_000);
+
+  /* the agent still saying things, or its person writing, keeps one that began long ago */
+  const busy = code.createWorkspace(db, 'mina', { prompt: 'A long answer', temp: true }, Date.now() - 2 * code.tempChatFor);
+  const typed = code.createWorkspace(db, 'mina', { prompt: 'Thinking it over', temp: true }, Date.now() - 2 * code.tempChatFor);
+  const quiet = code.createWorkspace(db, 'mina', { prompt: 'Forgotten', temp: true }, Date.now() - 2 * code.tempChatFor);
+  code.appendEvent(db, busy.id, null, { kind: 'text', text: 'Still going.' });
+  code.touchTemp(db, typed.id);
+  await code.sweepTempChats(config);
+  assert.equal(code.workspaceFor(db, busy.id, 'mina').id, busy.id);
+  assert.equal(code.workspaceFor(db, typed.id, 'mina').id, typed.id);
+  assert.throws(() => code.workspaceFor(db, quiet.id, 'mina'), (e) => e.status === 404);
 });

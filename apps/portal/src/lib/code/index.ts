@@ -17,7 +17,7 @@ import { bounded } from "./bounded";
 import { attachedNote } from "./attached";
 import { applyEdits, artifactOf, Drafts, maxMediaBytes, mediaNames, saveArtifact } from "./artifacts";
 import {
-  abandonRunningTurns, appendEvent, createSite, removeWorkspace, hostedSite, intoProject, setDeployed, setHookSecret, keepThinking, keepToolCall, sandboxStartedOver, staleTempWorkspaces, awaitsName, CodeProblem, endTurn, eventsAfter, migrate, nameWorkspace, noteTurnEnd, rewindTo, titleFrom, newId, recordUsage, extraOf, allowedShare, setLastModel, runningTurn, setPreviewName, setTurnByOwner, turnByOwner, turnsByOwner, usageOf, setPreview, setSession, startTurn, takeDriveNews, workspaceFor, workspacesOf,
+  abandonRunningTurns, appendEvent, createSite, removeWorkspace, hostedSite, intoProject, setDeployed, setHookSecret, keepThinking, keepToolCall, sandboxStartedOver, staleTempWorkspaces, touchTemp, awaitsName, CodeProblem, endTurn, eventsAfter, migrate, nameWorkspace, noteTurnEnd, rewindTo, titleFrom, newId, recordUsage, extraOf, allowedShare, setLastModel, runningTurn, setPreviewName, setTurnByOwner, turnByOwner, turnsByOwner, usageOf, setPreview, setSession, startTurn, takeDriveNews, workspaceFor, workspacesOf,
   type StoredEvent, type Workspace,
 } from "./model";
 import { sandbox, type Effort, type NodePreview } from "./node";
@@ -130,10 +130,7 @@ export async function code(user: ApiUser, work: (config: CodeConfig) => Promise<
       leftoversSwept = true;
       void sweepDeletedChats(db(), config).catch((error) => console.warn("Kimono AI couldn't sweep what deleted chats left:", error instanceof Error ? error.message : error));
     }
-    if (Date.now() - tempSwept > 10 * 60_000) {
-      tempSwept = Date.now();
-      void sweepTempChats(config).catch((error) => console.warn("Kimono AI couldn't clear old temporary chats:", error instanceof Error ? error.message : error));
-    }
+    watchTempChats();
     return await work(config);
   } catch (error) {
     if (error instanceof CodeProblem) return apiError(error.status, error.message);
@@ -142,15 +139,25 @@ export async function code(user: ApiUser, work: (config: CodeConfig) => Promise<
   }
 }
 
-/* ── temporary chats: gone when their person leaves them, or a day after their last message ── */
+/* ── temporary chats: gone when their person leaves them, or after half an hour with nothing happening ── */
 
-/** How long a temporary chat nobody closed is kept after its last message. */
-export const tempChatFor = 24 * 60 * 60_000;
-let tempSwept = 0;
+/** How long a temporary chat lasts with nothing happening in it, open or not. */
+export const tempChatFor = 30 * 60_000;
+
+/* Looked over every minute from the first request on, whether or not anyone is asking for anything: one timer a process, kept across dev reloads. */
+function watchTempChats() {
+  const kept = globalThis as { __kimonoTempWatch?: ReturnType<typeof setInterval> };
+  if (kept.__kimonoTempWatch) return;
+  kept.__kimonoTempWatch = setInterval(() => {
+    void (async () => sweepTempChats(codeConfig(await getPlatformSettings())))()
+      .catch((error) => console.warn("Kimono AI couldn't clear idle temporary chats:", error instanceof Error ? error.message : error));
+  }, 60_000);
+  kept.__kimonoTempWatch.unref?.();
+}
 
 /**
- * Deletes, with everything they left (eraseWorkspace), the temporary chats nobody wrote in for a day: the app
- * deletes one as its person leaves it, so these are the ones whose tab was shut or whose device went away.
+ * Deletes, with everything they left (eraseWorkspace), the temporary chats nothing has happened in for half an
+ * hour: no message, nothing from the agent, nobody writing. A turn still working keeps its chat.
  */
 export async function sweepTempChats(config: CodeConfig, now = Date.now()) {
   for (const chat of staleTempWorkspaces(db(), now - tempChatFor)) {
@@ -443,6 +450,7 @@ export async function readFromSandbox<T>(config: CodeConfig, workspace: Workspac
  * for it (a stopped one takes seconds to start). One awake in the last minute, or waking, is left be.
  */
 export function warm(config: CodeConfig, workspace: Workspace, user: ApiUser) {
+  if (workspace.temp) touchTemp(db(), workspace.id);
   if (Date.now() - (awake.at.get(workspace.id) ?? 0) < awakeFor || awake.going.has(workspace.id) || runningTurn(db(), workspace.id)) return;
   const going = ensure(config, workspace, who(user), { owner: user.username.toLowerCase() === workspace.owner })
     .catch((error) => console.warn("Kimono AI couldn't wake a sandbox ahead:", error instanceof Error ? error.message : error))

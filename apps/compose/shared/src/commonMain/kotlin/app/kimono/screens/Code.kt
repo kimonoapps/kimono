@@ -604,7 +604,7 @@ fun NewChatScreen(code: Code, drive: Drive, platform: Platform, admin: Boolean, 
         Column(Modifier.padding(padding).fillMaxSize().imePadding()) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(if (onProject) "What should we build?" else if (temp) "Temporary chat" else "What can I do for you?", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 8.dp))
-            if (temp) Note("chat-temp", "Kimono AI knows nothing about you here, and the chat is deleted when you leave it.")
+            if (temp) Note("chat-temp", "Kimono AI knows nothing about you here. The chat is deleted when you leave it, or after 30 quiet minutes.")
             if (folder != null && !onProject && !temp) Note("folder", "In ${folder!!.name}")
             if (onProject) {
                 if (naming != null || repos?.isEmpty() == true) {

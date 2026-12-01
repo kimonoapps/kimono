@@ -531,6 +531,12 @@ export function CodeApp({ blocked, admin, driveApp, me }: { blocked: string | nu
     setTemporary((list) => list.filter((w) => w.id !== left));
     void code.remove(left).catch(() => { /* gone already, or the server clears it later */ });
   }, [current, tempNow]);
+  /* Left idle, the server deletes it (half an hour with nothing happening): asked every minute, so the page says so. */
+  useEffect(() => {
+    if (!tempNow) return;
+    const timer = setInterval(() => { void load(); }, 60_000);
+    return () => clearInterval(timer);
+  }, [tempNow, load]);
   /* The page going (a reload, the tab shut, another site): the request outlives it. */
   useEffect(() => {
     const going = () => {
@@ -1986,7 +1992,7 @@ function Start({ blocked, admin, folder, repoAsked, onStarted }: { blocked: stri
         <span className="cd-tuning">{hasDrive && !temp ? <AccessPicker /> : null}<ModelPicker /><EffortPicker /></span>
       </div>
       {choosing ? <DrivePicker onClose={() => setChoosing(false)} onPick={(items) => { setChoosing(false); setFiles((list) => [...list, ...items.map((item): Held => ({ id: crypto.randomUUID(), name: item.name, size: item.size, node: item.id, preview: null }))].slice(0, maxFiles)); }} /> : null}
-      {blocked ? <p className="cd-hello-note">{blocked}</p> : temp ? <p className="cd-hello-note">Kimono AI knows nothing about you here, and the chat is deleted when you leave it.</p> : null}
+      {blocked ? <p className="cd-hello-note">{blocked}</p> : temp ? <p className="cd-hello-note">Kimono AI knows nothing about you here. The chat is deleted when you leave it, or after 30 quiet minutes.</p> : null}
     </>
     {problem ? <p className="cd-problem" role="alert">{problem}</p> : null}
     {blocked ? null : <HomeUsage />}
