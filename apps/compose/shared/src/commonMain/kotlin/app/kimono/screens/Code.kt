@@ -532,6 +532,9 @@ fun NewChatScreen(code: Code, drive: Drive, platform: Platform, admin: Boolean, 
     var naming by remember { mutableStateOf<String?>(null) }
     var making by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
+    /* A temporary chat: asked for each time, never remembered as the way new chats start. */
+    var tempOn by remember { mutableStateOf(false) }
+    val temp = tempOn && !onProject
     val held = remember { mutableStateListOf<Held>() }
     val field = remember { FocusRequester() }
     val folder by androidx.compose.runtime.produceState<CodeProject?>(null, folderId) { if (folderId != null) value = runCatching { code.projects() }.getOrNull()?.firstOrNull { it.id == folderId } }
@@ -572,9 +575,13 @@ fun NewChatScreen(code: Code, drive: Drive, platform: Platform, admin: Boolean, 
         sending = true; problem = null
         scope.launch {
             try {
-                val toSend = held.filter { it.failed == null }
+                /* A temporary chat has no Drive folder: nothing from Drive, and nothing too big to go straight to it. */
+                val toSend = held.filter { it.failed == null && !(temp && (it.node != null || it.size > Code.MAX_ATTACHMENT)) }
                 val made = if (chosen != null) code.start(prompt, chosen.owner, chosen.name, base.ifEmpty { chosen.defaultBranch }, hold = toSend.isNotEmpty())
+                    else if (temp) code.start(prompt, hold = toSend.isNotEmpty(), temp = true)
                     else code.start(prompt, folder = folderId, hold = toSend.isNotEmpty())
+                /* A Kimono from before temporary chats made an ordinary one: it isn't kept, and they're told. */
+                if (temp && !made.temp) { runCatching { code.remove(made.id) }; throw KimonoProblem("Temporary chats need a newer Kimono.") }
                 if (toSend.isNotEmpty()) {
                     /* The chat exists now: its files go to it, then the message, as any turn would. */
                     val uploads = toSend.mapNotNull { h -> h.file?.let { runCatching { code.attach(made.id, it) { sent -> h.sent = sent } }.getOrNull() } }
@@ -596,8 +603,9 @@ fun NewChatScreen(code: Code, drive: Drive, platform: Platform, admin: Boolean, 
         /* As in any chat, the box sits at the bottom, over the keyboard; what's above it scrolls. */
         Column(Modifier.padding(padding).fillMaxSize().imePadding()) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(if (onProject) "What should we build?" else "What can I do for you?", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 8.dp))
-            if (folder != null && !onProject) Note("folder", "In ${folder!!.name}")
+            Text(if (onProject) "What should we build?" else if (temp) "Temporary chat" else "What can I do for you?", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 8.dp))
+            if (temp) Note("chat-temp", "Kimono AI knows nothing about you here, and the chat is deleted when you leave it.")
+            if (folder != null && !onProject && !temp) Note("folder", "In ${folder!!.name}")
             if (onProject) {
                 if (naming != null || repos?.isEmpty() == true) {
                     OutlinedTextField(
@@ -615,18 +623,24 @@ fun NewChatScreen(code: Code, drive: Drive, platform: Platform, admin: Boolean, 
             }
             Problem(problem)
             HomeUsage(code)
-            if (!onProject) SuggestedApps(code, open)
+            if (!onProject && !temp) SuggestedApps(code, open)
         }
         Column(Modifier.fillMaxWidth().bottomChrome().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             /* What kind of chat, and how it answers: above the box. */
             FlowRow(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                        if (admin) Surface(onClick = { onProject = !onProject }, shape = androidx.compose.foundation.shape.CircleShape, color = if (onProject) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh) {
+                        if (!onProject) Surface(onClick = { tempOn = !temp }, shape = androidx.compose.foundation.shape.CircleShape, color = if (temp) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh) {
+                            Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(kimonoIcon(if (temp) "check" else "chat-temp"), null, modifier = Modifier.size(16.dp))
+                                Text("Temporary", style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                        if (admin && !temp) Surface(onClick = { onProject = !onProject }, shape = androidx.compose.foundation.shape.CircleShape, color = if (onProject) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh) {
                             Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Icon(kimonoIcon(if (onProject) "check" else "code"), null, modifier = Modifier.size(16.dp))
                                 Text("Build a website", style = MaterialTheme.typography.labelLarge)
                             }
                         }
-                        if (marks.spaces.isNotEmpty()) AccessChip(code)
+                        if (marks.spaces.isNotEmpty() && !temp) AccessChip(code)
                         ModelChip(code)
                         EffortChip(code)
             }
@@ -639,7 +653,7 @@ fun NewChatScreen(code: Code, drive: Drive, platform: Platform, admin: Boolean, 
                             val open: (() -> Unit)? = if (file != null && h.failed == null) ({ scope.launch { previewPending(platform, h.name, file.mimeType) { readAll(file) } } }) else null
                             if (file != null && h.failed == null && file.size <= Code.MAX_ATTACHMENT && (isPictureFile(h.name, file.mimeType) || isVideoFile(h.name, file.mimeType)))
                                 PendingMedia(platform, h.key, h.name, isVideoFile(h.name, file.mimeType), busy = false, onRemove = { held.remove(h) }, onOpen = open) { readAll(file) }
-                            else FileChip(h.name, h.failed ?: (if (sending) sentShare(h.sent, h.size) else null) ?: readableSize(h.size), failed = h.failed != null, onOpen = open) { held.remove(h) }
+                            else FileChip(h.name, h.failed ?: (if (temp && h.node != null) "Not from Drive" else if (temp && h.size > Code.MAX_ATTACHMENT) "Over 20 MB" else null) ?: (if (sending) sentShare(h.sent, h.size) else null) ?: readableSize(h.size), failed = h.failed != null || (temp && (h.node != null || h.size > Code.MAX_ATTACHMENT)), onOpen = open) { held.remove(h) }
                         }
                     }
                     /* attach, the words, Send: one line, as in the chat; the buttons keep to the last line as the words grow */
@@ -653,14 +667,14 @@ fun NewChatScreen(code: Code, drive: Drive, platform: Platform, admin: Boolean, 
                         }
                         AttachMenu(
                             onDevice = { hold { platform.pickFiles() } },
-                            onDrive = if (marks.driveApp != null || marks.spaces.isNotEmpty()) ({ choosing = true }) else null,
+                            onDrive = if (!temp && (marks.driveApp != null || marks.spaces.isNotEmpty())) ({ choosing = true }) else null,
                             onPhotos = if (platform.photoPicker) ({ hold { platform.pickMedia() } }) else null,
                             onCamera = if (platform.camera) ({ hold { platform.takePhoto() } }) else null,
                             onPaste = { hold { platform.pastedFiles() } }, canPaste = platform::clipboardHasFiles,
                         )
                         MessageField(
                             /* Writing a new chat makes its sandbox now, so its first message doesn't wait for it. */
-                            code, prompt, { prompt = it.take(MAX_MESSAGE); if (!onProject && prompt.isNotBlank()) scope.launch { code.warmNew() } },
+                            code, prompt, { prompt = it.take(MAX_MESSAGE); if (!onProject && !temp && prompt.isNotBlank()) scope.launch { code.warmNew() } },
                             maxLines = 10,
                             onLongPaste = { said -> hold { listOf(PastedText(said, held.map { it.name })) } },
                             onPasteFiles = { hold { platform.pastedFiles() } }, canPasteFiles = platform::clipboardHasFiles,

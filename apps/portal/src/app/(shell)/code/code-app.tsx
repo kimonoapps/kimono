@@ -508,19 +508,38 @@ export function CodeApp({ blocked, admin, driveApp, me }: { blocked: string | nu
   }, [load]);
 
   const workspace = workspaces?.find((w) => w.id === current) ?? shared.chats.find((w) => w.id === current) ?? temporary.find((w) => w.id === current) ?? null;
-  /* A temporary chat is deleted for good the moment its person leaves it for anywhere else in Kimono AI.
-     (A tab that's simply shut leaves it to the server, which deletes it a day after its last message.) */
+  /* A temporary chat lives only as long as the page it was started on shows it: it is deleted for good the moment
+     its person goes anywhere else in Kimono AI, reloads, or shuts the tab. (A page that dies without saying so
+     leaves it to the server, which deletes it a day after its last message.) */
   const tempOpen = useRef<string | null>(null);
+  const tempStartedHere = useRef(new Set<string>());
   const tempNow = workspace?.temp ? workspace.id : null;
   useEffect(() => {
+    /* One this page didn't start (a reload, or its address opened again): it was left, so it goes. */
+    if (tempNow && !tempStartedHere.current.has(tempNow)) {
+      setTemporary((list) => list.filter((w) => w.id !== tempNow));
+      void code.remove(tempNow).catch(() => { /* gone already, or the server clears it later */ });
+      goTo({ new: "1" }, true);
+      return;
+    }
     const left = tempOpen.current;
     /* Still loading the chat this address names: nothing has been left yet. */
     if (current && !tempNow && current === left) return;
     tempOpen.current = tempNow;
     if (!left || left === tempNow) return;
+    tempStartedHere.current.delete(left);
     setTemporary((list) => list.filter((w) => w.id !== left));
     void code.remove(left).catch(() => { /* gone already, or the server clears it later */ });
   }, [current, tempNow]);
+  /* The page going (a reload, the tab shut, another site): the request outlives it. */
+  useEffect(() => {
+    const going = () => {
+      const id = tempOpen.current;
+      if (id) void fetch(`/api/v1/code/workspaces/${encodeURIComponent(id)}`, { method: "DELETE", keepalive: true }).catch(() => {});
+    };
+    window.addEventListener("pagehide", going);
+    return () => window.removeEventListener("pagehide", going);
+  }, []);
   /* The tab names the chat that's open (once it has a name), or the page. */
   useTabTitle(workspace ? (workspace.namingUntil && Date.now() < workspace.namingUntil ? null : workspace.title)
     : showingConnections ? "Connections" : showingMemory ? "For you" : showingArchived ? "Archived" : null, "Kimono AI");
@@ -630,7 +649,7 @@ export function CodeApp({ blocked, admin, driveApp, me }: { blocked: string | nu
             : showingConnections ? <ConnectionsView now={now} app={params.get("app")} />
             : showingMemory ? <MemoryView now={now} page={params.get("page")} />
             : showingArchived ? <ArchivedView chats={archived} loaded={workspaces !== null} now={now} onChange={load} />
-            : <Start key={`${params.get("in") ?? ""}|${params.get("repo") ?? ""}`} blocked={blocked} admin={admin} repoAsked={params.get("repo")} folder={projects.find((p) => p.id === params.get("in")) ?? null} onStarted={async (made) => { if (made.temp) setTemporary((list) => [made, ...list.filter((w) => w.id !== made.id)]); else setWorkspaces((list) => [made, ...(list ?? []).filter((w) => w.id !== made.id)]); goTo({ w: made.id }); void load(); }} />}
+            : <Start key={`${params.get("in") ?? ""}|${params.get("repo") ?? ""}`} blocked={blocked} admin={admin} repoAsked={params.get("repo")} folder={projects.find((p) => p.id === params.get("in")) ?? null} onStarted={async (made) => { if (made.temp) { tempStartedHere.current.add(made.id); tempOpen.current = made.id; } if (made.temp) setTemporary((list) => [made, ...list.filter((w) => w.id !== made.id)]); else setWorkspaces((list) => [made, ...(list ?? []).filter((w) => w.id !== made.id)]); goTo({ w: made.id }); void load(); }} />}
     </main>
     </div>
   </div></TypingContext.Provider></MarksContext.Provider></ViewerContext.Provider>;

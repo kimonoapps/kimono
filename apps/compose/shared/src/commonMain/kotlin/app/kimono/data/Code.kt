@@ -88,6 +88,8 @@ data class CodeWorkspace(
     val turn: CodeTurn? = null,
     /** When its owner archived it: then it shows under Archived, not in the list. */
     val archivedAt: Long? = null,
+    /** A temporary chat: in no list, told nothing about its person, deleted when they leave it. */
+    val temp: Boolean = false,
     /** The model that answered its last message. */
     val lastModel: String? = null,
     /** Whose chat it is, and what this person may do in it: "owner", or shared with them to "edit" (write) or "read". */
@@ -507,6 +509,11 @@ class Code(private val session: Session, private val platform: Platform? = null)
     }
     /** Forgets everything kept about one chat, once it's deleted. */
     fun forgetChat(id: String) { state.keys.filter { it.endsWith(":$id") }.forEach { keep(it, null) }; if (state[LAST_CHAT] == id) keep(LAST_CHAT, null) }
+    /**
+     * The temporary chat this run of the app started and still has open, if any: it is deleted once it's off the
+     * screen's back stack (App.kt), and one found open that isn't this one was left behind, so it goes too.
+     */
+    var tempChat: String? = null
     /** The chat open last, which Kimono AI opens on; null for none, or once it's gone. */
     var lastChat: String?
         get() = state[LAST_CHAT]
@@ -535,7 +542,7 @@ class Code(private val session: Session, private val platform: Platform? = null)
      * Starts a chat with what's asked. [owner]/[name]/[base] work on a project (administrators);
      * [folder] puts it in a project folder; [hold] makes it without starting, for files to follow.
      */
-    suspend fun start(prompt: String, owner: String? = null, name: String? = null, base: String? = null, folder: String? = null, hold: Boolean = false): CodeWorkspace =
+    suspend fun start(prompt: String, owner: String? = null, name: String? = null, base: String? = null, folder: String? = null, hold: Boolean = false, temp: Boolean = false): CodeWorkspace =
         json.decodeFromString(session.call(WORKSPACES, HttpMethod.Post, jsonBody(buildJsonObject {
             if (owner != null && name != null) { put("owner", owner); put("name", name); put("base", base ?: "main") }
             put("prompt", prompt)
@@ -543,6 +550,7 @@ class Code(private val session: Session, private val platform: Platform? = null)
             put("model", _model.value)
             if (folder != null) put("folder", folder)
             if (hold) put("hold", true)
+            if (temp) put("temp", true)
         })))
 
     suspend fun rename(id: String, title: String): CodeWorkspace = json.decodeFromString(session.call(ws(id), HttpMethod.Patch, jsonBody(JsonObject.of("title" to title))))

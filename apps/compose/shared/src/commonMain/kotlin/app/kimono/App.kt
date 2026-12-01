@@ -243,6 +243,15 @@ private fun SignedIn(session: Session, platform: Platform, profile: AccountProfi
             platform.keep(WHERE, routes.joinToString("\n"))
         }
     }
+    /* A temporary chat lives only while it's open: once nothing on the back stack shows it, it is deleted for good. */
+    LaunchedEffect(nav) {
+        nav.currentBackStack.collect { stack ->
+            val temp = code.tempChat ?: return@collect
+            if (stack.isEmpty()) return@collect
+            val open = stack.any { e -> e.destination.route?.startsWith("code/{id}") == true && e.arguments?.read { getStringOrNull("id") } == temp }
+            if (!open) { code.tempChat = null; launch { runCatching { code.remove(temp) } } }
+        }
+    }
     /* Opened from a notification: go where it said. */
     LaunchedEffect(nav) { Opening.route.collect { to -> if (to != null) { nav.navigate(to); Opening.route.value = null } } }
     val admin by remember { derivedStateOf { me?.role == "owner" || me?.role == "admin" } }
@@ -370,6 +379,7 @@ private fun SignedIn(session: Session, platform: Platform, profile: AccountProfi
                 AppAccentTheme(aiAccent()) {
                     AiDrawer(code, admin, null, ::aiGo) { menu ->
                         app.kimono.screens.NewChatScreen(code, model.drive, platform, admin, null, back = { nav.popBackStack() }, menu = menu, open = ::aiGo) { made ->
+                            if (made.temp) code.tempChat = made.id
                             nav.navigate("code/${made.id}") { popUpTo("code") { inclusive = true } }
                         }
                     }
@@ -382,6 +392,7 @@ private fun SignedIn(session: Session, platform: Platform, profile: AccountProfi
                     AppAccentTheme(aiAccent()) {
                         AiDrawer(code, admin, null, ::aiGo) { menu ->
                             app.kimono.screens.NewChatScreen(code, model.drive, platform, admin, folder, back = { nav.popBackStack() }, menu = menu, open = ::aiGo) { made ->
+                                if (made.temp) code.tempChat = made.id
                                 nav.navigate("code/${made.id}") { popUpTo(room) { inclusive = true } }
                             }
                         }
@@ -432,7 +443,8 @@ private fun SignedIn(session: Session, platform: Platform, profile: AccountProfi
             }
             composable("code/{id}") { backStack ->
                 val id = backStack.arguments?.read { getStringOrNull("id") } ?: ""
-                LaunchedEffect(id) { if (id.isNotEmpty()) code.lastChat = id }
+                /* Kimono AI opens again on the chat last open; never a temporary one, which is gone by then. */
+                LaunchedEffect(id) { if (id.isNotEmpty() && id != code.tempChat) code.lastChat = id }
                 AppAccentTheme(aiAccent()) {
                     AiDrawer(code, admin, id, ::aiGo) { menu ->
                         WorkspaceScreen(code, model.drive, platform, id, chats = menu, open = ::aiGo) { nav.popBackStack() }

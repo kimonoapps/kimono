@@ -269,8 +269,11 @@ project, and:
   Their tools still answer (the web, Pro Tools, connected apps): those are one session per person.
 - It is kept nowhere else: in no list (web, phone, Home), in no later chat's history, with no Drive folder, no
   name from what was said, no thumbs or reports, no two takes, and it can't be shared.
-- It is deleted for good (`eraseWorkspace`) the moment its person leaves it for anywhere else in Kimono AI. One
-  whose tab was simply shut is deleted a day after its last message (`sweepTempChats`).
+- It lives only as long as the screen it was started on shows it, and is then deleted for good
+  (`eraseWorkspace`): on the web when its person goes anywhere else in Kimono AI, reloads or shuts the tab; on the
+  phone once it's off the back stack. One found open that the page or app didn't start itself (a reload, the app
+  brought back) is deleted on sight. Whatever slips past that (a page that died without saying so) is deleted a
+  day after its last message (`sweepTempChats`).
 
 `scripts/test-temp-chats.mjs` runs all of it against a stand-in node.
 
