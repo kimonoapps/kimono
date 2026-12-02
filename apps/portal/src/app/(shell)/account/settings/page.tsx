@@ -44,6 +44,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     <div className="label">Your phone</div>
     <div className="seg">{row("/get-app", "phone", "#8a7c77", "Get the Kimono app", "Android and iPhone")}</div>
 
+    <div className="label">Kimono</div>
+    <div className="seg">{row("/account/settings/changelog", "clock", "#6f6a8a", "What’s new", runningVersion() ?? undefined)}</div>
+
     <div className="seg you-signout">
       <form action={async () => { "use server"; await signOutCompletely(); redirect("/login"); }}>
         <button className="row danger" type="submit">
