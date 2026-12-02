@@ -110,6 +110,8 @@ fun PhoneAppScreen(app: LauncherApp, platform: Platform, testflight: Testflight?
         scope.launch {
             problem = platform.installApp(handOut.url, phone.androidPackage!!, handOut.sha256!!) { progress = it }
             progress = null
+            /* It's in by now (or wasn't taken): look at what's on the phone again. */
+            here = phoneAppHere(app, platform, beta?.latest)
         }
     }
     fun open() { if (!openPhoneApp(phone, platform)) get() }
@@ -167,7 +169,7 @@ fun PhoneAppScreen(app: LauncherApp, platform: Platform, testflight: Testflight?
                     when {
                         going != null -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             InkProgress(progress = { going }, modifier = Modifier.width(200.dp))
-                            Text(if (going < 1f) "Downloading ${phone.name}" else "Android will ask you to confirm", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (going < 1f) "Downloading ${phone.name}" else "Installing ${phone.name}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         here.update != null -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Seal("Update to ${here.update}", onClick = ::get)

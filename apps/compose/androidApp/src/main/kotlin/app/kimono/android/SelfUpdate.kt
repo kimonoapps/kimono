@@ -8,12 +8,15 @@ import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Kimono updating itself from a package published on the Portal: downloaded,
@@ -22,6 +25,9 @@ import java.security.MessageDigest
  * install updates at all). Only a package signed like this one installs.
  */
 internal object SelfUpdate {
+    /** Installs handed to Android and not yet answered, by session: what went wrong, or null once it's in (or the person said no). */
+    val waiting = ConcurrentHashMap<Int, CompletableDeferred<String?>>()
+
     fun build(context: Context): Long {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
         @Suppress("DEPRECATION")
@@ -75,6 +81,8 @@ internal object SelfUpdate {
                 if (Build.VERSION.SDK_INT >= 31 && packageId == null) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
             }
             val id = installer.createSession(params)
+            val answer = CompletableDeferred<String?>()
+            waiting[id] = answer
             installer.openSession(id).use { session ->
                 session.openWrite("kimono.apk", 0, file.length()).use { out ->
                     file.inputStream().use { it.copyTo(out) }
@@ -83,7 +91,12 @@ internal object SelfUpdate {
                 val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
                 session.commit(PendingIntent.getBroadcast(context, id, Intent(context, UpdateReceiver::class.java), flags).intentSender)
             }
-            null
+            /*
+             * Not done until Android says so: it installs after the person confirms, a few seconds
+             * on. Returning sooner left the page offering the same update again, and a refusal unsaid.
+             * Given up on after a while, in case the prompt was left open and never answered.
+             */
+            try { withTimeoutOrNull(3 * 60_000) { answer.await() } } finally { waiting.remove(id) }
         } catch (_: Exception) {
             "Android wouldn't install the update. Try again."
         } finally {
@@ -92,14 +105,24 @@ internal object SelfUpdate {
     }
 }
 
-/** What the installer says: usually "ask the person", which shows Android's own prompt. */
+/** What the installer says: first "ask the person", which shows Android's own prompt; then how it went, which whoever asked is waiting on. */
 class UpdateReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE) == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             @Suppress("DEPRECATION")
             val confirm = (if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) else intent.getParcelableExtra(Intent.EXTRA_INTENT)) ?: return
             context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
         }
+        SelfUpdate.waiting[intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)]?.complete(when (status) {
+            /* In, or the person said no: nothing to say. */
+            PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> null
+            PackageInstaller.STATUS_FAILURE_STORAGE -> "There isn't enough room on this phone."
+            /* Signed differently, or newer than what's offered: Android won't put this one over it. */
+            PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "Android won't install this over the one that's here. Remove that one, then try again."
+            else -> "Android wouldn't install the update. Try again."
+        })
     }
 }
 
