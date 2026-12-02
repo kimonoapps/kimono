@@ -70,6 +70,8 @@ jobs:
       # Settings → What's new reads this file; written here so the image lists
       # every release up to its own.
       - name: Write the changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: node scripts/changelog.mjs
       - name: Publish Kimono Portal image
         run: |

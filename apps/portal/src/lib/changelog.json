@@ -3,20 +3,76 @@
   "version": "0.40.0",
   "date": "2026-11-30",
   "changes": [
-   "fix(watch): TV friends row compiles again",
-   "feat(phone): keyboard that behaves everywhere, and a centred bottom bar",
-   "feat: phone bar pill you can hold and slide, Search moves to each Home, app marks in every header; Times finds your mosque's iqama",
-   "ci: build Android and the server on PRs, require prefixed PR titles",
-   "Sharing: view or edit for each person, General access with links to view or edit; listen together queues on tap",
-   "Friends' cards and Kimono AI's Drive buttons link to the new addresses (/watch/title/<id>, /books/book/<key>, /drive/<space>/<folder>)",
-   "Kimono links unfurl in Discord, iMessage, Slack and the rest: a card in the app's own accent, with the cover and name of a song, album, artist, public playlist, film or show (and its episode) or book; a note, file, chat or private playlist shows only its app. Music's albums, artists and playlists get Copy link / Share, as songs had",
-   "Real addresses in every app: Watch at /watch/list, /watch/title/<id> and /watch/title/<id>/s1e3 while playing; Books at /books/shelf, /books/genre/<id>, /books/book/<key>; Kimono AI at /code/<chat>; Drive at /drive/<space>/<folder>; Notes at /notes/<notebook>/<note>. Back and Forward move between them, a reload stays put, and the old ?query and #hash links still open the same place",
-   "Watch's own face drops tint, as every Portrait has",
-   "Portrait is only a face again: what a friend is on (the moss ring, the record or screen on its corner) is FriendFace, for friends lists only; Watch's friend card no longer shows it",
-   "One portrait for every app (Portrait): its ink frame by size, the moss ring and what they're on at its corner while they're on something; app-local faces, hand-drawn <img>s and frames by hand go through it, on web and phone",
-   "A friend's face, the same in every app (FriendFace): on something now, a moss ring and the record or a small screen on its corner, in Watch's and Music's friends rows and the Friends list, on web and phone",
-   "Home's Friends: whoever's on something now stays a portrait, ringed in moss, with the record (or a small screen) on its corner and the title under their name",
-   "Home's Friends: whoever's on something right now shows it, one card on web and phone (FriendNow): listening, the record turns out of its sleeve over the cover's wash; watching, a small screen with the still and how far"
+   {
+    "text": "fix(watch): TV friends row compiles again",
+    "author": "Akram Boussanni",
+    "github": "akramboussanni"
+   },
+   {
+    "text": "feat(phone): keyboard that behaves everywhere, and a centred bottom bar",
+    "author": "Akram Boussanni",
+    "github": "akramboussanni"
+   },
+   {
+    "text": "feat: phone bar pill you can hold and slide, Search moves to each Home, app marks in every header; Times finds your mosque's iqama",
+    "author": "Akram Boussanni",
+    "github": "akramboussanni"
+   },
+   {
+    "text": "ci: build Android and the server on PRs, require prefixed PR titles",
+    "author": "Akram Boussanni",
+    "github": "akramboussanni"
+   },
+   {
+    "text": "Sharing: view or edit for each person, General access with links to view or edit; listen together queues on tap",
+    "author": "Akram Boussanni",
+    "github": "akramboussanni"
+   },
+   {
+    "text": "Friends' cards and Kimono AI's Drive buttons link to the new addresses (/watch/title/<id>, /books/book/<key>, /drive/<space>/<folder>)",
+    "author": "akramboussanni",
+    "github": "akramboussanni"
+   },
+   {
+    "text": "Kimono links unfurl in Discord, iMessage, Slack and the rest: a card in the app's own accent, with the cover and name of a song, album, artist, public playlist, film or show (and its episode) or book; a note, file, chat or private playlist shows only its app. Music's albums, artists and playlists get Copy link / Share, as songs had",
+    "author": "akramboussanni",
+    "github": "akramboussanni"
+   },
+   {
+    "text": "Real addresses in every app: Watch at /watch/list, /watch/title/<id> and /watch/title/<id>/s1e3 while playing; Books at /books/shelf, /books/genre/<id>, /books/book/<key>; Kimono AI at /code/<chat>; Drive at /drive/<space>/<folder>; Notes at /notes/<notebook>/<note>. Back and Forward move between them, a reload stays put, and the old ?query and #hash links still open the same place",
+    "author": "akramboussanni",
+    "github": "akramboussanni"
+   },
+   {
+    "text": "Watch's own face drops tint, as every Portrait has",
+    "author": "akramboussanni",
+    "github": "akramboussanni"
+   },
+   {
+    "text": "Portrait is only a face again: what a friend is on (the moss ring, the record or screen on its corner) is FriendFace, for friends lists only; Watch's friend card no longer shows it",
+    "author": "akramboussanni",
+    "github": "akramboussanni"
+   },
+   {
+    "text": "One portrait for every app (Portrait): its ink frame by size, the moss ring and what they're on at its corner while they're on something; app-local faces, hand-drawn <img>s and frames by hand go through it, on web and phone",
+    "author": "akramboussanni",
+    "github": "akramboussanni"
+   },
+   {
+    "text": "A friend's face, the same in every app (FriendFace): on something now, a moss ring and the record or a small screen on its corner, in Watch's and Music's friends rows and the Friends list, on web and phone",
+    "author": "akramboussanni",
+    "github": "akramboussanni"
+   },
+   {
+    "text": "Home's Friends: whoever's on something now stays a portrait, ringed in moss, with the record (or a small screen) on its corner and the title under their name",
+    "author": "akramboussanni",
+    "github": "akramboussanni"
+   },
+   {
+    "text": "Home's Friends: whoever's on something right now shows it, one card on web and phone (FriendNow): listening, the record turns out of its sleeve over the cover's wash; watching, a small screen with the still and how far",
+    "author": "akramboussanni",
+    "github": "akramboussanni"
+   }
   ]
  }
 ]

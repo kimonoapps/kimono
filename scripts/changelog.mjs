@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Writes the Portal's changelog (Settings → What's new) from the repository's
    own history: for every release from 0.40.0 on, the names of the commits
-   that went into it. The release workflow runs this before building the
+   that went into it and who wrote each. The release workflow runs this before building the
    Portal image, so an image always carries the list up to its own tag. */
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
@@ -22,16 +22,42 @@ const tags = git("tag", "--list", "v[0-9]*")
   .filter((entry) => entry.n)
   .sort((a, b) => compare(a.n, b.n));
 
+/* Who wrote a commit, as GitHub knows them. A GitHub no-reply address names
+   the account outright; for any other address the release workflow asks
+   GitHub once (it has a token), and without an answer the name stands alone. */
+const repository = process.env.GITHUB_REPOSITORY, token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+const logins = new Map();
+async function githubOf(email, sha) {
+  const key = email.toLowerCase();
+  if (logins.has(key)) return logins.get(key);
+  let login = /^(?:\d+\+)?([a-z\d](?:[a-z\d-]{0,37}[a-z\d])?)@users\.noreply\.github\.com$/i.exec(email)?.[1] ?? null;
+  if (!login && repository && token) {
+    try {
+      const response = await fetch(`https://api.github.com/repos/${repository}/commits/${sha}`, {
+        headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "User-Agent": "kimono-changelog" },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (response.ok) login = (await response.json()).author?.login ?? null;
+    } catch { /* the name alone, then */ }
+  }
+  logins.set(key, login);
+  return login;
+}
+
 const releases = [];
-tags.forEach((entry, index) => {
-  if (compare(entry.n, first) < 0) return;
+for (const [index, entry] of tags.entries()) {
+  if (compare(entry.n, first) < 0) continue;
   const range = index ? `${tags[index - 1].tag}..${entry.tag}` : entry.tag;
-  const changes = git("log", "--no-merges", "--format=%s", range)
-    .split("\n")
-    .map((subject) => subject.replace(/\s*\(#\d+\)$/, "").trim())
-    .filter(Boolean);
+  const changes = [];
+  for (const line of git("log", "--no-merges", "--format=%H%x1f%an%x1f%ae%x1f%s", range).split("\n")) {
+    const [sha, author, email, subject] = line.split("\x1f");
+    const text = subject?.replace(/\s*\(#\d+\)$/, "").trim();
+    if (!text) continue;
+    const github = await githubOf(email, sha);
+    changes.push({ text, author, ...(github ? { github } : {}) });
+  }
   releases.push({ version: entry.n.join("."), date: git("log", "-1", "--format=%cs", entry.tag), changes });
-});
+}
 
 releases.reverse();
 writeFileSync(out, `${JSON.stringify(releases, null, 1)}\n`);
