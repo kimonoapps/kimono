@@ -89,6 +89,8 @@ import app.kimono.watch.ui.ListViewModel
 import app.kimono.watch.ui.Logo
 import app.kimono.watch.ui.PaperButton
 import app.kimono.watch.LocalWatch
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.launch
 import app.kimono.watch.ui.ProgressLine
 import app.kimono.watch.ui.Ribbon
@@ -605,26 +607,42 @@ fun PartyInvites(go: Go, modifier: Modifier = Modifier) {
     var parties by remember { mutableStateOf<List<app.kimono.watch.model.PartySummary>>(emptyList()) }
     var people by remember { mutableStateOf<List<app.kimono.watch.model.Person>>(emptyList()) }
     var dismissed by remember { mutableStateOf(setOf<String>()) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     androidx.compose.runtime.LaunchedEffect(me) {
         while (true) {
-            runCatching { watch.api.parties() }.onSuccess { a -> people = a.people; parties = a.parties.filter { p -> p.invited || p.watching.isNotEmpty() } }
+            runCatching { watch.api.parties() }.onSuccess { a -> people = a.people; parties = a.parties; dismissed = dismissed.filter { id -> a.parties.any { it.id == id } }.toSet() }
             kotlinx.coroutines.delay(15_000)
         }
     }
-    val shown = parties.filter { it.id !in dismissed }
+    /* The ones they're in first, to go back to; then who's asking. */
+    val shown = parties.filter { it.id !in dismissed }.sortedBy { if (it.place == "in") 0 else 1 }
     if (shown.isEmpty()) return
+    val first = { u: String -> (people.firstOrNull { it.username.equals(u, true) }?.shown ?: u).substringBefore(' ') }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         shown.take(2).forEach { p ->
-            val host = people.firstOrNull { it.username.equals(p.host, true) }
+            val inIt = p.place == "in"
+            val others = p.watching.filter { !it.equals(me, true) }
+            val face = others.firstOrNull() ?: p.host
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Night.surface2).padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                app.kimono.watch.player.PersonFace(host, p.host, 40.dp)
+                app.kimono.watch.player.PersonFace(people.firstOrNull { it.username.equals(face, true) }, face, 40.dp)
                 Column(Modifier.weight(1f)) {
-                    val mine = p.host.equals(me, true)
-                    Text(if (mine) "You’re watching ${p.title?.name ?: "something"} on another screen" else "${p.hostName.ifBlank { p.host }} is watching ${p.title?.name ?: "something"}", style = ui(15, FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (p.season > 0) Text("${p.label ?: "S${p.season}:E${p.episode}"} · together", style = ui(13, color = Night.fg2))
+                    /* What's on, and who with: the same words as the web. */
+                    Text(listOfNotNull(p.title?.name ?: "Watch party", if (p.season > 0) p.label ?: "S${p.season}:E${p.episode}" else null).joinToString(" · "), style = ui(15, FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(when {
+                        others.size > 2 -> "${first(others[0])} and ${others.size - 1} others are watching"
+                        others.size == 2 -> "${first(others[0])} and ${first(others[1])} are watching"
+                        others.size == 1 -> "${first(others[0])} is watching"
+                        !inIt -> "${first(p.host)} asked you"
+                        p.watching.isNotEmpty() -> "On another screen of yours"
+                        else -> "Nobody’s watching right now"
+                    }, style = ui(13, color = Night.fg2), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                PaperButton("Join", Ic.people, { go.join(p.id) }, height = 40.dp)
-                Box(Modifier.size(36.dp).clickableScaleClipped(CircleShape, { dismissed = dismissed + p.id }), contentAlignment = Alignment.Center) { I(Ic.close, 18.dp, Night.fg2) }
+                PaperButton(if (inIt) "Back in" else "Join", Ic.people, { go.join(p.id) }, height = 40.dp)
+                /* The cross is a real answer: out of a party they're in, or no to an invite; gone here at once. */
+                Box(Modifier.size(36.dp).clickableScaleClipped(CircleShape, {
+                    dismissed = dismissed + p.id
+                    scope.launch { runCatching { watch.api.partyCommand(p.id, kotlinx.serialization.json.buildJsonObject { put("type", kotlinx.serialization.json.JsonPrimitive(if (inIt) "leave" else "decline")); put("client", kotlinx.serialization.json.JsonPrimitive("home-page")) }) } }
+                }).semantics { contentDescription = if (inIt) "Leave" else "Decline" }, contentAlignment = Alignment.Center) { I(Ic.close, 18.dp, Night.fg2) }
             }
         }
     }

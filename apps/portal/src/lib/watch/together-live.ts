@@ -5,7 +5,7 @@ import { friendsOfUser, people, type Person } from "../friends";
 import type { WatchConfig } from "./config";
 import { cardOf, ensureTitle, getTitle, namer, nextUp, prefsOf, watchDb, WatchProblem } from "./index";
 import {
-  addChat, cleanClient, command, decline, endForgotten, invite, labelView, leave, loadParty, newParty, parseCommand, partiesFor, reactions, recentWith, report, saveParty, seen, tick, viewOf,
+  addChat, cleanClient, command, decline, endForgotten, invite, labelView, leave, loadParty, newParty, over, parseCommand, partiesFor, placeOf, reactions, recentWith, report, saveParty, seen, stepOut, tick, viewOf,
   type ChatLine, type MemberState, type Party, type PartyView,
 } from "./together";
 
@@ -38,6 +38,8 @@ function roomOf(id: string): Room | null {
   if (known) return known;
   const party = loadParty(watchDb(), id);
   if (!party || party.ended) return null;
+  /* Everyone went, long enough ago: it's over, and now it says so. */
+  if (over(party, Date.now())) { saveParty(watchDb(), { ...party, ended: true, updatedAt: Date.now() }); return null; }
   const room: Room = { party, listeners: new Set(), savedAt: Date.now(), reacted: new Map() };
   rooms.set(id, room);
   runClock();
@@ -135,25 +137,28 @@ export async function createParty(cfg: WatchConfig, username: string, raw: Recor
   return { state: viewFor(party, username) };
 }
 
-/** The parties someone hosts, is in, or is asked to, with what's on; and their friends, the ones to suggest. Anyone else is found by name (lib/people). */
+/**
+ * The parties someone is in or is asked to, with what's on; and their friends, the ones to suggest. Anyone else is found by name (lib/people).
+ * `place` is where they stand with each (together.ts, placeOf), the one thing screens go by: "in" stays theirs to go back to until they
+ * leave or it ends, "invited" only while someone is watching. `invited` says the same for apps from before `place`.
+ */
 export async function partiesOf(username: string, origin: string) {
   const now = Date.now(), db = watchDb();
   const u = username.toLowerCase();
   const everyone = await people();
   const nameOf = (x: string) => everyone.find((p) => p.username === x)?.name ?? x;
-  const parties = partiesFor(db, u, now).map((stored) => {
-    const p: Party = rooms.get(stored.id)?.party ?? stored;
+  const parties = partiesFor(db, u, now).map((stored) => rooms.get(stored.id)?.party ?? stored).filter((p) => !over(p, now)).map((p) => {
     const title = getTitle(db, p.timeline.titleId);
     return {
       id: p.id, host: p.host, hostName: nameOf(p.host),
-      invited: p.invited.includes(u) && !p.members.some((m) => m.username === u),
+      place: placeOf(p, u), invited: placeOf(p, u) === "invited",
       title: title ? cardOf(title, origin) : null,
       season: p.timeline.season, episode: p.timeline.episode,
       label: p.timeline.season || p.timeline.episode ? labelsFor(u, p.timeline.titleId)?.(p.timeline.season, p.timeline.episode) ?? null : null,
       watching: [...new Set(p.members.filter((m) => now - m.seen < 15_000).map((m) => m.username))],
       seq: p.seq,
     };
-  }).filter((p) => p.watching.length > 0 || p.host === u);
+  }).filter((p) => p.place === "in" || (p.place === "invited" && p.watching.length > 0));
   /* recent: who they've watched with or asked lately, most recent first, for the invite list.
      friends: theirs, who watching together suggests before anything is typed, the ones they've watched with lately first. */
   const recent = recentWith(db, u);
@@ -206,7 +211,8 @@ const states = new Set<MemberState>(["loading", "ready", "buffering"]);
 /**
  * Something a screen does: `{ client, seq, type, … }`. Its state (`status`),
  * a command (play, pause, seek, rate, episode, next, cancel-countdown,
- * skip-wait, host-only), `leave`, `react`, `chat`, `invite`, `decline`.
+ * skip-wait, host-only), `step-out` (the player closed: still in the party),
+ * `leave` (out of it), `react`, `chat`, `invite`, `decline`.
  */
 export async function act(cfg: WatchConfig, id: string, username: string, raw: Record<string, unknown>): Promise<{ status: number; body: Record<string, unknown> }> {
   const now = Date.now();
@@ -231,7 +237,8 @@ export async function act(cfg: WatchConfig, id: string, username: string, raw: R
     commit(room, tick(reported, now).party, now);
     return answer();
   }
-  if (type === "leave") { commit(room, leave(room.party, client, now)); return answer(); }
+  if (type === "step-out") { commit(room, stepOut(room.party, client, now)); return answer(); }
+  if (type === "leave") { commit(room, leave(room.party, client, now, u)); return answer(); }
 
   /* The rest are for the screens in the party. */
   if (!room.party.members.some((m) => m.client === client)) return { status: 409, body: { ok: false, reason: "not-joined", error: "Join the party first." } };
