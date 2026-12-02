@@ -97,7 +97,7 @@ import kotlin.time.Clock
 fun HomeScreen(
     me: AccountProfile?, platform: Platform, update: AppUpdate?, onLater: () -> Unit, recheck: suspend () -> Unit,
     drive: Drive, code: Code, vpn: Vpn, admin: Boolean, friends: app.kimono.data.Friends, books: app.kimono.data.Books,
-    here: (LauncherApp) -> PhoneAppHere, open: (LauncherApp) -> Unit, go: (String) -> Unit,
+    here: (LauncherApp) -> PhoneAppHere, open: (LauncherApp) -> Unit, wrapped: app.kimono.data.WrappedYear? = null, go: (String) -> Unit,
 ) {
     val first = me?.name?.split(" ")?.firstOrNull()?.takeIf { it.isNotBlank() } ?: me?.username ?: "home"
     val apps by drive.launcher.collectAsState()
@@ -169,6 +169,8 @@ fun HomeScreen(
             if (update != null) item(key = "update") { UpdateCard(update, platform, onLater) }
             /* An iPhone gets Apple's TestFlight emails for every build: how to stop them, until they say they've got it. */
             item(key = "apple-emails") { TestflightBanner({ friends.server }, platform) }
+            /* Kimono Wrapped, for its few weeks: a row like a new app's, Experimental beside its name. */
+            if (wrapped != null) item(key = "wrapped") { Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { WrappedLine(wrapped) { go("wrapped") } } }
 
             /* ── Your apps ── */
             if (pinned.isNotEmpty() || apps != null) item(key = "mine-label") { Part("Your apps") }
@@ -341,6 +343,32 @@ private fun AppLine(app: LauncherApp, here: PhoneAppHere, index: Int, count: Int
             }
         }
         PinMenu(menu, false, app.name, { menu = false }, pin)
+    }
+}
+
+/** Kimono Wrapped's row on Home: the year on a little wine-and-gold seal, open until mid-January. */
+@Composable
+private fun WrappedLine(year: app.kimono.data.WrappedYear, onClick: () -> Unit) {
+    val months = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+    val until = year.until.takeIf { it.length >= 10 }?.let { "${months.getOrElse(it.substring(5, 7).toInt() - 1) { "" }} ${it.substring(8, 10).trimStart('0')}" }
+    androidx.compose.material3.SegmentedListItem(
+        onClick = onClick,
+        shapes = androidx.compose.material3.ListItemDefaults.segmentedShapes(0, 1),
+        colors = segmentColors(),
+        leadingContent = {
+            Box(
+                Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF7B2D42), androidx.compose.ui.graphics.Color(0xFFA8741A)))),
+                contentAlignment = Alignment.Center,
+            ) { Text("${year.year % 100}", style = MaterialTheme.typography.titleSmall, color = androidx.compose.ui.graphics.Color(0xFFF7F1E6)) }
+        },
+        supportingContent = { Text("Your year in Kimono, as a story${until?.let { " · until $it" } ?: ""}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        trailingContent = { Icon(kimonoIcon("go"), null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp)) },
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(year.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Tag("Experimental", strong = false)
+        }
     }
 }
 

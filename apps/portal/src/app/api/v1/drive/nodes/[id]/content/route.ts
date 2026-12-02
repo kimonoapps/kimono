@@ -1,5 +1,6 @@
 import { apiUser, unauthorized } from "@/lib/api-v1";
 import { blobPath, db, drive, DriveProblem, nodeFor, root, sendFile, typeOf } from "@/lib/drive";
+import { noteDownload } from "@/lib/drive/downloads";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -11,6 +12,7 @@ export async function GET(request: Request, { params }: Context) {
   return drive(() => {
     const node = nodeFor(db(), id, user.username);
     if (node.kind !== "file" || !node.blob) throw new DriveProblem("That's a folder.");
+    noteDownload(db(), request, user.username, node);
     return sendFile(request, blobPath(root, node.blob), { name: node.name, size: node.size, type: typeOf(node.name), etag: node.blob, shared: false, download: new URL(request.url).searchParams.get("download") === "1" });
   });
 }

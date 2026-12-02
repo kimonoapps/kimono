@@ -202,6 +202,10 @@ private fun SignedIn(session: Session, platform: Platform, profile: AccountProfi
         app.kimono.screens.phoneAppHere(target, platform, target.phoneApp?.let { phone -> flights?.let { it.appFor(phone, target.fullName)?.latest } })
     val notes = remember(session) { app.kimono.screens.NotesModel(app.kimono.data.Notes(session, platform), model.drive, platform) }
     val books = remember(session) { app.kimono.data.Books(session) }
+    /* Kimono Wrapped: asked once a session; outside its weeks the Portal says no, and nothing shows. */
+    val wrappedApi = remember(session) { app.kimono.data.Wrapped(session) }
+    var wrapped by remember(session) { mutableStateOf<app.kimono.data.WrappedYear?>(null) }
+    LaunchedEffect(session) { wrapped = wrappedApi.year() }
     val prayers = remember(session) { app.kimono.prayer.Prayers(session, platform) }
     /* Times' notifications roll forward each time the app comes back. */
     LaunchedEffect(session, flightLooks) { app.kimono.prayer.PrayerAlerts.reschedule(platform) }
@@ -283,7 +287,7 @@ private fun SignedIn(session: Session, platform: Platform, profile: AccountProfi
     LaunchedEffect(driveOn) {
         val on = driveOn ?: return@LaunchedEffect
         platform.driveAvailable(on)
-        if (!on && route != null && route !in setOf("home", "you", "details", "devices", "password", "code", "code/{id}", "code/{id}/app", "ai/new", "ai/new/{in}", "ai/connections", "ai/connections/{app}", "ai/memory", "ai/archived", "ai/a/{token}", "ai/c/{token}", "manage", "manage/{id}", "friends", "people/{username}", "vpn", "vpn/people", "vpn/connect", "app/{id}", "notes", "notes/{notebook}", "notes-shared", "note/{id}", "books", "books/shelf", "books/search", "books/downloads", "prayer", "prayer/days") && !route.startsWith("music")) goTab("home")
+        if (!on && route != null && route !in setOf("home", "you", "details", "devices", "password", "code", "code/{id}", "code/{id}/app", "ai/new", "ai/new/{in}", "ai/connections", "ai/connections/{app}", "ai/memory", "ai/archived", "ai/a/{token}", "ai/c/{token}", "wrapped", "manage", "manage/{id}", "friends", "people/{username}", "vpn", "vpn/people", "vpn/connect", "app/{id}", "notes", "notes/{notebook}", "notes-shared", "note/{id}", "books", "books/shelf", "books/search", "books/downloads", "prayer", "prayer/days") && !route.startsWith("music")) goTab("home")
     }
     /*
      * A wide window (an iPad, or a big Split View half) stands the rooms up the left edge
@@ -361,7 +365,7 @@ private fun SignedIn(session: Session, platform: Platform, profile: AccountProfi
             popEnterTransition = { if (between(initialState.destination.route, targetState.destination.route)) throughIn else slideInHorizontally(axis) { -it / 8 } + arrive },
             popExitTransition = { if (between(initialState.destination.route, targetState.destination.route)) leave else slideOutHorizontally(axis) { it / 8 } + leave },
         ) {
-            composable("home") { app.kimono.screens.HomeScreen(me, platform, update, onLater, recheck, model.drive, code, vpn, admin, friends, books, here = ::here, open = ::openApp) { to -> if (to == "code") aiHome() else if (to == "drive" || to == "vpn") goTab(to) else nav.navigate(to) } }
+            composable("home") { app.kimono.screens.HomeScreen(me, platform, update, onLater, recheck, model.drive, code, vpn, admin, friends, books, here = ::here, open = ::openApp, wrapped = wrapped) { to -> if (to == "code") aiHome() else if (to == "drive" || to == "vpn") goTab(to) else nav.navigate(to) } }
             /*
              * Kimono AI is one chat at a time with the rest in its drawer, as on the website. It opens
              * on a new chat; a chat chosen in the drawer takes the open one's place, so Back leaves it.
@@ -528,6 +532,10 @@ private fun SignedIn(session: Session, platform: Platform, profile: AccountProfi
             composable("drive/shared") { app.kimono.screens.SharedWithYouScreen(model, platform, me?.username, open = { nav.navigate(it) }) { nav.popBackStack() } }
             composable("trash") { TrashScreen(model) { nav.popBackStack() } }
             composable("you") { YouScreen(session, platform, me, friends) { nav.navigate(it) } }
+            composable("wrapped") {
+                val year = wrapped
+                if (year != null) app.kimono.screens.WrappedScreen(year, platform) { nav.popBackStack() } else LaunchedEffect(Unit) { nav.popBackStack() }
+            }
             composable("friends") { app.kimono.screens.FriendsScreen(friends, open = { nav.navigate(it) }) { nav.popBackStack() } }
             composable("people/{username}") { backStack ->
                 val username = backStack.arguments?.read { getStringOrNull("username") } ?: ""
