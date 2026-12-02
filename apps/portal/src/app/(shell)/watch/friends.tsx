@@ -81,7 +81,7 @@ function useFriends(onJoin: (partyId: string) => void) {
   return { page, problem, asking, change, ask, cancel };
 }
 
-/** The parties someone is in and is asked to, in one list: go back in or leave; join or say no. */
+/** The party someone is in (one at a time) and the ones they're asked to, in one list: go back in or leave; join or say no. */
 export type PartyList = { parties: Invite[]; people: Person[]; me: string; onJoin: (id: string) => void; onLeave: (id: string) => void; onDecline: (id: string) => void };
 function Parties({ parties, people, me, onJoin, onLeave, onDecline }: PartyList) {
   if (!parties.length) return null;

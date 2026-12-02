@@ -26,7 +26,8 @@
  *   screen shows only that (placeOf): asked (invited, hasn't come), in it
  *   (came, and hasn't left: closing the player or dropping off is stepping
  *   away, and they're still in it), or neither. Joining ends the asking;
- *   only leaving on purpose, or the party ending, takes someone out.
+ *   only leaving on purpose, the party ending, or going into another party
+ *   takes someone out: nobody is in two at once.
  *
  * Pure logic over plain objects (and SQLite for keeping parties), tested in
  * scripts/test-watch.mjs; ./together-live.ts runs it on the server, and the
@@ -205,6 +206,14 @@ export function leave(party: Party, client: string, now: number, username?: stri
   const p = stepOut(party, client, now);
   if (!p.joined.includes(u) || p.members.some((m) => m.username === u)) return p;
   return bump(p, { joined: p.joined.filter((x) => x !== u) }, now);
+}
+
+/** Out of it altogether, every screen of theirs: they went into another party, and someone is in one at a time. */
+export function takeOut(party: Party, username: string, now: number): Party {
+  const u = username.toLowerCase();
+  if (!party.joined.includes(u) && !party.members.some((m) => m.username === u)) return party;
+  const members = party.members.filter((m) => m.username !== u);
+  return bump(handOver({ ...party, members, joined: party.joined.filter((x) => x !== u), emptySince: members.some((m) => present(m, now)) ? null : (party.emptySince ?? now) }), {}, now);
 }
 
 /** The host left: the person on the screen that's been here longest takes over. */

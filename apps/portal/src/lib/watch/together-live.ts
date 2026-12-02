@@ -5,7 +5,7 @@ import { friendsOfUser, people, type Person } from "../friends";
 import type { WatchConfig } from "./config";
 import { cardOf, ensureTitle, getTitle, namer, nextUp, prefsOf, watchDb, WatchProblem } from "./index";
 import {
-  addChat, cleanClient, command, decline, endForgotten, invite, labelView, leave, loadParty, newParty, over, parseCommand, partiesFor, placeOf, reactions, recentWith, report, saveParty, seen, stepOut, tick, viewOf,
+  addChat, cleanClient, command, decline, endForgotten, invite, labelView, leave, loadParty, newParty, over, parseCommand, partiesFor, placeOf, reactions, recentWith, report, saveParty, seen, stepOut, takeOut, tick, viewOf,
   type ChatLine, type MemberState, type Party, type PartyView,
 } from "./together";
 
@@ -21,7 +21,8 @@ export type LiveEvent =
   | { type: "state"; state: PartyView }
   | { type: "chat"; lines: ChatLine[] }
   | { type: "react"; username: string; client: string; emoji: string; at: number }
-  | { type: "ended" };
+  /** `moved`: not over, but this person went into another party, so this screen is out of this one. */
+  | { type: "ended"; moved?: boolean };
 
 type Listener = { client: string; username: string; send: (event: LiveEvent) => void };
 type Room = { party: Party; listeners: Set<Listener>; savedAt: number; reacted: Map<string, number[]> };
@@ -82,6 +83,21 @@ function commit(room: Room, next: Party, now = Date.now()) {
   if (next.ended) { tell(room, { type: "ended" }); rooms.delete(next.id); }
 }
 
+/**
+ * Someone is in one party at a time: going into `id` (starting it, or a screen of theirs joining) takes them out of
+ * any other, and tells their screens still on it, so they stop there instead of coming back.
+ */
+function onlyIn(id: string, username: string, now = Date.now()) {
+  const u = username.toLowerCase();
+  for (const stored of partiesFor(watchDb(), u, now)) {
+    if (stored.id === id) continue;
+    const room = roomOf(stored.id);
+    if (!room || (placeOf(room.party, u) !== "in" && !room.party.members.some((m) => m.username === u))) continue;
+    for (const l of [...room.listeners]) if (l.username.toLowerCase() === u) l.send({ type: "ended", moved: true });
+    commit(room, takeOut(room.party, u, now), now);
+  }
+}
+
 /* ───── The clock ───── */
 
 function runClock() {
@@ -130,6 +146,7 @@ export async function createParty(cfg: WatchConfig, username: string, raw: Recor
     titleId: title.id, season: series ? Number(raw.season) || 1 : 0, episode: series ? Number(raw.episode) || 1 : 0,
     position: Number.isFinite(position) && position > 0 ? position : 0,
   }, invited, Date.now());
+  onlyIn(party.id, username);
   saveParty(db, party);
   const room: Room = { party, listeners: new Set(), savedAt: Date.now(), reacted: new Map() };
   rooms.set(party.id, room);
@@ -233,6 +250,7 @@ export async function act(cfg: WatchConfig, id: string, username: string, raw: R
   if (type === "status") {
     const state = raw.state as MemberState;
     if (!states.has(state)) return { status: 400, body: { ok: false, error: "That isn't a state." } };
+    if (placeOf(room.party, u) !== "in") onlyIn(id, u, now);
     const reported = report(room.party, { client, username: u }, state, now);
     commit(room, tick(reported, now).party, now);
     return answer();

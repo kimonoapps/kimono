@@ -357,7 +357,7 @@ export function Player({ ref, onExit, me, people, onTogether, onParty, onAway, o
         setFloats((now) => [...now.slice(-14), r]);
         setTimeout(() => setFloats((now) => now.filter((x) => x.id !== r.id)), 2800);
       },
-      ended: () => { say("The watch party has ended"); leaveParty("over"); },
+      ended: (moved) => { say(moved ? "You joined another watch party" : "The watch party has ended"); leaveParty("over"); },
       online: setOnline,
     });
     link.seed(first.state);

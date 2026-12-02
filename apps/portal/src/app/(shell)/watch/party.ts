@@ -36,7 +36,8 @@ type Handlers = {
   state: (state: PartyView) => void;
   chat: (lines: ChatLine[]) => void;
   react: (reaction: Reaction) => void;
-  ended: () => void;
+  /** Over; or (`moved`) this person went into another party on another screen. */
+  ended: (moved?: boolean) => void;
   /** Whether the live channel is up, for a quiet "Reconnecting…". */
   online: (on: boolean) => void;
 };
@@ -121,7 +122,7 @@ export class PartyLink {
     source.addEventListener("chat", (e) => { heard(); this.on.chat((JSON.parse((e as MessageEvent).data) as { lines: ChatLine[] }).lines); });
     source.addEventListener("react", (e) => { heard(); const r = JSON.parse((e as MessageEvent).data) as Omit<Reaction, "id">; this.on.react({ ...r, id: ++this.reactionId }); });
     source.addEventListener("ping", heard);
-    source.addEventListener("ended", () => { this.close(); this.on.ended(); });
+    source.addEventListener("ended", (e) => { let moved = false; try { moved = (JSON.parse((e as MessageEvent).data) as { moved?: boolean }).moved === true; } catch { /* over */ } this.close(); this.on.ended(moved); });
     source.addEventListener("error", () => {
       this.on.online(false);
       /* The browser retries by itself unless the answer was a refusal; then this does, a little later. */

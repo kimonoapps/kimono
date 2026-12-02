@@ -1269,6 +1269,12 @@ test('someone is asked, in, or out of a party, and nothing else', () => {
   assert.equal(party.placeOf(party.leave(two, 'sami-tab1', 1_003_000), 'sami'), 'in');
   /* And can be asked back. */
   assert.equal(party.placeOf(party.invite(left, ['sami'], 1_004_000), 'sami'), 'invited');
+  /* Going into another party takes them out of this one, every screen of theirs. */
+  const moved = party.takeOut(two, 'Sami', 1_005_000);
+  assert.equal(party.placeOf(moved, 'sami'), 'out');
+  assert.equal(moved.members.some((m) => m.username === 'sami'), false);
+  assert.equal(party.takeOut(moved, 'sami', 1_006_000), moved);
+  assert.equal(party.takeOut(p, 'akram', 1_005_000).host, 'sami', 'the host went: the next person takes over');
   /* Over once nobody has watched for long enough. */
   const empty = party.tick(party.stepOut(away, 'akram-tab1', 1_010_000), 1_010_000).party;
   assert.equal(party.over(empty, 1_010_000 + T.endAfter - 1), false);
