@@ -147,7 +147,34 @@ fun PhoneShell(profile: Profile, home: HomeViewModel, hot: HotViewModel, list: L
                 }
             }
         }
+        PartyPill(go, Modifier.align(Alignment.BottomCenter).padding(bottom = navBottom.coerceAtLeast(8.dp) + 66.dp, start = 16.dp, end = 16.dp))
         BottomBar(page, Modifier.align(Alignment.BottomCenter)) { page = it; if (it == "list") list.refresh() }
+    }
+}
+
+/** In a watch party: a pill above the bottom bar on every page, and a tap goes back into it. Asked of the server every 15 s. */
+@Composable
+private fun PartyPill(go: Go, modifier: Modifier) {
+    val watch = LocalWatch.current
+    val me = watch.accounts.active.collectAsState().value?.username.orEmpty()
+    var party by remember { mutableStateOf<app.kimono.watch.model.PartySummary?>(null) }
+    var people by remember { mutableStateOf<List<app.kimono.watch.model.Person>>(emptyList()) }
+    androidx.compose.runtime.LaunchedEffect(me) {
+        while (true) {
+            runCatching { watch.api.parties() }.onSuccess { a -> people = a.people; party = a.parties.firstOrNull { it.place == "in" } }
+            kotlinx.coroutines.delay(15_000)
+        }
+    }
+    val p = party ?: return
+    val face = p.watching.firstOrNull { !it.equals(me, true) } ?: p.host
+    Row(modifier.clip(RoundedCornerShape(999.dp)).background(Night.surface2).clickableScale({ go.join(p.id) }).padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
+        .semantics(mergeDescendants = true) { contentDescription = "Back into the watch party" }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        app.kimono.watch.player.PersonFace(people.firstOrNull { it.username.equals(face, true) }, face, 36.dp)
+        Column(Modifier.weight(1f, fill = false)) {
+            Text("In a watch party", style = ui(14, FontWeight.Bold), maxLines = 1)
+            Text(listOfNotNull(p.title?.name, if (p.season > 0) p.label ?: "S${p.season}:E${p.episode}" else null).joinToString(" · "), style = ui(12, color = Night.fg2), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        I(Ic.play, 20.dp, Night.fg)
     }
 }
 
@@ -610,7 +637,8 @@ fun PartyInvites(go: Go, modifier: Modifier = Modifier) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     androidx.compose.runtime.LaunchedEffect(me) {
         while (true) {
-            runCatching { watch.api.parties() }.onSuccess { a -> people = a.people; parties = a.parties; dismissed = dismissed.filter { id -> a.parties.any { it.id == id } }.toSet() }
+            /* The party they're in is the pill at the foot of the page; here, who's asking. */
+            runCatching { watch.api.parties() }.onSuccess { a -> people = a.people; parties = a.parties.filter { it.place != "in" }; dismissed = dismissed.filter { id -> a.parties.any { it.id == id } }.toSet() }
             kotlinx.coroutines.delay(15_000)
         }
     }
