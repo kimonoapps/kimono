@@ -20,7 +20,10 @@ jobs:
     env:
       TAG: ${{ github.ref_name }}
     steps:
+      # Every tag and commit, not just this one: the changelog below is written from them.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: go.mod
@@ -64,6 +67,10 @@ jobs:
           registry: ghcr.io
           username: ${{ secrets.GHCR_USERNAME || github.actor }}
           password: ${{ secrets.GHCR_TOKEN || secrets.GITHUB_TOKEN }}
+      # Settings → What's new reads this file; written here so the image lists
+      # every release up to its own.
+      - name: Write the changelog
+        run: node scripts/changelog.mjs
       - name: Publish Kimono Portal image
         run: |
           docker build -f Dockerfile.portal --build-arg KIMONO_VERSION="$TAG" -t "ghcr.io/kimonoapps/kimono-portal:$TAG" -t ghcr.io/kimonoapps/kimono-portal:latest .
