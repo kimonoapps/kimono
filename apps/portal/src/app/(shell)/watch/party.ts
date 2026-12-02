@@ -11,8 +11,24 @@ import type { Card } from "./api";
 
 export type { ChatLine, PartyView };
 export type Reaction = { id: number; username: string; client: string; emoji: string };
-export type Invite = { id: string; host: string; hostName: string; invited: boolean; title: Card | null; season: number; episode: number; label?: string | null; watching: string[]; seq: number };
+/** A party someone is in or asked to. `place` is where they stand with it, the one thing every screen goes by. */
+export type Invite = { id: string; host: string; hostName: string; place: "invited" | "in"; invited: boolean; title: Card | null; season: number; episode: number; label?: string | null; watching: string[]; seq: number };
 export type Person = { username: string; name: string; picture: string | null };
+
+/* How a party reads wherever it's listed (the card at the foot of the page, the account menu, Friends): what's on, and who with. */
+const firstOf = (u: string, people: Person[]) => (people.find((p) => p.username.toLowerCase() === u.toLowerCase())?.name || u).split(" ")[0];
+/** "Severance · S2:E3" */
+export const partyWhat = (p: Invite) => [p.title?.name ?? "Watch party", p.season ? p.label ?? `S${p.season}:E${p.episode}` : null].filter(Boolean).join(" · ");
+/** Whose face stands for it: someone else watching, else its host. */
+export const partyFace = (p: Invite, me: string) => p.watching.find((u) => u.toLowerCase() !== me.toLowerCase()) ?? p.host;
+/** "Sami and Mo are watching", "Sami asked you", "Nobody's watching right now" */
+export function partyWho(p: Invite, me: string, people: Person[]) {
+  const others = p.watching.filter((u) => u.toLowerCase() !== me.toLowerCase()).map((u) => firstOf(u, people));
+  const here = others.length > 2 ? `${others[0]} and ${others.length - 1} others are watching` : others.length === 2 ? `${others[0]} and ${others[1]} are watching` : others.length ? `${others[0]} is watching` : null;
+  if (p.place === "invited") return here ?? `${firstOf(p.host, people)} asked you`;
+  return here ?? (p.watching.length ? "On another screen of yours" : "Nobody’s watching right now");
+}
+
 export const reactionSet = ["❤️", "😂", "😮", "😢", "👏", "🔥"];
 
 type Answer = { ok: boolean; state?: PartyView; reason?: string; error?: string; next?: unknown };
@@ -37,6 +53,8 @@ export const together = {
     post<{ state: PartyView; error?: string }>("", body).then((r) => (r.status < 300 ? r.body.state : Promise.reject(new Error(r.body.error || "That didn't work.")))),
   peek: (id: string) => fetch(api(`/${encodeURIComponent(id)}`), { credentials: "same-origin" }).then((r) => (r.ok ? r.json() as Promise<{ state: PartyView; chat: ChatLine[]; title: { id: string; name: string } | null }> : Promise.reject(new Error(r.status === 404 ? "This watch party has ended." : "Watch isn't answering.")))),
   decline: (id: string) => post(`/${encodeURIComponent(id)}`, { type: "decline" }).catch(() => null),
+  /** Out of a party from a page, with no player open on it. */
+  leave: (id: string) => post(`/${encodeURIComponent(id)}`, { type: "leave", client: screenId() }).catch(() => null),
 };
 
 /** This tab, in a party: one per tab, so the same person on two screens counts twice. */
@@ -124,7 +142,7 @@ export class PartyLink {
   /** One at a time, each with the newest state seen. Answers with what the server said. */
   send(body: Record<string, unknown>, keepalive = false): Promise<Answer | null> {
     const run = this.queue.then(async () => {
-      if (this.closed && body.type !== "leave") return null;
+      if (this.closed && body.type !== "leave" && body.type !== "step-out") return null;
       try {
         const answer = await post(`/${encodeURIComponent(this.id)}`, { ...body, client: this.client, seq: this.state?.seq ?? 0 }, keepalive);
         if (answer.status === 404) { this.close(); this.on.ended(); return null; }
@@ -171,9 +189,16 @@ export class PartyLink {
     for (const t of this.timers) clearInterval(t);
   }
 
-  /** Leaving on purpose: the others stop counting this screen at once. */
+  /** Leaving on purpose: out of the party, and the others stop counting this screen at once. */
   leave() {
     void this.send({ type: "leave" }, true);
     this.close();
+  }
+
+  /** The player closed: this screen stops counting, and its person is still in the party, to come back to. */
+  stepOut() {
+    const sent = this.send({ type: "step-out" }, true);
+    this.close();
+    return sent;
   }
 }
