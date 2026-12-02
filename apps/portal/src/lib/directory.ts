@@ -50,6 +50,7 @@ export async function listAccounts(): Promise<Account[]> {
 
 type IdentityUser = {
   pk?: number;
+  date_joined?: string;
   username?: string;
   name?: string;
   email?: string;
@@ -92,6 +93,17 @@ async function fetchPeople(): Promise<IdentityUser[]> {
   const payload = await response.json() as { results?: IdentityUser[] };
   return (payload.results || []).filter((user) =>
     Boolean(user.username) && user.is_active !== false && user.type !== "service_account" && user.type !== "internal_service_account");
+}
+
+/** Where someone came in among this Kimono's people: the identity provider numbers accounts as they're made. */
+export async function memberNumber(username: string): Promise<{ number: number; of: number; joined: string | null } | null> {
+  try {
+    const people = (await fetchPeople()).filter((user) => typeof user.pk === "number").sort((a, b) => (a.pk as number) - (b.pk as number));
+    const at = people.findIndex((user) => user.username?.toLowerCase() === username.toLowerCase());
+    return at < 0 ? null : { number: at + 1, of: people.length, joined: people[at].date_joined ?? null };
+  } catch {
+    return null;
+  }
 }
 
 /**

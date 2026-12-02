@@ -12,6 +12,11 @@ import { stateDir } from "./state";
  * collected for it but Drive's downloads (lib/drive/downloads.ts), which start
  * counting the day it shipped. The words are written here, so the phone (and
  * one day the web) only draws the slides.
+ *
+ * Each app gives its numbers; a few slides set one app's against another's
+ * (songs played while Kimono AI was busy, the days you showed up at all); and
+ * a fixed set of scenarios, each with its own test, picks your personality and
+ * the badges you earned.
  */
 
 export type WrappedItem = { title: string; subtitle?: string; image?: string | null; count?: string };
@@ -39,6 +44,7 @@ export type Wrapped = {
   share: string;
 };
 
+const DAY = 86_400_000;
 
 /** Open from the 1st of December until the end of the 15th of January, about December's year. KIMONO_WRAPPED=always opens it any day, to try. */
 export function wrappedWindow(now = new Date()): { open: boolean; year: number; until: Date } {
@@ -60,52 +66,83 @@ function safely<T>(work: () => T): T | null {
 }
 
 const n = (value: number) => Math.round(value).toLocaleString("en-US");
-const one = (value: number, word: string, many = `${word}s`) => `${n(value)} ${value === 1 ? word : many}`;
+const one = (value: number, word: string, many = `${word}s`) => `${n(value)} ${Math.round(value) === 1 ? word : many}`;
 function bytes(size: number) {
   const units = ["bytes", "KB", "MB", "GB", "TB"];
   let i = 0;
   while (size >= 1000 && i < units.length - 1) { size /= 1000; i++; }
   return `${i === 0 ? Math.round(size) : size.toFixed(size < 10 ? 1 : 0)} ${units[i]}`;
 }
+function compact(value: number) {
+  if (value >= 1e9) return `${(value / 1e9).toFixed(1)}B`;
+  if (value >= 1e6) return `${(value / 1e6).toFixed(1)}M`;
+  if (value >= 1e4) return `${Math.round(value / 1e3)}K`;
+  return n(value);
+}
 const pick = <T,>(list: T[], seed: number) => list[Math.abs(Math.floor(seed)) % list.length];
 const hourWord = (h: number) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? "am" : "pm"}`;
+const ordinal = (k: number) => `${k}${k % 100 >= 11 && k % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][k % 10] ?? "th"}`;
 
-type Ai = { messages: number; chats: number; dollars: number; model: string | null; hour: number | null; busiest: { title: string; asks: number } | null };
-type DriveStats = { uploads: number; uploadBytes: number; biggest: { name: string; size: number } | null; downloads: number; downloadBytes: number };
+/* ── what each app kept ── */
+
+type Ai = {
+  messages: number; chats: number; dollars: number; tokens: number; up: number; down: number; stopped: number;
+  model: string | null; busiest: { title: string; asks: number } | null;
+  asks: number[]; turns: [number, number][];
+};
+type DriveStats = { uploads: number; uploadBytes: number; biggest: { name: string; size: number } | null; downloads: number; downloadBytes: number; times: number[] };
 type Song = { key: string; title: string; artist: string; cover: string | null; plays: number };
-type MusicStats = { minutes: number; plays: number; songs: number; artists: number; top: Song[]; artist: { name: string; minutes: number; picture: string | null } | null; album: { title: string; artist: string; cover: string | null; plays: number } | null };
-type BookStats = { read: { title: string; authors: string; cover: string | null }[]; pages: number; reading: number };
-type WatchStats = { minutes: number; shows: number; episodes: number; movies: number; top: { name: string; episodes: number; poster: string | null } | null; genre: string | null };
+type MusicStats = {
+  minutes: number; plays: number; skips: number; songs: number; artists: number; top: Song[];
+  artist: { name: string; minutes: number; picture: string | null } | null; album: { title: string; artist: string; cover: string | null; plays: number } | null;
+  times: number[];
+};
+type BookStats = { read: { title: string; authors: string; cover: string | null }[]; pages: number; reading: number; abandoned: number };
+type WatchStats = {
+  minutes: number; shows: number; episodes: number; movies: number; bailed: number;
+  pilots: string[]; top: { name: string; episodes: number; poster: string | null } | null; genre: string | null; times: number[];
+};
 
-async function aiOf(user: string, from: number, to: number, tz: number): Promise<Ai | null> {
+async function aiOf(user: string, from: number, to: number): Promise<Ai | null> {
   const db = await dbOf("code/code.db", async () => (await import("./code")).db());
   if (!db) return null;
   return safely(() => {
-    const asks = `FROM events e JOIN workspaces w ON w.id = e.workspace_id
-      WHERE json_extract(e.data, '$.kind') = 'ask' AND lower(coalesce(json_extract(e.data, '$.by'), w.owner)) = ? AND e.at >= ? AND e.at < ?`;
-    const messages = (db.prepare(`SELECT COUNT(*) AS c ${asks}`).get(user, from, to) as { c: number }).c;
+    const mine = "JOIN workspaces w ON w.id = e.workspace_id";
+    const asked = `json_extract(e.data, '$.kind') = 'ask' AND lower(coalesce(json_extract(e.data, '$.by'), w.owner)) = ? AND e.at >= ? AND e.at < ?`;
+    const asks = (db.prepare(`SELECT e.at AS at FROM events e ${mine} WHERE ${asked}`).all(user, from, to) as { at: number }[]).map((r) => r.at);
     const chats = (db.prepare("SELECT COUNT(*) AS c FROM workspaces WHERE lower(owner) = ? AND created_at >= ? AND created_at < ?").get(user, from, to) as { c: number }).c;
     const dollars = (db.prepare("SELECT COALESCE(SUM(weight), 0) AS s FROM usage WHERE lower(username) = ? AND at >= ? AND at < ?").get(user, from, to) as { s: number }).s;
-    const model = (db.prepare(`SELECT json_extract(e.data, '$.model') AS m, COUNT(*) AS c FROM events e JOIN workspaces w ON w.id = e.workspace_id
-      WHERE json_extract(e.data, '$.kind') = 'done' AND lower(w.owner) = ? AND e.at >= ? AND e.at < ? AND m IS NOT NULL GROUP BY m ORDER BY c DESC LIMIT 1`).get(user, from, to) as { m: string } | undefined)?.m ?? null;
-    const hour = (db.prepare(`SELECT CAST(((e.at / 60000 + ?) / 60) % 24 AS INTEGER) AS h, COUNT(*) AS c ${asks} GROUP BY h ORDER BY c DESC LIMIT 1`).get(tz, user, from, to) as { h: number } | undefined)?.h ?? null;
-    const busiest = db.prepare(`SELECT w.title AS title, COUNT(*) AS asks ${asks} GROUP BY w.id ORDER BY asks DESC LIMIT 1`).get(user, from, to) as { title: string; asks: number } | undefined;
-    return { messages, chats, dollars, model, hour, busiest: busiest && busiest.title ? busiest : null };
+    /* Every turn reads its whole conversation again: the context it ended on, summed, is about what it went through. */
+    const done = db.prepare(`SELECT COALESCE(SUM(json_extract(e.data, '$.context.used')), 0) AS tokens,
+        SUM(CASE WHEN json_extract(e.data, '$.cancelled') THEN 1 ELSE 0 END) AS stopped
+      FROM events e ${mine} WHERE json_extract(e.data, '$.kind') = 'done' AND lower(w.owner) = ? AND e.at >= ? AND e.at < ?`).get(user, from, to) as { tokens: number; stopped: number | null };
+    const model = (db.prepare(`SELECT json_extract(e.data, '$.model') AS m, COUNT(*) AS c FROM events e ${mine}
+      WHERE json_extract(e.data, '$.kind') = 'done' AND lower(w.owner) = ? AND e.at >= ? AND e.at < ? AND json_extract(e.data, '$.model') IS NOT NULL
+      GROUP BY m ORDER BY c DESC LIMIT 1`).get(user, from, to) as { m: string } | undefined)?.m ?? null;
+    const busiest = db.prepare(`SELECT w.title AS title, COUNT(*) AS asks FROM events e ${mine} WHERE ${asked} GROUP BY w.id ORDER BY asks DESC LIMIT 1`).get(user, from, to) as { title: string; asks: number } | undefined;
+    let up = 0, down = 0;
+    try {
+      for (const r of db.prepare("SELECT rating, COUNT(*) AS c FROM ai_ratings WHERE lower(username) = ? AND at >= ? AND at < ? GROUP BY rating").all(user, from, to) as { rating: number; c: number }[]) {
+        if (r.rating > 0) up = r.c; else down = r.c;
+      }
+    } catch { /* a Kimono from before ratings */ }
+    const turns = (db.prepare(`SELECT t.started_at AS a, t.ended_at AS b FROM turns t JOIN workspaces w ON w.id = t.workspace_id
+      WHERE lower(w.owner) = ? AND t.started_at >= ? AND t.started_at < ? AND t.ended_at IS NOT NULL ORDER BY t.started_at`).all(user, from, to) as { a: number; b: number }[]).map((r) => [r.a, r.b] as [number, number]);
+    return { messages: asks.length, chats, dollars, tokens: done.tokens, stopped: done.stopped ?? 0, up, down, model, busiest: busiest?.title ? busiest : null, asks, turns };
   });
 }
 
 async function driveOf(user: string, from: number, to: number): Promise<DriveStats | null> {
   const drive = await import("./drive");
-  const file = join(drive.root, "drive.db");
-  if (!existsSync(file)) return null;
+  if (!existsSync(join(drive.root, "drive.db"))) return null;
   let db: DatabaseSync;
   try { db = drive.db(); } catch { return null; }
   return safely(() => {
-    const up = db.prepare("SELECT COUNT(*) AS c, COALESCE(SUM(size), 0) AS s FROM nodes WHERE kind = 'file' AND lower(created_by) = ? AND created_at >= ? AND created_at < ?").get(user, from, to) as { c: number; s: number };
-    const biggest = db.prepare("SELECT name, size FROM nodes WHERE kind = 'file' AND lower(created_by) = ? AND created_at >= ? AND created_at < ? ORDER BY size DESC LIMIT 1").get(user, from, to) as { name: string; size: number } | undefined;
+    const files = db.prepare("SELECT name, size, created_at FROM nodes WHERE kind = 'file' AND lower(created_by) = ? AND created_at >= ? AND created_at < ?").all(user, from, to) as { name: string; size: number | null; created_at: number }[];
     let down = { c: 0, s: 0 };
     try { down = db.prepare("SELECT COUNT(*) AS c, COALESCE(SUM(size), 0) AS s FROM downloads WHERE username = ? AND at >= ? AND at < ?").get(user, from, to) as { c: number; s: number }; } catch { /* not counted yet */ }
-    return { uploads: up.c, uploadBytes: up.s, biggest: biggest ?? null, downloads: down.c, downloadBytes: down.s };
+    const biggest = files.reduce<{ name: string; size: number } | null>((big, f) => (f.size ?? 0) > (big?.size ?? -1) ? { name: f.name, size: f.size ?? 0 } : big, null);
+    return { uploads: files.length, uploadBytes: files.reduce((s, f) => s + (f.size ?? 0), 0), biggest, downloads: down.c, downloadBytes: down.s, times: files.map((f) => f.created_at) };
   });
 }
 
@@ -113,19 +150,18 @@ async function musicOf(user: string, from: number, to: number): Promise<MusicSta
   const db = await dbOf("music/music.db", async () => (await import("./music")).musicDb());
   if (!db) return null;
   return safely(() => {
-    const rows = db.prepare("SELECT track, artists, seconds FROM plays WHERE username = ? AND played_at >= ? AND played_at < ?").all(user, from, to) as { track: string; artists: string; seconds: number }[];
-    if (!rows.length) return { minutes: 0, plays: 0, songs: 0, artists: 0, top: [], artist: null, album: null };
+    const rows = db.prepare("SELECT track, artists, seconds, played_at FROM plays WHERE username = ? AND played_at >= ? AND played_at < ?").all(user, from, to) as { track: string; artists: string; seconds: number; played_at: number }[];
     const track = db.prepare("SELECT data FROM tracks WHERE key = ?");
     const trackOf = (key: string) => {
       const row = track.get(key) as { data: string } | undefined;
       try { return row ? JSON.parse(row.data) as { title?: string; artists?: { name?: string; picture?: string | null }[]; album?: { key?: string; title?: string; cover?: string | null } } : null; } catch { return null; }
     };
-    let seconds = 0, plays = 0;
+    let seconds = 0, plays = 0, skips = 0;
     const songs = new Map<string, number>();
     const artists = new Map<string, { minutes: number; picture: string | null }>();
     for (const row of rows) {
       seconds += row.seconds;
-      if (row.seconds >= 30) { plays++; songs.set(row.track, (songs.get(row.track) ?? 0) + 1); }
+      if (row.seconds >= 30) { plays++; songs.set(row.track, (songs.get(row.track) ?? 0) + 1); } else skips++;
       let list: { name?: string; picture?: string | null }[] = [];
       try { list = JSON.parse(row.artists); } catch { /* none */ }
       for (const a of list) if (a?.name) {
@@ -146,9 +182,12 @@ async function musicOf(user: string, from: number, to: number): Promise<MusicSta
       const was = albums.get(id) ?? { title: t.album.title, artist: t.artists?.[0]?.name ?? "", cover: t.album.cover ?? null, plays: 0 };
       albums.set(id, { ...was, plays: was.plays + count });
     }
-    const album = [...albums.values()].sort((a, b) => b.plays - a.plays)[0] ?? null;
     const artist = [...artists].sort((a, b) => b[1].minutes - a[1].minutes)[0];
-    return { minutes: seconds / 60, plays, songs: songs.size, artists: artists.size, top, artist: artist ? { name: artist[0], ...artist[1] } : null, album };
+    return {
+      minutes: seconds / 60, plays, skips, songs: songs.size, artists: artists.size, top,
+      artist: artist ? { name: artist[0], ...artist[1] } : null, album: [...albums.values()].sort((a, b) => b.plays - a.plays)[0] ?? null,
+      times: rows.map((r) => r.played_at).sort((a, b) => a - b),
+    };
   });
 }
 
@@ -159,6 +198,8 @@ async function booksOf(user: string, from: number, to: number): Promise<BookStat
   return safely(() => {
     const read = db.prepare("SELECT key FROM shelf WHERE username = ? AND state = 'read' AND updated_at >= ? AND updated_at < ? ORDER BY updated_at").all(user, from, to) as { key: string }[];
     const reading = (db.prepare("SELECT COUNT(*) AS c FROM shelf WHERE username = ? AND state = 'reading'").get(user) as { c: number }).c;
+    /* Started this year, left under a tenth of the way in, and not touched for two months. */
+    const abandoned = (db.prepare("SELECT COUNT(*) AS c FROM shelf WHERE username = ? AND state = 'reading' AND fraction < 0.1 AND added_at >= ? AND updated_at < ?").get(user, from, Date.now() - 60 * DAY) as { c: number }).c;
     let pages = 0;
     const list = read.flatMap(({ key }) => {
       const book = getBook(key);
@@ -166,7 +207,7 @@ async function booksOf(user: string, from: number, to: number): Promise<BookStat
       pages += book.pages ?? 0;
       return [{ title: book.title, authors: book.authors.join(", "), cover: book.cover ?? null }];
     });
-    return { read: list, pages, reading };
+    return { read: list, pages, reading, abandoned };
   });
 }
 
@@ -174,30 +215,37 @@ async function watchOf(user: string, from: number, to: number): Promise<WatchSta
   const db = await dbOf("watch/watch.db", async () => (await import("./watch")).watchDb());
   if (!db) return null;
   return safely(() => {
-    const rows = db.prepare(`SELECT p.title_id AS id, p.position AS position, p.duration AS duration, t.kind AS kind, t.name AS name, t.genres AS genres, t.poster AS poster
+    const rows = db.prepare(`SELECT p.title_id AS id, p.season AS season, p.episode AS episode, p.position AS position, p.duration AS duration, p.updated_at AS at,
+        t.kind AS kind, t.name AS name, t.genres AS genres, t.poster AS poster
       FROM progress p LEFT JOIN titles t ON t.id = p.title_id WHERE lower(p.username) = ? AND p.updated_at >= ? AND p.updated_at < ?`).all(user, from, to) as
-      { id: string; position: number; duration: number; kind: string | null; name: string | null; genres: string | null; poster: string | null }[];
-    let seconds = 0, episodes = 0;
-    const shows = new Map<string, { name: string; episodes: number; poster: string | null }>();
+      { id: string; season: number; episode: number; position: number; duration: number; at: number; kind: string | null; name: string | null; genres: string | null; poster: string | null }[];
+    let seconds = 0, episodes = 0, bailed = 0;
+    const shows = new Map<string, { name: string; episodes: number; poster: string | null; started: number; first: boolean }>();
     const movies = new Set<string>();
     const genres = new Map<string, number>();
     for (const r of rows) {
       const heard = Math.max(0, Math.min(r.position, r.duration > 0 ? r.duration : r.position));
       seconds += heard;
       const watched = r.duration > 0 ? r.position / r.duration >= 0.6 : r.position > 600;
-      if (r.kind === "movie") { if (watched) movies.add(r.id); }
-      else if (watched) {
-        episodes++;
-        const was = shows.get(r.id) ?? { name: r.name ?? "A show", episodes: 0, poster: r.poster };
-        shows.set(r.id, { ...was, episodes: was.episodes + 1 });
+      if (r.kind === "movie") { if (watched) movies.add(r.id); else if (r.position > 300) bailed++; }
+      else {
+        const was = shows.get(r.id) ?? { name: r.name ?? "A show", episodes: 0, poster: r.poster, started: 0, first: false };
+        shows.set(r.id, { ...was, episodes: was.episodes + (watched ? 1 : 0), started: was.started + 1, first: was.first || (r.season <= 1 && r.episode <= 1) });
+        if (watched) episodes++;
       }
       let list: string[] = [];
       try { list = JSON.parse(r.genres ?? "[]"); } catch { /* none */ }
       for (const g of list) if (typeof g === "string") genres.set(g, (genres.get(g) ?? 0) + heard);
     }
-    const top = [...shows.values()].sort((a, b) => b.episodes - a.episodes)[0] ?? null;
-    const genre = [...genres].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-    return { minutes: seconds / 60, shows: shows.size, episodes, movies: movies.size, top, genre };
+    /* The pilot graveyard: shows where you got exactly one episode in, the first, and never came back. */
+    const pilots = [...shows.values()].filter((s) => s.started === 1 && s.first).map((s) => s.name);
+    const watchedShows = [...shows.values()].filter((s) => s.episodes > 0);
+    return {
+      minutes: seconds / 60, shows: watchedShows.length, episodes, movies: movies.size, bailed, pilots,
+      top: watchedShows.sort((a, b) => b.episodes - a.episodes)[0] ?? null,
+      genre: [...genres].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
+      times: rows.map((r) => r.at),
+    };
   });
 }
 
@@ -206,6 +254,28 @@ async function friendsMadeOf(user: string, from: number, to: number): Promise<nu
   if (!db) return null;
   return safely(() => (db.prepare("SELECT COUNT(*) AS c FROM friends WHERE state = 'friends' AND (lower(a) = ? OR lower(b) = ?) AND at >= ? AND at < ?").get(user, user, from, to) as { c: number }).c);
 }
+
+/* ── setting one app against another ── */
+
+/** How many of `times` fall inside one of `spans` (both sorted by start). */
+function within(times: number[], spans: [number, number][]) {
+  let count = 0, s = 0;
+  for (const t of times) {
+    while (s < spans.length && spans[s][1] < t) s++;
+    if (s < spans.length && spans[s][0] <= t) count++;
+  }
+  return count;
+}
+
+/** The days you did anything, in your own time zone, and the longest run of them in a row. */
+function daysOf(times: number[], tz: number) {
+  const days = [...new Set(times.map((t) => Math.floor((t + tz * 60_000) / DAY)))].sort((a, b) => a - b);
+  let best = days.length ? 1 : 0, run = 1;
+  for (let i = 1; i < days.length; i++) { run = days[i] === days[i - 1] + 1 ? run + 1 : 1; best = Math.max(best, run); }
+  return { days: days.length, streak: best };
+}
+
+const hourOf = (t: number, tz: number) => Math.floor(((t / 60_000 + tz) / 60) % 24 + 24) % 24;
 
 /* ── the words ── */
 
@@ -227,12 +297,20 @@ function aiLine(messages: number) {
   return "At this point Kimono AI could write your autobiography. It has, basically.";
 }
 
+function tokenLine(tokens: number) {
+  if (tokens < 1e5) return "Barely a dent. The servers didn't even notice you.";
+  if (tokens < 1e6) return "That's roughly the whole Lord of the Rings trilogy. Read by a robot. For you.";
+  if (tokens < 1e7) return "Several bookshelves' worth of words, read and re-read. Mostly your typos.";
+  if (tokens < 1e8) return "That's about every Harry Potter book, a hundred times over. Wasted? Only a little.";
+  return "Somewhere a data centre is running a little warmer because of you.";
+}
+
 function hourLine(hour: number) {
-  if (hour < 5) return `Most of your chats happened around ${hourWord(hour)}. Go to sleep. Please.`;
-  if (hour < 9) return `Peak chatting at ${hourWord(hour)}. Early bird gets the answers.`;
-  if (hour < 13) return `You hit Kimono AI hardest around ${hourWord(hour)}. Coffee and questions, a classic.`;
+  if (hour < 5) return `Your busiest hour was ${hourWord(hour)}. Go to sleep. Please.`;
+  if (hour < 9) return `Peak hour: ${hourWord(hour)}. Early bird gets the answers.`;
+  if (hour < 13) return `You were busiest around ${hourWord(hour)}. Coffee and Kimono, a classic.`;
   if (hour < 18) return `Prime time: ${hourWord(hour)}. The afternoon slump never stood a chance.`;
-  if (hour < 22) return `Most chats around ${hourWord(hour)}. Dinner, then deep questions.`;
+  if (hour < 22) return `Most of it around ${hourWord(hour)}. Dinner, then Kimono.`;
   return `Around ${hourWord(hour)}, most nights. The best ideas show up after dark, apparently.`;
 }
 
@@ -244,16 +322,62 @@ function watchLine(minutes: number) {
   return `${n(hours)} hours. The couch has a permanent imprint of you now.`;
 }
 
+/*
+ * The scenarios: a fixed set, each with a test on the year's numbers and a
+ * strength (how far past its bar you went). The strongest is your personality;
+ * the next few are badges.
+ */
+type Facts = {
+  member: { number: number; of: number } | null;
+  ai: Ai | null; drive: DriveStats | null; music: MusicStats | null; books: BookStats | null; watch: WatchStats | null; friends: number;
+  night: number; apps: number; days: number; whileAi: number;
+};
+type Scenario = { name: string; line: string; badge: string; strength: (f: Facts) => number };
+const SCENARIOS: Scenario[] = [
+  { name: "The Pilot Collector", badge: "📺", line: "You start shows like other people start diets. Episode one, and gone.", strength: (f) => (f.watch?.pilots.length ?? 0) / 3 },
+  { name: "The Night Owl", badge: "🦉", line: "Most of your Kimono happened after midnight. The moon knows your face.", strength: (f) => f.night / 0.25 },
+  { name: "The Prompt Whisperer", badge: "🪄", line: "If it could be asked, you asked Kimono AI. Twice.", strength: (f) => (f.ai?.messages ?? 0) / 300 },
+  { name: "The Stop-Button Enthusiast", badge: "🛑", line: "You hit Stop more than most people hit Send. Decisive. Or impatient.", strength: (f) => (f.ai?.stopped ?? 0) / 15 },
+  { name: "The Harsh Critic", badge: "👎", line: "More thumbs down than up. Kimono AI is trying its best, okay?", strength: (f) => f.ai && f.ai.down > f.ai.up ? f.ai.down / 5 : 0 },
+  { name: "The Hype Machine", badge: "👍", line: "Thumbs up all year. Kimono AI's biggest fan, and it noticed.", strength: (f) => f.ai && f.ai.up > f.ai.down ? f.ai.up / 8 : 0 },
+  { name: "The Couch Captain", badge: "🛋️", line: "You and the couch had a beautiful year together.", strength: (f) => (f.watch?.minutes ?? 0) / 60 / 50 },
+  { name: "The Movie Quitter", badge: "🚪", line: "You walked out of more movies than a film critic with a train to catch.", strength: (f) => (f.watch?.bailed ?? 0) / 3 },
+  { name: "The Headphone Hermit", badge: "🎧", line: "Music was your whole personality this year, and honestly? Iconic.", strength: (f) => (f.music?.minutes ?? 0) / 60 / 50 },
+  { name: "The Skipper", badge: "⏭️", line: "You skip songs like it's a sport. Thirty seconds is a long time, apparently.", strength: (f) => f.music && f.music.plays + f.music.skips >= 40 ? (f.music.skips / (f.music.plays + f.music.skips)) / 0.4 : 0 },
+  { name: "The Loyalist", badge: "🔁", line: "One song carried your entire year. It deserves a raise.", strength: (f) => f.music && f.music.plays >= 30 && f.music.top[0] ? (f.music.top[0].plays / f.music.plays) / 0.15 : 0 },
+  { name: "The Multitasker", badge: "🤹", line: "Music on, Kimono AI working, you somewhere in between. Productivity, allegedly.", strength: (f) => f.whileAi / 20 },
+  { name: "The Bookworm", badge: "📚", line: "Pages turned, worlds visited, sleep postponed.", strength: (f) => (f.books?.read.length ?? 0) / 5 },
+  { name: "The Digital Hoarder", badge: "🗄️", line: "Every file, safely kept. Just in case. You never know.", strength: (f) => (f.drive?.uploads ?? 0) / 200 },
+  { name: "The Polymath", badge: "🧭", line: "AI, shows, files, books: you used Kimono like a Swiss Army knife.", strength: (f) => f.apps >= 4 ? f.apps / 4 : 0 },
+  { name: "The Regular", badge: "📅", line: "You showed up more days than not. Kimono basically set a place for you.", strength: (f) => f.days / 180 },
+  { name: "The OG", badge: "🏛️", line: "One of the very first through the door. You remember when it was just an idea.", strength: (f) => f.member && f.member.number <= 3 && f.member.of > 3 ? 1.2 : 0 },
+  { name: "The Social Butterfly", badge: "🦋", line: "New friends left and right. Kimono is better with you in it.", strength: (f) => f.friends / 5 },
+];
+
 export async function wrappedFor(username: string, tz = 0, now = new Date()): Promise<Wrapped> {
   const { open, year, until } = wrappedWindow(now);
   const empty: Wrapped = { available: false, year, until: until.toISOString(), title: `Kimono Wrapped ${year}`, slides: [], recap: [], share: "" };
   if (!open) return empty;
   const user = username.trim().toLowerCase();
   const from = new Date(year, 0, 1).getTime(), to = new Date(year + 1, 0, 1).getTime();
-  const [ai, drive, music, books, watch, friends] = await Promise.all([
-    aiOf(user, from, to, tz), driveOf(user, from, to), musicOf(user, from, to), booksOf(user, from, to), watchOf(user, from, to), friendsMadeOf(user, from, to),
+  const [ai, drive, music, books, watch, friendsMade, member] = await Promise.all([
+    aiOf(user, from, to), driveOf(user, from, to), musicOf(user, from, to), booksOf(user, from, to), watchOf(user, from, to), friendsMadeOf(user, from, to),
+    import("./directory").then((d) => d.memberNumber(user)).catch(() => null),
   ]);
+  const friends = friendsMade ?? 0;
   const seed = [...user].reduce((s, c) => s * 31 + c.charCodeAt(0), year) % 997;
+
+  /* Everything you did, as moments: for the days, the streak and the hours. */
+  const moments = [...(ai?.asks ?? []), ...(music?.times ?? []), ...(watch?.times ?? []), ...(drive?.times ?? [])];
+  const { days, streak } = daysOf(moments, tz);
+  const hours = new Array(24).fill(0) as number[];
+  for (const t of moments) hours[hourOf(t, tz)]++;
+  const peak = moments.length ? hours.indexOf(Math.max(...hours)) : null;
+  const night = moments.length ? hours.slice(0, 5).reduce((s, c) => s + c, 0) / moments.length : 0;
+  const whileAi = music && ai ? within(music.times, ai.turns) : 0;
+  const apps = [ai?.messages, drive?.uploads, music?.plays, books?.read.length || books?.reading, watch?.minutes].filter((v) => (v ?? 0) > 0).length;
+  const facts: Facts = { member, ai, drive, music, books, watch, friends, night, apps, days, whileAi };
+
   const slides: WrappedSlide[] = [];
   const recap: WrappedRecap[] = [];
 
@@ -263,7 +387,78 @@ export async function wrappedFor(username: string, tz = 0, now = new Date()): Pr
     "No judgement. Okay, a little judgement. Tap to begin.",
   ], seed) });
 
-  if (music && music.minutes >= 1) {
+  if (member) {
+    const joined = member.joined ? new Date(member.joined) : null;
+    const share = member.number / Math.max(1, member.of);
+    slides.push({ kind: "stat", color: INK.plum, kicker: "Member number", big: `#${member.number}`, unit: `of ${one(member.of, "person", "people")} on this Kimono${joined ? ` · since ${joined.toLocaleString("en-US", { month: "long", year: "numeric" })}` : ""}`,
+      line: member.number === 1 ? "Number one. You didn't join Kimono, Kimono joined you." : member.number <= 3 ? `The ${ordinal(member.number)} through the door. Founding-member energy.` : share <= 0.5 ? "Early enough to say you were here before it was cool." : "Fashionably late, but you made it. Welcome to the party." });
+    recap.push({ label: "Member", value: `#${member.number} of ${member.of}` });
+  }
+
+  if (days) {
+    slides.push({ kind: "stat", color: INK.sea, kicker: "Showing up", big: n(days), unit: `days with Kimono · longest streak ${one(streak, "day")}`,
+      line: days > 250 ? "Most of the year. At this point you're part of the furniture." : days > 100 ? "A regular. Kimono would save you a seat if it had chairs." : days > 20 ? "A drop-in kind of relationship. Casual, but it's working." : "Rare appearances. Like a comet. A very busy comet." });
+    if (peak !== null) slides.push({ kind: "stat", color: INK.night, kicker: "Your hour", big: hourWord(peak), unit: night > 0.15 ? `${Math.round(night * 100)}% of it between midnight and 5am` : "when you were busiest", line: hourLine(peak) });
+    recap.push({ label: "Days on Kimono", value: n(days) });
+  }
+
+  if (ai && (ai.messages || ai.chats)) {
+    slides.push({ kind: "stat", color: INK.teal, kicker: "Kimono AI", big: n(ai.messages), unit: `messages across ${one(ai.chats, "chat")}${ai.model ? ` · mostly ${ai.model}` : ""}`, line: aiLine(ai.messages) });
+    recap.push({ label: "AI messages", value: n(ai.messages) });
+    if (ai.tokens > 0) {
+      slides.push({ kind: "stat", color: INK.moss, kicker: "Tokens wasted", big: compact(ai.tokens), unit: `tokens read and re-read${ai.dollars > 0 ? ` · $${ai.dollars.toFixed(2)} at API prices` : ""}`, line: tokenLine(ai.tokens) });
+      recap.push({ label: "Tokens wasted", value: compact(ai.tokens) });
+    }
+    if (ai.up || ai.down) {
+      const total = ai.up + ai.down;
+      slides.push({ kind: "stat", color: ai.down > ai.up ? INK.rust : INK.gold, kicker: "Your verdicts", big: `${n(ai.up)} 👍  ${n(ai.down)} 👎`, unit: `answers rated · ${Math.round((ai.up / total) * 100)}% thumbs up`,
+        line: ai.down === 0 ? "Not a single thumbs down. Either Kimono AI was perfect or you're very kind." : ai.up === 0 ? "Only thumbs down. Kimono AI has been taking notes. Nervously." : ai.down > ai.up ? "Tough crowd. Kimono AI is in therapy now." : "Mostly happy. Kimono AI is framing your thumbs up." });
+      recap.push({ label: "Thumbs", value: `${ai.up} up · ${ai.down} down` });
+    }
+    if (ai.stopped >= 3) slides.push({ kind: "stat", color: INK.rust, kicker: "The Stop button", big: n(ai.stopped), unit: "times you cut Kimono AI off mid-sentence", line: ai.stopped > 30 ? "Rude? Efficient? We'll call it efficient." : "It was about to get to the good part. Probably." });
+    if (ai.busiest && ai.busiest.asks >= 8) slides.push({ kind: "stat", color: INK.plum, kicker: "Your longest conversation", big: ai.busiest.title, unit: one(ai.busiest.asks, "message"), line: "Some chats are just chats. This one was a saga." });
+  }
+
+  if (watch && watch.minutes >= 1) {
+    slides.push({ kind: "stat", color: INK.ink, kicker: "Kimono Watch", big: n(watch.minutes), unit: "minutes watched", line: watchLine(watch.minutes) });
+    recap.push({ label: "Minutes watched", value: n(watch.minutes) });
+    if (watch.shows || watch.movies) {
+      slides.push({ kind: "stat", color: INK.teal, kicker: "Shows & movies", big: n(watch.shows + watch.movies), unit: [watch.shows ? one(watch.shows, "show") : null, watch.episodes ? one(watch.episodes, "episode") : null, watch.movies ? one(watch.movies, "movie") : null].filter(Boolean).join(" · "),
+        line: watch.episodes > 100 ? "\"Just one more episode\", said a hundred-plus times. We counted." : watch.genre ? `Mostly ${watch.genre}. We see you.` : "A curated watcher. Quality over quantity." });
+      recap.push({ label: "Shows watched", value: n(watch.shows) });
+    }
+    if (watch.top && watch.top.episodes >= 2) {
+      slides.push({ kind: "stat", color: INK.night, kicker: "Your most-watched show", big: watch.top.name, image: watch.top.poster, unit: one(watch.top.episodes, "episode"),
+        line: watch.top.episodes >= 20 ? `${watch.top.episodes} episodes. You're basically a cast member.` : "A solid comfort show. Everyone needs one." });
+      recap.push({ label: "Top show", value: watch.top.name });
+    }
+    if (watch.pilots.length >= 2) slides.push({ kind: "top", color: INK.wine, kicker: "The pilot graveyard", big: n(watch.pilots.length), unit: "shows you watched one episode of. Ever.",
+      line: watch.pilots.length >= 6 ? "Commitment issues? In this economy? You gave them each a fair shot. One shot." : "One episode and done. They're still waiting by the phone.",
+      items: watch.pilots.slice(0, 5).map((name) => ({ title: name, subtitle: "Season 1, Episode 1. The end.", count: "🪦" })) });
+    if (watch.bailed >= 2) slides.push({ kind: "stat", color: INK.rust, kicker: "Walked out", big: n(watch.bailed), unit: "movies you started and never finished", line: "The credits never saw you coming. Or going." });
+  }
+
+  if (drive && (drive.uploads || drive.downloads)) {
+    slides.push({ kind: "stat", color: INK.sea, kicker: "Kimono Drive", big: n(drive.uploads), unit: `files uploaded · ${bytes(drive.uploadBytes)}`,
+      line: drive.uploads > 1_000 ? "Marie Kondo would like a word. Several, actually." : drive.uploads > 100 ? "A healthy digital pantry. Nothing expired. Probably." : "Selective. Only the finest files make it to your Drive.",
+      items: [
+        ...(drive.downloads ? [{ title: `${n(drive.downloads)} downloaded`, subtitle: `${bytes(drive.downloadBytes)}, since we started counting`, count: "⬇️" }] : []),
+        ...(drive.biggest ? [{ title: drive.biggest.name, subtitle: `Your biggest upload, ${bytes(drive.biggest.size)}`, count: "🏋️" }] : []),
+      ] });
+    recap.push({ label: "Files uploaded", value: n(drive.uploads) });
+    if (drive.downloads) recap.push({ label: "Files downloaded", value: n(drive.downloads) });
+  }
+
+  if (books && (books.read.length || books.reading)) {
+    slides.push({ kind: "top", color: INK.moss, kicker: "Kimono Books", big: n(books.read.length), unit: books.pages ? `books read · about ${n(books.pages)} pages` : "books read",
+      line: books.read.length === 0 ? `None finished, ${one(books.reading, "book")} on the go. The bookmarks are patient.` : books.read.length >= 12 ? "A book a month or more. Your eyes deserve a holiday." : "Every page counts. Literally, we counted them.",
+      items: books.read.slice(-5).reverse().map((b) => ({ title: b.title, subtitle: b.authors, image: b.cover })) });
+    recap.push({ label: "Books read", value: n(books.read.length) });
+    if (books.abandoned >= 2) slides.push({ kind: "stat", color: INK.rust, kicker: "Chapter one club", big: n(books.abandoned), unit: "books you opened and quietly put down", line: "They looked great on the shelf, though." });
+  }
+
+  /* Music last among the apps, and only if you used it: most people here don't. */
+  if (music && music.plays >= 5) {
     slides.push({ kind: "stat", color: INK.gold, kicker: "Kimono Music", big: n(music.minutes), unit: "minutes listened", line: musicLine(music.minutes) });
     recap.push({ label: "Minutes of music", value: n(music.minutes) });
     if (music.top.length) {
@@ -279,79 +474,38 @@ export async function wrappedFor(username: string, tz = 0, now = new Date()): Pr
       recap.push({ label: "Top artist", value: music.artist.name });
     }
     if (music.album) {
-      slides.push({ kind: "stat", color: INK.rust, kicker: "Your top album", big: music.album.title, unit: music.album.artist, image: music.album.cover,
-        line: `${one(music.album.plays, "play")} off this one. Front to back, no skips (we assume).` });
+      slides.push({ kind: "stat", color: INK.rust, kicker: "Your top album", big: music.album.title, unit: music.album.artist, image: music.album.cover, line: `${one(music.album.plays, "play")} off this one. Front to back, no skips (we assume).` });
       recap.push({ label: "Top album", value: music.album.title });
     }
-    if (music.artists > 1) slides.push({ kind: "stat", color: INK.sea, kicker: "Range", big: n(music.artists), unit: `artists, ${one(music.songs, "different song")}`,
-      line: music.artists > 300 ? "Genre? You don't know her. You listen to everything." : music.artists > 60 ? "Eclectic. Your playlists are a mood board." : "Loyal. You know what you like and you like it a lot." });
+    if (music.skips >= 20) slides.push({ kind: "stat", color: INK.sea, kicker: "Skipped", big: n(music.skips), unit: `songs bailed on in under 30 seconds · ${Math.round((music.skips / (music.plays + music.skips)) * 100)}% of everything`,
+      line: music.skips > music.plays ? "You skipped more than you listened. The shuffle button is shaking." : "Picky. Your ears have standards." });
   }
 
-  if (watch && watch.minutes >= 1) {
-    slides.push({ kind: "stat", color: INK.ink, kicker: "Kimono Watch", big: n(watch.minutes), unit: "minutes watched", line: watchLine(watch.minutes) });
-    recap.push({ label: "Minutes watched", value: n(watch.minutes) });
-    if (watch.shows || watch.movies) {
-      slides.push({ kind: "stat", color: INK.teal, kicker: "Shows & movies", big: n(watch.shows + watch.movies), unit: [watch.shows ? one(watch.shows, "show") : null, watch.episodes ? one(watch.episodes, "episode") : null, watch.movies ? one(watch.movies, "movie") : null].filter(Boolean).join(" · "),
-        line: watch.episodes > 100 ? "\"Just one more episode\" said a hundred-plus times. We counted." : watch.genre ? `Mostly ${watch.genre}. We see you.` : "A curated watcher. Quality over quantity." });
-      recap.push({ label: "Shows watched", value: n(watch.shows) });
-    }
-    if (watch.top) {
-      slides.push({ kind: "stat", color: INK.night, kicker: "Your most-watched show", big: watch.top.name, image: watch.top.poster, unit: one(watch.top.episodes, "episode"),
-        line: watch.top.episodes >= 20 ? `${watch.top.episodes} episodes. You're basically a cast member.` : "A solid comfort show. Everyone needs one." });
-      recap.push({ label: "Top show", value: watch.top.name });
-    }
-  }
+  /* Setting the apps against each other. */
+  const cross: WrappedItem[] = [];
+  if (whileAi >= 3) cross.push({ title: `${one(whileAi, "song")} while Kimono AI was working`, subtitle: "Background music for your background tasks.", count: "🎧" });
+  const watchMin = watch?.minutes ?? 0, musicMin = music?.minutes ?? 0;
+  if (watchMin >= 60 && musicMin >= 60) cross.push(watchMin > musicMin
+    ? { title: `${(watchMin / musicMin).toFixed(1)}× more watching than listening`, subtitle: "Your eyes did the heavy lifting this year.", count: "👀" }
+    : { title: `${(musicMin / watchMin).toFixed(1)}× more listening than watching`, subtitle: "Your ears worked overtime.", count: "👂" });
+  if (ai && watch && ai.messages >= 20 && watch.episodes >= 5) cross.push({ title: `${(ai.messages / watch.episodes).toFixed(1)} AI messages per episode watched`, subtitle: ai.messages > watch.episodes * 5 ? "More asking than watching. Curious mind." : "A fair balance of thinking and couch time.", count: "⚖️" });
+  if (watch && books && watch.minutes >= 60 && books.read.length) cross.push({ title: `${n(watch.minutes / 60 / books.read.length)} hours of screen per book read`, subtitle: "The books are not jealous. They're just... quiet.", count: "📖" });
+  if (drive && ai && drive.uploads >= 10 && ai.messages >= 10) cross.push({ title: `A file for every ${(ai.messages / drive.uploads).toFixed(1)} messages`, subtitle: "Stash it, then ask about it. A workflow.", count: "📎" });
+  if (cross.length) slides.push({ kind: "top", color: INK.rose, kicker: "Connecting the dots", big: "Meanwhile…", line: "What your apps said about each other when you weren't looking.", items: cross.slice(0, 4) });
 
-  if (ai && (ai.messages || ai.chats)) {
-    slides.push({ kind: "stat", color: INK.teal, kicker: "Kimono AI", big: n(ai.messages), unit: `messages across ${one(ai.chats, "chat")}`, line: aiLine(ai.messages) });
-    recap.push({ label: "AI messages", value: n(ai.messages) });
-    if (ai.dollars > 0) {
-      const credits = Math.round(ai.dollars * 100);
-      slides.push({ kind: "stat", color: INK.moss, kicker: "AI credits used", big: n(credits), unit: `credits · $${ai.dollars.toFixed(2)} at API prices`,
-        line: ai.dollars > 100 ? "Good thing this isn't on your card. Your Kimono's admin may want a word." : ai.dollars > 10 ? "Enough tokens to fill a small library. Worth every one." : "Light on the tokens. Efficient. Respect." });
-      recap.push({ label: "AI credits", value: n(credits) });
-    }
-    if (ai.hour !== null) slides.push({ kind: "stat", color: INK.night, kicker: "When you chat", big: hourWord(ai.hour), unit: ai.model ? `mostly with ${ai.model}` : undefined, line: hourLine(ai.hour) });
-    if (ai.busiest && ai.busiest.asks >= 5) slides.push({ kind: "stat", color: INK.plum, kicker: "Your longest conversation", big: ai.busiest.title, unit: one(ai.busiest.asks, "message"),
-      line: "Some chats are just chats. This one was a saga." });
-  }
-
-  if (drive && (drive.uploads || drive.downloads)) {
-    slides.push({ kind: "stat", color: INK.sea, kicker: "Kimono Drive", big: n(drive.uploads), unit: `files uploaded · ${bytes(drive.uploadBytes)}`,
-      line: drive.uploads > 1_000 ? "Marie Kondo would like a word. Several, actually." : drive.uploads > 100 ? "A healthy digital pantry. Nothing expired. Probably." : "Selective. Only the finest files make it to your Drive.",
-      items: [
-        ...(drive.downloads ? [{ title: `${n(drive.downloads)} downloaded`, subtitle: `${bytes(drive.downloadBytes)}, counted since we started counting`, count: "⬇" }] : []),
-        ...(drive.biggest ? [{ title: drive.biggest.name, subtitle: `Your biggest upload, ${bytes(drive.biggest.size)}`, count: "🏋" }] : []),
-      ] });
-    recap.push({ label: "Files uploaded", value: n(drive.uploads) });
-    if (drive.downloads) recap.push({ label: "Files downloaded", value: n(drive.downloads) });
-  }
-
-  if (books && (books.read.length || books.reading)) {
-    slides.push({ kind: "top", color: INK.moss, kicker: "Kimono Books", big: n(books.read.length), unit: books.pages ? `books read · about ${n(books.pages)} pages` : "books read",
-      line: books.read.length === 0 ? `None finished, ${one(books.reading, "book")} on the go. The bookmarks are patient.` : books.read.length >= 12 ? "A book a month or more. Your eyes deserve a holiday." : "Every page counts. Literally, we counted them.",
-      items: books.read.slice(-5).reverse().map((b) => ({ title: b.title, subtitle: b.authors, image: b.cover })) });
-    recap.push({ label: "Books read", value: n(books.read.length) });
-  }
-
+  /* The scenarios: the strongest is who you were; the next three are badges. */
+  const earned = SCENARIOS.map((s) => ({ s, at: s.strength(facts) })).filter((x) => x.at >= 1).sort((a, b) => b.at - a.at);
+  const persona = earned[0]?.s ?? { name: moments.length ? "The Quiet Regular" : "The Mysterious One", line: moments.length ? "Steady, low-key, never dramatic. Kimono's favourite kind of person." : "You barely left a trace. We respect the privacy.", badge: "🌙", strength: () => 0 };
+  const badges = earned.slice(1, 4).map((x) => x.s);
   if (friends) slides.push({ kind: "stat", color: INK.rose, kicker: "Friends", big: n(friends), unit: `new ${friends === 1 ? "friend" : "friends"} on Kimono`, line: friends > 5 ? "Social butterfly status: confirmed." : "Small circle, strong signal." });
-
-  /* Who you were, by what you did most: each app's hours, roughly comparable. */
-  const weights: [string, string, number][] = [
-    ["The Headphone Hermit", "Music was your whole personality this year, and honestly? Iconic.", (music?.minutes ?? 0) / 60],
-    ["The Couch Captain", "You and the couch had a beautiful year together.", (watch?.minutes ?? 0) / 60],
-    ["The Prompt Whisperer", "If it could be asked, you asked Kimono AI. Twice.", (ai?.messages ?? 0) / 6],
-    ["The Bookworm", "Pages turned, worlds visited, sleep postponed.", (books?.read.length ?? 0) * 8],
-    ["The Digital Hoarder", "Every file, safely kept. Just in case. You never know.", (drive?.uploads ?? 0) / 20],
-  ];
-  const [persona, why, score] = weights.sort((a, b) => b[2] - a[2])[0];
-  const person = score > 0 ? [persona, why] : ["The Mysterious One", "You barely left a trace. We respect the privacy."];
-  slides.push({ kind: "persona", color: INK.wine, kicker: "Your Kimono personality", big: person[0], line: person[1] });
-  recap.unshift({ label: "Personality", value: person[0] });
+  if (badges.length) slides.push({ kind: "top", color: INK.gold, kicker: "Badges earned", big: n(badges.length), unit: badges.length === 1 ? "badge" : "badges", line: "Collected without trying. Or maybe you tried.",
+    items: badges.map((b) => ({ title: b.name.replace(/^The /, ""), subtitle: b.line, count: b.badge })) });
+  slides.push({ kind: "persona", color: INK.wine, kicker: "Your Kimono personality", big: `${persona.badge} ${persona.name}`, line: persona.line });
+  recap.unshift({ label: "Personality", value: persona.name });
 
   slides.push({ kind: "recap", color: INK.night, kicker: `Kimono Wrapped ${year}`, line: "That's a wrap. Same time next year?" });
-  const share = [`My Kimono Wrapped ${year} 🎁`, ...recap.map((r) => `${r.label}: ${r.value}`), "#KimonoWrapped"].join("\n");
-  return { available: true, year, until: until.toISOString(), title: `Kimono Wrapped ${year}`, slides, recap, share };
+  const share = [`My Kimono Wrapped ${year} 🎁`, ...recap.map((r) => `${r.label}: ${r.value}`), ...(badges.length ? [`Badges: ${badges.map((b) => `${b.badge} ${b.name.replace(/^The /, "")}`).join(", ")}`] : []), "#KimonoWrapped"].join("\n");
+  return { available: true, year, until: until.toISOString(), title: `Kimono Wrapped ${year}`, slides, recap: recap.slice(0, 9), share };
 }
 
 export const wrappedCacheMs = 15 * 60_000;
