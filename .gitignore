@@ -14,3 +14,4 @@ pnpm-debug.log*
 # infra/compose/server/authentik/blueprints/.
 infra/compose/authentik/blueprints/kimono-enrollment.yaml
 apps/portal/public/bad-apple/audio.m4a
+apps/portal/public/bad-apple/video.mp4
