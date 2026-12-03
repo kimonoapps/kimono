@@ -24,11 +24,14 @@ export function WhatsNewNote({ version }: { version: string | null }) {
   /* Nothing from the server: only this browser knows what it has seen. */
   const last = useSyncExternalStore(subscribe, seen, () => version);
   if (!version || last === version) return null;
-  return <Crossing kind="kakejiku" className="home-new" href="/account/settings/changelog" onClick={() => markSeen(version)}>
-    <span className="home-new-dot" aria-hidden="true" />
-    <span><b>Kimono {version}</b> · See what’s new</span>
-    <i aria-hidden="true" />
-  </Crossing>;
+  return <div className="home-new-row">
+    <Crossing kind="kakejiku" className="home-new" href="/account/settings/changelog" onClick={() => markSeen(version)}>
+      <span className="home-new-dot" aria-hidden="true" />
+      <span><b>Kimono {version}</b> · See what’s new</span>
+      <i aria-hidden="true" />
+    </Crossing>
+    <button type="button" className="home-new-close" aria-label="Dismiss" onClick={() => markSeen(version)}>×</button>
+  </div>;
 }
 
 /** On What's new itself: this version has been seen. */
