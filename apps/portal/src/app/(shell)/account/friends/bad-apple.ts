@@ -250,12 +250,12 @@ export async function playBadApple(root: Element = document.querySelector("main"
   const ox = (innerWidth - clip.gw * scale) / 2, oy = (innerHeight - clip.gh * scale) / 2;
   /*
    * A scene that's mostly the elements' colour (a wide field with a small figure in it) is drawn the other way
-   * round: one card stretched over the picture as a backdrop, and the figure on top of it in elements that match
+   * round: a mosaic of the page's cards, near their own size, as a backdrop, and the figure on top of it in elements that match
    * the page. Otherwise the figure would only be the gap between pieces, and small figures get lost. It needs
    * both kinds of element on the page; it switches with a margin so a scene near half and half doesn't flicker.
    */
-  const loud = pieces.filter((p) => p.seen >= 0.3 && p.fill >= 0.95).sort((a, b) => b.seen - a.seen)[0];
-  const canFlip = Boolean(loud) && pieces.some((p) => p.seen < 0.3 && p.fill >= 0.95);
+  const louds = pieces.filter((p) => p.seen >= 0.3 && p.fill >= 0.95);
+  const canFlip = louds.length > 0 && pieces.some((p) => p.seen < 0.3 && p.fill >= 0.95);
   const flipped = new Uint8Array(clip.frames);
   for (let f = 0, on = 0; f < clip.frames; f++) {
     const share = clip.view.getUint8(clip.at[f]) / 255;
@@ -266,8 +266,22 @@ export async function playBadApple(root: Element = document.querySelector("main"
   back.setAttribute("aria-hidden", "true");
   back.style.cssText = "position:fixed;inset:0;z-index:2147482980;pointer-events:none;overflow:hidden;contain:strict";
   document.body.appendChild(back);
-  const backdrop = loud ? copyOf(loud, { x: 0, y: 0, w: 0, h: 0 }) : null;
-  if (backdrop) { back.appendChild(backdrop.el); backdrop.cur = { x: ox, y: oy, w: clip.gw * scale, h: clip.gh * scale }; draw(backdrop); backdrop.el.style.display = "none"; }
+  back.style.display = "none";
+  if (canFlip) {
+    /* Tiles about the size of the cards themselves, square-cornered so their meeting corners don't read as specks. */
+    const W = clip.gw * scale, H = clip.gh * scale;
+    const mid = (xs: number[]) => xs.sort((a, b) => a - b)[xs.length >> 1];
+    const cols = Math.min(6, Math.max(2, Math.round(W / mid(louds.map((p) => p.home.w))))), rows = Math.min(5, Math.max(2, Math.round(H / mid(louds.map((p) => p.home.h)))));
+    for (let j = 0, k = 0; j < rows; j++) for (let i = 0; i < cols; i++, k++) {
+      const tile = copyOf(louds[(k + j) % louds.length], { x: 0, y: 0, w: 0, h: 0 });
+      back.appendChild(tile.el);
+      tile.el.style.setProperty("border-radius", "0");
+      tile.el.style.setProperty("box-shadow", "none");
+      const x0 = Math.round(ox + (i * W) / cols), x1 = Math.round(ox + ((i + 1) * W) / cols), y0 = Math.round(oy + (j * H) / rows), y1 = Math.round(oy + ((j + 1) * H) / rows);
+      tile.cur = { x: x0 - 0.5, y: y0 - 0.5, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+      draw(tile);
+    }
+  }
 
   const boxes = (f: number) => {
     const out = new Map<number, Box>();
@@ -364,13 +378,13 @@ export async function playBadApple(root: Element = document.querySelector("main"
       if (!stop && f >= clip.frames) stop = true;
       if (stop && !ending) {
         ending = now; clearTimeout(cue); audio.pause();
-        if (backdrop) backdrop.el.style.display = "none";
+        back.style.display = "none";
         for (const p of pieces) { p.track = -1; p.since = now; }
         byTrack.clear();
       }
 
       if (!ending) {
-        if (f !== fa) { fa = f; A = boxes(f); if (backdrop) backdrop.el.style.display = flipped[Math.min(f, clip.frames - 1)] ? "" : "none"; }
+        if (f !== fa) { fa = f; A = boxes(f); back.style.display = flipped[Math.min(f, clip.frames - 1)] ? "" : "none"; }
         /* Tracks that ended free their pieces; new ones take the nearest free piece. Biggest first, so the page's own elements get the big shapes. */
         for (const [track, p] of byTrack) if (!A.has(track)) { p.track = -1; byTrack.delete(track); }
         for (const [track, box] of A) if (!byTrack.has(track)) cast(track, box, now);
