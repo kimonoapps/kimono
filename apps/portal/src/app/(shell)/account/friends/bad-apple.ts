@@ -462,7 +462,7 @@ async function perform(root: Element): Promise<void> {
   const value = document.createElement("span");
   value.style.cssText = "font-variant-numeric:tabular-nums";
   const wait = document.createElement("span");
-  hint.append(wait, "contrast: ", value, " (use scrollwheel)");
+  hint.append(wait, "contrast: ", value, " (scroll)");
   hint.dataset.badApple = ""; document.body.appendChild(hint);
   /* The real MV in the right half, the same size as the animation in the left, muted and kept on its clock. */
   const video = (await hasVideo) ? document.createElement("video") : null;
