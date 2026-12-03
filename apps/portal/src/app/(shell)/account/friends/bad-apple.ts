@@ -226,6 +226,8 @@ export async function playBadApple(root: Element = document.querySelector("main"
     if (cs.contain !== "none") set(a, "contain", "none");
   }
 
+  /* The page holds still underneath: every element's place is measured once, and the wheel is the contrast's. */
+  set(document.documentElement, "overflow", "hidden");
   /* A box opened up into its pieces leaves no card behind. */
   for (const el of boxes0) { set(el, "background", "none"); set(el, "border-color", "transparent"); set(el, "box-shadow", "none"); }
   const pieces: Piece[] = els.map((el) => {
@@ -356,14 +358,21 @@ export async function playBadApple(root: Element = document.querySelector("main"
   const byTrack = new Map<number, Piece>();
   const kinds = pieces.some((p) => p.round) && pieces.some((p) => !p.round && p.fill >= 0.95);
   const copies = new Map<HTMLElement, number>();
+  /*
+   * How many pieces each element (itself or its copies) plays right now. A big piece in the middle of the figure
+   * goes to one playing fewer, so the body isn't all one note; small ones, mostly edges, just take the best fit.
+   */
+  const live = new Map<HTMLElement, number>();
+  const busy = (p: Piece, d: number) => live.set(p.src, Math.max(0, (live.get(p.src) ?? 0) + d));
   const cast = (track: number, at: Box) => {
     const aspect = Math.log(Math.max(at.w, 1) / Math.max(at.h, 1));
     const area = (at.w * at.h) / (innerWidth * innerHeight);
     /* How far an element has to be resized to play it: an element near its size first. */
+    const mix = Math.min(1, area * 60);
     const stretch = (p: Piece) => Math.abs(Math.log(Math.max(at.w, 1) / p.home.w)) + Math.abs(Math.log(Math.max(at.h, 1) / p.home.h));
     let best: Piece | null = null, cost = Infinity;
-    /* Solid, and either standing out from the page or, once it's going black-and-white, any solid card: `tone` evens them out. */
-    const fit = (p: Piece, seen: number) => p.opaque >= 0.5 && (p.seen >= seen || mono >= 0.6);
+    /* Solid and standing out from the page, whatever the wheel says, so turning it back down never leaves a dark card as a hole. */
+    const fit = (p: Piece, seen: number) => p.opaque >= 0.5 && p.seen >= seen;
     for (const p of pieces) {
       if (p.track >= 0) continue;
       /* Round pieces to round elements, blocks to boxy ones (when the page has both kinds). */
@@ -371,7 +380,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
       /* Nothing see-through or nearly the page's own colour: it reads as a hole in the figure, not part of it. */
       if (!fit(p, 0.15)) continue;
       /* Whatever suits this piece's shape right now: proportions first, then filling its box (a card, not a circle or a word), then standing out from the page. Where it was doesn't matter; nothing travels. */
-      const c = 0.5 * Math.abs(p.aspect - aspect) + 0.3 * stretch(p) + (at.round ? 0 : (1 - p.fill) * (1.2 + 12 * area)) + (1 - Math.min(1, p.seen * 2.5)) * (0.2 + 6 * area) + (1 - p.opaque) * (1.5 + 12 * area) - (p.real ? 0.1 : 0);
+      const c = 0.5 * Math.abs(p.aspect - aspect) + 0.3 * stretch(p) + (at.round ? 0 : (1 - p.fill) * (1.2 + 12 * area)) + (1 - Math.min(1, p.seen * 2.5)) * (0.2 + 6 * area) + (1 - p.opaque) * (1.5 + 12 * area) + 0.6 * mix * (live.get(p.src) ?? 0) - (p.real ? 0.1 : 0);
       if (c < cost) { cost = c; best = p; }
     }
     if (!best) {
@@ -380,7 +389,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
        * others have been copied); among those, the ones copied least, so it's the whole page.
        */
       const good = (p: Piece) => p.real && fit(p, 0.3);
-      const suit = (p: Piece) => 0.6 * Math.abs(p.aspect - aspect) + (at.round ? (p.round ? 0 : 10) : p.fill < 0.95 ? 10 : 0) + (good(p) ? 0 : 100) + 0.3 * stretch(p) + 0.15 * (copies.get(p.el) ?? 0);
+      const suit = (p: Piece) => 0.6 * Math.abs(p.aspect - aspect) + (at.round ? (p.round ? 0 : 10) : p.fill < 0.95 ? 1.5 : 0) + (good(p) ? 0 : 100) + 0.3 * stretch(p) + 0.15 * (copies.get(p.el) ?? 0) + mix * (live.get(p.el) ?? 0);
       let like = pieces[0], score = Infinity;
       for (const p of pieces) if (p.real && suit(p) < score) { like = p; score = suit(p); }
       copies.set(like.el, (copies.get(like.el) ?? 0) + 1);
@@ -388,6 +397,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
       pieces.push(best);
     }
     best.track = track; best.gone = false; best.waiting = false;
+    busy(best, 1);
     byTrack.set(track, best);
   };
 
@@ -547,7 +557,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
           A = boxes(g);
         }
         /* Tracks that ended free their pieces; new ones take the nearest free piece. Biggest first, so the page's own elements get the big shapes. */
-        for (const [track, p] of byTrack) if (!A.has(track)) { p.track = -1; byTrack.delete(track); }
+        for (const [track, p] of byTrack) if (!A.has(track)) { p.track = -1; busy(p, -1); byTrack.delete(track); }
         for (const [track, box] of A) if (!byTrack.has(track)) cast(track, box);
       }
 
