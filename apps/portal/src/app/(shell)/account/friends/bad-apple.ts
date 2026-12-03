@@ -443,7 +443,8 @@ export async function playBadApple(root: Element = document.querySelector("main"
   };
   /* How the inside of a box is split: a cell a side of about its short side, a round piece one in the middle. */
   const grid = (b: Box) => {
-    const inner = { x: b.x + b.w * 0.1, y: b.y + b.h * 0.1, w: b.w * 0.8, h: b.h * 0.8 };
+    const m = Math.min(b.w, b.h) * 0.08;
+    const inner = { x: b.x + m, y: b.y + m, w: b.w - 2 * m, h: b.h - 2 * m };
     if (b.round) return { inner, cols: 1, rows: 1 };
     const side = Math.min(inner.w, inner.h);
     return { inner, cols: Math.max(1, Math.round(inner.w / side)), rows: Math.max(1, Math.round(inner.h / side)) };
@@ -453,24 +454,29 @@ export async function playBadApple(root: Element = document.querySelector("main"
     let count = 0;
     for (const [track, list] of stuck) {
       const b = frame.get(track);
-      if (!b || Math.min(b.w, b.h) < 70) { list.forEach(drop); stuck.delete(track); } else count += list.length;
+      if (!b || Math.min(b.w, b.h) < 40) { list.forEach(drop); stuck.delete(track); } else count += list.length;
     }
     /* The biggest pieces first, up to a few dozen stickers in all. */
-    for (const [track, b] of [...frame].filter(([, b]) => Math.min(b.w, b.h) >= 70).sort((a, b) => b[1].w * b[1].h - a[1].w * a[1].h)) {
+    for (const [track, b] of [...frame].filter(([, b]) => Math.min(b.w, b.h) >= 40).sort((a, b) => b[1].w * b[1].h - a[1].w * a[1].h)) {
       const { cols, rows } = grid(b), want = cols * rows;
       const list = stuck.get(track) ?? [];
       while (list.length > want) { drop(list.pop()!); count--; }
-      while (list.length < want && count < 48) { list.push(take(b)); count++; }
+      while (list.length < want && count < 90) { list.push(take(b)); count++; }
       if (list.length) stuck.set(track, list);
     }
     const look = tone(paper.dark, mono * grown);
-    for (const [track, list] of stuck) {
+    /* Biggest first; one that would sit mostly on top of another already placed sits this frame out, so they spread instead of piling up. */
+    const placed: Box[] = [];
+    const covered = (r: Box) => placed.some((q) => Math.max(0, Math.min(r.x + r.w, q.x + q.w) - Math.max(r.x, q.x)) * Math.max(0, Math.min(r.y + r.h, q.y + q.h) - Math.max(r.y, q.y)) > 0.35 * Math.min(r.w * r.h, q.w * q.h));
+    for (const [track, list] of [...stuck].sort((a, b) => frame.get(b[0])!.w * frame.get(b[0])!.h - frame.get(a[0])!.w * frame.get(a[0])!.h)) {
       const b = frame.get(track)!, { inner, cols, rows } = grid(b);
       const cw = inner.w / cols, ch = inner.h / rows;
       list.forEach((k, i) => {
-        const z = Math.min((cw * 0.9) / k.prop.home.w, (ch * 0.9) / k.prop.home.h), w = k.prop.home.w * z, h = k.prop.home.h * z;
+        const z = Math.min((cw * 0.96) / k.prop.home.w, (ch * 0.96) / k.prop.home.h), w = k.prop.home.w * z, h = k.prop.home.h * z;
         const cx = inner.x + ((i % cols) + 0.5) * cw, cy = inner.y + (Math.floor(i / cols) + 0.5) * ch;
-        k.s.cur = { x: cx - w / 2, y: cy - h / 2, w, h };
+        const r = { x: cx - w / 2, y: cy - h / 2, w, h };
+        if (covered(r)) k.s.cur = { x: cx, y: cy, w: 0, h: 0 };
+        else { k.s.cur = r; placed.push(r); }
         draw(k.s);
         if (k.s.tone !== look) { k.s.tone = look; k.s.el.style.setProperty("filter", look, "important"); }
       });
