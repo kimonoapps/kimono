@@ -257,6 +257,15 @@ export async function playBadApple(root: Element = document.querySelector("main"
    * play any of the MV's shape, so the edges stay with whatever fits them best, but the whole page looks to be in it.
    */
   const props: Piece[] = [];
+  const solid = (text: string, font: string) => {
+    const c = document.createElement("canvas"); c.width = c.height = 64;
+    const g = c.getContext("2d"); if (!g) return 0;
+    g.font = `48px ${font}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 32, 34);
+    const d = g.getImageData(16, 16, 32, 32).data;
+    let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++;
+    return n / (32 * 32);
+  };
+  const rounds = new Set<HTMLElement>();
   for (const el of Array.from(root.querySelectorAll<HTMLElement>("img, svg, span, div, p"))) {
     if (props.length >= 16 || el.closest("[data-bad-apple]") || el.parentElement?.closest("svg")) continue;
     const r = el.getBoundingClientRect();
@@ -265,6 +274,9 @@ export async function playBadApple(root: Element = document.querySelector("main"
     const portrait = isRound(fillOf(el, r.width, r.height)) && boxed(el);
     const thing = portrait || el.tagName === "IMG" || (el.children.length === 0 && /^\p{Extended_Pictographic}/u.test(text) && text.length <= 4);
     if (!thing) continue;
+    /* An emoji only if it's solid across its middle: a thin one (a music note) would let the page show through. */
+    if (!portrait && el.tagName !== "IMG" && solid(text, getComputedStyle(el).fontFamily) < 0.8) continue;
+    if (portrait) rounds.add(el);
     const home = { x: r.left, y: r.top, w: r.width, h: r.height };
     props.push({ el, home, aspect: Math.log(r.width / r.height), fill: 1, round: false, seen: 1, lum: 0.5, opaque: 1, real: false, src: el, cur: home, track: -2, since: 0, gone: false, waiting: false });
   }
@@ -432,7 +444,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
    * overlap and nothing shows through. Whatever plays the edges and the fine detail shows only there. A cell keeps
    * its tile for as long as it stays inside.
    */
-  const L = 5;
+  const L = 4;
   const inside = new Uint8Array(clip.gw * clip.gh);
   const stuck = new Map<number, { s: Piece; prop: Piece }>();
   const drop = (cell: number) => {
@@ -489,11 +501,13 @@ export async function playBadApple(root: Element = document.querySelector("main"
       const k = stuck.get(cell)!;
       const cx = ox + (gx + L / 2) * scale, cy = oy + (gy + L / 2) * scale, side = L * scale;
       if (tiles.has(k.prop.el)) {
-        const w = side * 1.1, h = side * 1.1;
-        k.s.cur = { x: cx - w / 2, y: cy - h / 2, w, h };
+        k.s.cur = { x: cx - side / 2, y: cy - side / 2, w: side, h: side };
       } else {
-        const z = (side * 1.6) / Math.max(k.prop.home.w, k.prop.home.h), w = k.prop.home.w * z, h = k.prop.home.h * z;
+        /* Big enough to cover the whole cell, then cut square to it, so they sit shoulder to shoulder with nothing between. */
+        const z = (side * (rounds.has(k.prop.el) ? 1.5 : 1.8)) / Math.min(k.prop.home.w, k.prop.home.h), w = k.prop.home.w * z, h = k.prop.home.h * z;
         k.s.cur = { x: cx - w / 2, y: cy - h / 2, w, h };
+        const cut = `inset(${(((h - side) / 2 / h) * 100).toFixed(2)}% ${(((w - side) / 2 / w) * 100).toFixed(2)}%)`;
+        if (k.s.el.style.clipPath !== cut) k.s.el.style.setProperty("clip-path", cut, "important");
       }
       draw(k.s);
       if (k.s.tone !== look) { k.s.tone = look; k.s.el.style.setProperty("filter", look, "important"); }
