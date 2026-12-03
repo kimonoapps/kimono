@@ -50,7 +50,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +69,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.rotate as turned
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -84,6 +88,10 @@ import app.kimono.data.Platform
 import app.kimono.data.WrappedItem
 import app.kimono.data.WrappedSlide
 import app.kimono.data.WrappedYear
+import app.kimono.theme.Kata
+import app.kimono.ui.InkPetalMark
+import app.kimono.ui.KimonoBranch
+import app.kimono.ui.drawInkPetal
 import app.kimono.ui.inkHex
 import app.kimono.ui.kimonoIcon
 import coil3.compose.AsyncImage
@@ -110,9 +118,32 @@ private fun msOf(kind: String) = when (kind) {
     else -> 7_000
 }
 
-private val WrapPaper = Color(0xFFF7F1E6)
-private val WrapDim = Color(0xCCF7F1E6)
-private val WrapInk = Color(0xFF22252B)
+/*
+ * Kimono's colours, not a party palette: each slide is painted in one of the
+ * app's inks (lib/wrapped.ts picks), and the words take whichever of plum or
+ * cream reads on it. [on] is for things drawn on a [fg] card or sticker.
+ */
+private class WrapTone(val light: Boolean, val fg: Color, val dim: Color, val on: Color, val accent: Color)
+
+private val Cream = Color(0xFFF3E9E0)
+private val Plum = Kata.plum
+
+private fun toneOf(ground: Color) = if (ground.luminance() > .4f)
+    WrapTone(true, Plum, Plum.copy(alpha = .72f), Color(0xFFFFFBF7), Kata.suo)
+else WrapTone(false, Cream, Cream.copy(alpha = .78f), Plum, Kata.sakuraWash)
+
+private val LocalTone = staticCompositionLocalOf { toneOf(Kata.urushi) }
+private val WrapPaper: Color @Composable get() = LocalTone.current.fg
+private val WrapDim: Color @Composable get() = LocalTone.current.dim
+private val WrapInk: Color @Composable get() = LocalTone.current.on
+private val WrapAccent: Color @Composable get() = LocalTone.current.accent
+
+/** A word in Japanese for each kind of slide, written large and faint down the edge. */
+private fun kanjiOf(kind: String) = when (kind) {
+    "intro" -> "包む"; "rank" -> "番号"; "calendar" -> "日々"; "clock" -> "時間"; "marquee" -> "記録"; "quiz" -> "問題"
+    "split" -> "勝負"; "stack" -> "物語"; "chat" -> "会話"; "spotlight" -> "主役"; "countdown" -> "順位"; "graveyard" -> "墓場"
+    "shelf" -> "本棚"; "badges" -> "印"; "persona" -> "性格"; "recap" -> "まとめ"; else -> "桜"
+}
 
 @Composable
 fun WrappedScreen(year: WrappedYear, platform: Platform, back: () -> Unit) {
@@ -133,10 +164,13 @@ fun WrappedScreen(year: WrappedYear, platform: Platform, back: () -> Unit) {
     val ink by animateColorAsState(inkHex(slide.color), tween(600))
     var pulled by remember { mutableStateOf(0f) }
     var forward by remember { mutableStateOf(true) }
+    val tone = toneOf(inkHex(slide.color))
+    val deeper = if (tone.light) .9f else .6f
 
+    CompositionLocalProvider(LocalTone provides tone) {
     Box(
         Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(ink, ink.copy(red = ink.red * .55f, green = ink.green * .55f, blue = ink.blue * .55f))))
+            .background(Brush.verticalGradient(listOf(ink, ink.copy(red = ink.red * deeper, green = ink.green * deeper, blue = ink.blue * deeper))))
             .pointerInput(slides.size) {
                 detectTapGestures(
                     onPress = { held = true; tryAwaitRelease(); held = false },
@@ -177,7 +211,12 @@ fun WrappedScreen(year: WrappedYear, platform: Platform, back: () -> Unit) {
                 enter togetherWith fadeOut(tween(180))
             }, label = "slide") { i ->
                 val s = slides[i]
+                CompositionLocalProvider(LocalTone provides toneOf(inkHex(s.color))) {
                 Box(Modifier.fillMaxSize().padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                    /* The slide's word in Japanese, tall and faint down the right edge. */
+                    Column(Modifier.align(Alignment.TopEnd).padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        kanjiOf(s.kind).forEach { c -> Text(c.toString(), fontSize = 54.sp, lineHeight = 58.sp, color = WrapPaper.copy(alpha = .1f), style = MaterialTheme.typography.displayLarge) }
+                    }
                     when (s.kind) {
                         "recap" -> Recap(year, platform)
                         "intro" -> Intro(s)
@@ -199,11 +238,13 @@ fun WrappedScreen(year: WrappedYear, platform: Platform, back: () -> Unit) {
                         else -> Stat(s, poster = i % 2 == 1)
                     }
                 }
+                }
             }
             if (slide.kind != "recap") Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.Center) {
                 Pill("Share", "share") { platform.share(shareOf(year, slide)) }
             }
         }
+    }
     }
 }
 
@@ -215,97 +256,135 @@ private fun shareOf(year: WrappedYear, s: WrappedSlide) = listOfNotNull(
 /* ── what moves behind the words ── */
 
 /**
- * Shapes behind every slide, never still: blobs orbiting, stripes sliding past,
- * rings rippling out, confetti falling, or rays turning. Which one depends on the
- * slide, so the story keeps changing scenery.
+ * Behind every slide, never still and always Kimono: sakura petals drifting
+ * down, seigaiha waves (the kimono pattern) rolling past, ripples on a pond, a
+ * storm of petals, or a rising sun. A branch of blossom leans in on some.
  */
 @Composable
 private fun Backdrop(at: Int, kind: String) {
+    val fg = WrapPaper
+    val accent = WrapAccent
+    val light = LocalTone.current.light
     val t = rememberInfiniteTransition(label = "backdrop")
-    val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(26_000, easing = LinearEasing)), label = "spin")
+    val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(30_000, easing = LinearEasing)), label = "spin")
     val breathe by t.animateFloat(0f, 1f, infiniteRepeatable(tween(4_000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe")
-    val flow by t.animateFloat(0f, 1f, infiniteRepeatable(tween(8_000, easing = LinearEasing)), label = "flow")
+    val flow by t.animateFloat(0f, 1f, infiniteRepeatable(tween(14_000, easing = LinearEasing)), label = "flow")
     val style = when (kind) {
-        "persona", "spotlight" -> 4
+        "spotlight" -> 4
+        "intro", "badges", "persona", "recap" -> 3
         "quiz", "rank", "split" -> 2
-        "badges", "intro", "recap" -> 3
-        "marquee" -> 1
-        else -> listOf(0, 1, 0, 2, 3)[at % 5]
+        "marquee", "clock" -> 1
+        else -> listOf(0, 1, 0, 2, 0)[at % 5]
     }
-    Canvas(Modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-        val big = max(w, h)
-        when (style) {
-            0 -> repeat(4) { k ->
-                val a = ((spin * (if (k % 2 == 0) 1 else -1) + k * 90f) / 180f * PI).toFloat()
-                val c = Offset(w * (.5f + .38f * cos(a)), h * (.45f + .32f * sin(a * 1.3f)))
-                drawCircle(WrapPaper.copy(alpha = .05f + .02f * k), w * (.26f + .07f * k) * (.9f + .2f * breathe), c)
-            }
-            1 -> turned(-24f, Offset(w / 2, h / 2)) {
-                val band = w * .16f
-                var x = -big - band * 4 + flow * band * 2
-                while (x < big * 2) {
-                    drawRect(WrapPaper.copy(alpha = .06f), Offset(x, -big), Size(band, big * 3))
-                    x += band * 2
-                }
-            }
-            2 -> repeat(7) { k ->
-                val r = ((k + flow) / 7f) * big * .8f
-                drawCircle(WrapPaper.copy(alpha = (.16f * (1f - r / (big * .8f))).coerceAtLeast(0f)), r, Offset(w / 2, h * .45f), style = Stroke(w * .025f))
-            }
-            3 -> repeat(30) { i ->
-                val x = w * ((i * 37 % 100) / 100f) + sin(((flow + i * .1f) * 2 * PI).toFloat()) * 24f
-                val y = ((flow + i * .137f) % 1f) * (h + 120f) - 60f
-                turned(spin * 2 + i * 41f, Offset(x, y)) {
-                    val piece = if (i % 3 == 0) Size(18f, 34f) else Size(22f, 22f)
-                    if (i % 4 == 0) drawCircle(WrapPaper.copy(alpha = .22f), 11f, Offset(x, y))
-                    else drawRect(WrapPaper.copy(alpha = if (i % 2 == 0) .26f else .14f), Offset(x - piece.width / 2, y - piece.height / 2), piece)
-                }
-            }
-            else -> {
-                val c = Offset(w / 2, h * .42f)
-                turned(spin, c) {
-                    val rays = 18
-                    repeat(rays) { k ->
-                        if (k % 2 == 0) {
-                            val a0 = (k.toFloat() / rays * 2 * PI).toFloat()
-                            val a1 = ((k + 1f) / rays * 2 * PI).toFloat()
-                            val p = Path().apply {
-                                moveTo(c.x, c.y)
-                                lineTo(c.x + cos(a0) * big, c.y + sin(a0) * big)
-                                lineTo(c.x + cos(a1) * big, c.y + sin(a1) * big)
-                                close()
-                            }
-                            drawPath(p, WrapPaper.copy(alpha = .06f))
-                        }
+    val petals = remember { List(28) { InkPetalMark(0x5a4 + it * 7919) } }
+    Box(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val big = max(w, h)
+            /* Petals, each on its own fall: [count] of them, [speed] times the base, blown by [wind]. */
+            fun fall(count: Int, speed: Float, wind: Float, alpha: Float) = repeat(count) { i ->
+                val lane = (i * 37 % 100) / 100f
+                val f = (flow * speed + i * .173f) % 1f
+                val x = w * lane + wind * f * w * .5f + sin(((f * 2 + i * .3f) * PI).toFloat()) * 30f
+                val y = f * (h + 160f) - 80f
+                translate(x, y) {
+                    turned(spin * (if (i % 2 == 0) 2f else -1.5f) + i * 47f, Offset.Zero) {
+                        drawInkPetal(petals[i % petals.size], (22 + i % 4 * 7).dp.toPx(), alpha)
                     }
                 }
-                drawCircle(WrapPaper.copy(alpha = .07f), w * (.3f + .05f * breathe), c)
             }
+            when (style) {
+                0 -> fall(12, 1f, .2f, .9f)
+                1 -> {
+                    /* Seigaiha: rows of scales, each three arcs deep, the rows overlapping like waves, rolling sideways. */
+                    val r = w * .14f
+                    val stroke = Stroke(r * .07f)
+                    var row = 0
+                    var y = -r
+                    while (y < h + r) {
+                        val shift = (if (row % 2 == 0) 0f else r) + flow * r * 2
+                        var x = -r * 3 + shift % (r * 2)
+                        while (x < w + r * 2) {
+                            repeat(3) { k ->
+                                val rr = r * (1f - k * .3f)
+                                drawArc(fg.copy(alpha = .08f), 180f, 180f, false, Offset(x - rr, y - rr), Size(rr * 2, rr * 2), style = stroke)
+                            }
+                            x += r * 2
+                        }
+                        y += r * .55f
+                        row++
+                    }
+                }
+                2 -> {
+                    repeat(6) { k ->
+                        val rr = ((k + flow * 3 % 1f) / 6f) * big * .75f
+                        drawCircle(fg.copy(alpha = (.14f * (1f - rr / (big * .75f))).coerceAtLeast(0f)), rr, Offset(w * .5f, h * .45f), style = Stroke(w * .012f))
+                    }
+                    fall(5, .7f, 0f, .8f)
+                }
+                3 -> fall(28, 2.2f, .9f, .95f)
+                else -> {
+                    /* A rising sun in suō, turning rays around it. */
+                    val c = Offset(w / 2, h * .36f)
+                    turned(spin, c) {
+                        val rays = 16
+                        repeat(rays) { k ->
+                            if (k % 2 == 0) {
+                                val a0 = (k.toFloat() / rays * 2 * PI).toFloat()
+                                val a1 = ((k + 1f) / rays * 2 * PI).toFloat()
+                                val p = Path().apply {
+                                    moveTo(c.x, c.y)
+                                    lineTo(c.x + cos(a0) * big, c.y + sin(a0) * big)
+                                    lineTo(c.x + cos(a1) * big, c.y + sin(a1) * big)
+                                    close()
+                                }
+                                drawPath(p, fg.copy(alpha = .05f))
+                            }
+                        }
+                    }
+                    drawCircle((if (light) Kata.suo else Kata.sakura).copy(alpha = .35f), w * (.34f + .03f * breathe), c)
+                    fall(6, .8f, .3f, .85f)
+                }
+            }
+        }
+        /* A branch of blossom leaning in from a corner, swaying. */
+        if (style == 0 || style == 2 || style == 4) {
+            val sway = (breathe - .5f) * 6f
+            KimonoBranch(
+                220.dp, tint = (if (light) Kata.suoDeep else accent).copy(alpha = .22f),
+                modifier = Modifier.align(if (at % 2 == 0) Alignment.BottomEnd else Alignment.BottomStart).offset(x = if (at % 2 == 0) 50.dp else (-50).dp, y = 40.dp)
+                    .rotate(sway + if (at % 2 == 0) -20f else 200f),
+            )
         }
     }
 }
 
-/** A sticker: a many-pointed star that turns slowly, with something on it. */
+/** A sticker: a five-petalled sakura flower, each petal notched at the tip, turning slowly, with something on it. */
 @Composable
-private fun Burst(size: Dp, color: Color = WrapPaper, points: Int = 14, content: @Composable () -> Unit) {
-    val t = rememberInfiniteTransition(label = "burst")
-    val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(18_000, easing = LinearEasing)), label = "burstSpin")
+private fun Burst(size: Dp, color: Color = WrapPaper, points: Int = 5, content: @Composable () -> Unit) {
+    val heart = WrapAccent
+    val t = rememberInfiniteTransition(label = "hana")
+    val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(24_000, easing = LinearEasing)), label = "hanaSpin")
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val c = Offset(this.size.width / 2, this.size.height / 2)
-            val outer = this.size.minDimension / 2
-            val inner = outer * .82f
+            val r = this.size.minDimension / 2
             turned(spin, c) {
-                val p = Path()
-                repeat(points * 2) { k ->
-                    val r = if (k % 2 == 0) outer else inner
-                    val a = (k.toFloat() / (points * 2) * 2 * PI).toFloat()
-                    if (k == 0) p.moveTo(c.x + cos(a) * r, c.y + sin(a) * r) else p.lineTo(c.x + cos(a) * r, c.y + sin(a) * r)
+                repeat(5) { k ->
+                    val a = (k * 72f / 180f * PI).toFloat()
+                    fun at(x: Float, y: Float) = Offset(c.x + (x * cos(a) - y * sin(a)) * r, c.y + (x * sin(a) + y * cos(a)) * r)
+                    val p = Path().apply {
+                        val o = at(0f, 0f); moveTo(o.x, o.y)
+                        val a1 = at(-.62f, -.22f); val a2 = at(-.7f, -.82f); val a3 = at(-.22f, -.99f); cubicTo(a1.x, a1.y, a2.x, a2.y, a3.x, a3.y)
+                        val n = at(0f, -.8f); lineTo(n.x, n.y)
+                        val b3 = at(.22f, -.99f); lineTo(b3.x, b3.y)
+                        val b2 = at(.7f, -.82f); val b1 = at(.62f, -.22f); cubicTo(b2.x, b2.y, b1.x, b1.y, o.x, o.y)
+                        close()
+                    }
+                    drawPath(p, color)
                 }
-                p.close()
-                drawPath(p, color)
+                drawCircle(heart.copy(alpha = .55f), r * .2f, c)
             }
         }
         content()
@@ -385,7 +464,7 @@ private fun Under(text: String, modifier: Modifier = Modifier, align: TextAlign 
 
 @Composable
 private fun Line(text: String, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center) =
-    Text(text, style = MaterialTheme.typography.titleLarge.copy(fontFamily = WrapDisplay, lineHeight = 30.sp), color = WrapPaper, textAlign = align, modifier = modifier.padding(horizontal = 8.dp))
+    Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 21.sp, lineHeight = 29.sp, fontWeight = FontWeight.Medium), color = WrapPaper, textAlign = align, modifier = modifier.padding(horizontal = 8.dp))
 
 /* ── the slides ── */
 
@@ -399,13 +478,29 @@ private fun Intro(s: WrappedSlide) {
         Row {
             (s.big ?: "").forEachIndexed { i, c ->
                 Text(
-                    c.toString(), fontSize = 110.sp, fontWeight = FontWeight.Black, color = WrapPaper,
+                    c.toString(), fontSize = 110.sp, fontWeight = FontWeight.Bold, color = WrapPaper,
                     style = MaterialTheme.typography.displayLarge.copy(fontFamily = WrapDisplay),
                     modifier = Modifier.arrive(200 + i * 160, dy = -260f, scaleFrom = .4f, tilt = if (i % 2 == 0) -30f else 30f).rotate(if (i % 2 == 0) wobble else -wobble),
                 )
             }
         }
+        /* The year again in kanji, and the seal: 包, to wrap. */
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.arrive(900)) {
+            Text(kanjiYear(s.big ?: "") + "年", style = MaterialTheme.typography.headlineMedium, color = WrapDim, letterSpacing = 6.sp)
+            Hanko("包", 52.dp, Modifier.arrive(1_300, scaleFrom = 2.4f, tilt = -30f))
+        }
         Line(s.line, Modifier.arrive(1_100))
+    }
+}
+
+private fun kanjiYear(digits: String) = digits.map { c -> c.digitToIntOrNull()?.let { "〇一二三四五六七八九"[it] } ?: c }.joinToString("")
+
+/** A red seal stamp, as on a letter: a character in a square, a little crooked. */
+@Composable
+private fun Hanko(text: String, size: Dp, modifier: Modifier = Modifier) {
+    val red = if (LocalTone.current.light) Kata.suo else Kata.sakura
+    Box(modifier.size(size).rotate(-8f).clip(RoundedCornerShape(size / 8)).border(3.dp, red, RoundedCornerShape(size / 8)).background(red.copy(alpha = .12f)), contentAlignment = Alignment.Center) {
+        Text(text, fontSize = (size.value * .52f).sp, color = red, style = MaterialTheme.typography.displaySmall)
     }
 }
 
@@ -447,7 +542,7 @@ private fun Marquee(s: WrappedSlide) {
             repeat(5) { row ->
                 val dir = if (row % 2 == 0) -1f else 1f
                 Text(
-                    List(8) { word }.joinToString("  ✦  "), maxLines = 1, softWrap = false, fontSize = 44.sp, fontWeight = FontWeight.Black,
+                    List(8) { word }.joinToString("  ✦  "), maxLines = 1, softWrap = false, fontSize = 44.sp, fontWeight = FontWeight.Bold,
                     color = WrapPaper.copy(alpha = if (row == 2) .0f else .1f), style = MaterialTheme.typography.displaySmall.copy(fontFamily = WrapDisplay),
                     modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true).graphicsLayer { translationX = dir * run * 1_400f - if (dir > 0) 1_400f else 0f },
                 )
@@ -458,7 +553,7 @@ private fun Marquee(s: WrappedSlide) {
             Box(Modifier.arrive(200, scaleFrom = .2f, tilt = -40f)) {
                 Burst(250.dp) {
                     Text(
-                        Counting(s.big ?: "", 300), fontSize = bigSize(s.big ?: "") * .62f, fontWeight = FontWeight.Black, color = WrapInk,
+                        Counting(s.big ?: "", 300), fontSize = bigSize(s.big ?: "") * .62f, fontWeight = FontWeight.Bold, color = WrapInk,
                         style = MaterialTheme.typography.displayLarge.copy(fontFamily = WrapDisplay), textAlign = TextAlign.Center, maxLines = 1,
                     )
                 }
@@ -478,7 +573,7 @@ private fun Rank(s: WrappedSlide) {
     val shown = if (mine == null) s.big ?: "" else "#${everyone - ((everyone - mine) * fall).toLong()}"
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Kicker(s.kicker, Modifier.arrive(0))
-        Text(shown, fontSize = 120.sp, fontWeight = FontWeight.Black, color = WrapPaper, style = MaterialTheme.typography.displayLarge.copy(fontFamily = WrapDisplay), modifier = Modifier.arrive(100, scaleFrom = 1.6f))
+        Text(shown, fontSize = 120.sp, fontWeight = FontWeight.Bold, color = WrapPaper, style = MaterialTheme.typography.displayLarge.copy(fontFamily = WrapDisplay), modifier = Modifier.arrive(100, scaleFrom = 1.6f))
         if (mine != null && everyone in 2L..60L) {
             /* Everyone on this Kimono, in the order they came; you light up. */
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.widthIn(max = 320.dp)) {
@@ -497,6 +592,8 @@ private fun Rank(s: WrappedSlide) {
 private fun Calendar(s: WrappedSlide) {
     val lit = remember(s.grid) { s.grid.toHashSet() }
     val sweep = progress(2_600, 300)
+    val fg = WrapPaper
+    val accent = WrapAccent
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Kicker(s.kicker, Modifier.arrive(0))
         BoxWithConstraints(Modifier.fillMaxWidth().arrive(100)) {
@@ -508,8 +605,8 @@ private fun Calendar(s: WrappedSlide) {
                 for (d in 0 until 366) {
                     val center = Offset((d % cols + .5f) * c, (d / cols + .5f) * c)
                     val reached = d / 366f <= sweep
-                    if (d in lit && reached) drawCircle(WrapPaper, c * .36f, center)
-                    else drawCircle(WrapPaper.copy(alpha = if (reached) .14f else .05f), c * .2f, center)
+                    if (d in lit && reached) { drawCircle(accent.copy(alpha = .5f), c * .48f, center); drawCircle(fg, c * .3f, center) }
+                    else drawCircle(fg.copy(alpha = if (reached) .14f else .05f), c * .2f, center)
                 }
             }
         }
@@ -574,7 +671,7 @@ private fun Quiz(s: WrappedSlide) {
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        (if (shown && right) "✓  " else "") + item.title, fontSize = 30.sp, fontWeight = FontWeight.Black,
+                        (if (shown && right) "✓  " else "") + item.title, fontSize = 30.sp, fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.headlineLarge.copy(fontFamily = WrapDisplay), color = if (shown && right) WrapInk else WrapPaper,
                     )
                 }
@@ -613,7 +710,7 @@ private fun Half(item: WrappedItem, modifier: Modifier, after: Int) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.arrive(after, scaleFrom = .5f)) {
             Text(item.title, fontSize = if (item.hit) 64.sp else 44.sp)
             Column {
-                Text(Counting(item.count ?: "", after), fontSize = if (item.hit) 56.sp else 38.sp, fontWeight = FontWeight.Black, color = WrapPaper, style = MaterialTheme.typography.displayMedium.copy(fontFamily = WrapDisplay))
+                Text(Counting(item.count ?: "", after), fontSize = if (item.hit) 56.sp else 38.sp, fontWeight = FontWeight.Bold, color = WrapPaper, style = MaterialTheme.typography.displayMedium.copy(fontFamily = WrapDisplay))
                 item.subtitle?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = WrapDim) }
             }
         }
@@ -632,7 +729,7 @@ private fun Stack(s: WrappedSlide) {
             val end = i % 2 == 1
             Text(
                 item.title, fontSize = if (last) 46.sp else 32.sp, lineHeight = if (last) 50.sp else 36.sp,
-                fontWeight = if (last) FontWeight.Black else FontWeight.Bold, color = if (last) WrapPaper else WrapDim,
+                fontWeight = if (last) FontWeight.Bold else FontWeight.Bold, color = if (last) WrapPaper else WrapDim,
                 style = MaterialTheme.typography.displaySmall.copy(fontFamily = WrapDisplay), textAlign = if (end) TextAlign.End else TextAlign.Start,
                 modifier = Modifier.fillMaxWidth().arrive(300 + i * 900, dy = 0f, scaleFrom = if (last) 2.2f else 1.3f, tilt = if (last) -8f else 0f)
                     .then(if (last) Modifier.rotate(-3f) else Modifier),
@@ -683,7 +780,7 @@ private fun Spotlight(s: WrappedSlide) {
             val image = s.image
             if (image != null) Cover(image, 210.dp, round = false)
             else Box(Modifier.size(210.dp).rotate(-6f).clip(RoundedCornerShape(36.dp)).background(WrapPaper), contentAlignment = Alignment.Center) {
-                Text((s.big ?: "?").take(1).uppercase(), fontSize = 130.sp, fontWeight = FontWeight.Black, color = inkFor(s), style = MaterialTheme.typography.displayLarge.copy(fontFamily = WrapDisplay))
+                Text((s.big ?: "?").take(1).uppercase(), fontSize = 130.sp, fontWeight = FontWeight.Bold, color = inkFor(s), style = MaterialTheme.typography.displayLarge.copy(fontFamily = WrapDisplay))
             }
         }
         s.big?.let { Big(it, Modifier.arrive(700), scale = .8f) }
@@ -724,7 +821,7 @@ private fun Countdown(s: WrappedSlide) {
                         .clip(RoundedCornerShape(14.dp)).background(if (win) WrapPaper else WrapPaper.copy(alpha = .1f)).padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("${i + 1}", fontSize = 26.sp, fontWeight = FontWeight.Black, color = if (win) WrapInk else WrapPaper, modifier = Modifier.width(34.dp))
+                    Text("${i + 1}", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = if (win) WrapInk else WrapPaper, modifier = Modifier.width(34.dp))
                     item.image?.let { Cover(it, 36.dp, round = false); Spacer(Modifier.width(8.dp)) }
                     Column(Modifier.weight(1f)) {
                         Text(item.title.substringAfter(". "), style = MaterialTheme.typography.titleSmall, color = if (win) WrapInk else WrapPaper, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -759,7 +856,7 @@ private fun Graveyard(s: WrappedSlide) {
                             .clip(RoundedCornerShape(topStart = 49.dp, topEnd = 49.dp, bottomStart = 4.dp, bottomEnd = 4.dp)).background(WrapPaper.copy(alpha = .88f)).padding(8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                     ) {
-                        Text("RIP", fontSize = 18.sp, fontWeight = FontWeight.Black, color = WrapInk.copy(alpha = .55f))
+                        Text("RIP", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = WrapInk.copy(alpha = .55f))
                         Text(item.title, style = MaterialTheme.typography.labelMedium, color = WrapInk, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         Text("S1 · E1", style = MaterialTheme.typography.labelSmall, color = WrapInk.copy(alpha = .55f))
                     }
@@ -818,7 +915,7 @@ private fun Badges(s: WrappedSlide) {
             ) {
                 Burst(62.dp, color = inkFor(s), points = 10) { Text(item.count ?: "★", fontSize = 28.sp) }
                 Column(Modifier.weight(1f)) {
-                    Text(item.title, style = MaterialTheme.typography.titleMedium.copy(fontFamily = WrapDisplay, fontWeight = FontWeight.Black), color = WrapInk)
+                    Text(item.title, style = MaterialTheme.typography.titleMedium.copy(fontFamily = WrapDisplay, fontWeight = FontWeight.Bold), color = WrapInk)
                     item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = WrapInk.copy(alpha = .7f), maxLines = 3, overflow = TextOverflow.Ellipsis) }
                 }
             }
@@ -853,7 +950,7 @@ private fun Persona(s: WrappedSlide) {
             Burst(190.dp) { Text(badge, fontSize = 84.sp) }
         }
         Text(
-            name.take((name.length * typed).toInt().coerceAtLeast(0)), style = MaterialTheme.typography.displaySmall.copy(fontFamily = WrapDisplay, fontWeight = FontWeight.Black),
+            name.take((name.length * typed).toInt().coerceAtLeast(0)), style = MaterialTheme.typography.displaySmall.copy(fontFamily = WrapDisplay, fontWeight = FontWeight.Bold),
             color = WrapPaper, textAlign = TextAlign.Center, modifier = Modifier.heightIn(min = 48.dp),
         )
         Line(s.line, Modifier.arrive(1_700 + name.length * 70))
@@ -865,30 +962,31 @@ private fun Persona(s: WrappedSlide) {
 private fun Recap(year: WrappedYear, platform: Platform) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(
-            Modifier.fillMaxWidth().arrive(0, dy = 300f, tilt = -6f).clip(RoundedCornerShape(28.dp)).background(WrapPaper).padding(22.dp),
+            Modifier.fillMaxWidth().arrive(0, dy = 300f, tilt = -6f).clip(RoundedCornerShape(28.dp)).background(Kata.paperLift).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                app.kimono.ui.KimonoBranch(26.dp)
-                Text("Wrapped ${year.year}", style = MaterialTheme.typography.titleLarge.copy(fontFamily = WrapDisplay), color = WrapInk)
+                KimonoBranch(26.dp)
+                Text("Wrapped ${year.year}", style = MaterialTheme.typography.titleLarge.copy(fontFamily = WrapDisplay), color = Plum, modifier = Modifier.weight(1f))
+                CompositionLocalProvider(LocalTone provides toneOf(Kata.paperLift)) { Hanko("包", 40.dp, Modifier.arrive(900, scaleFrom = 2.6f, tilt = -40f)) }
             }
             year.recap.firstOrNull { it.label == "Personality" }?.let {
-                Text(it.value, style = MaterialTheme.typography.headlineSmall.copy(fontFamily = WrapDisplay), color = Color(0xFF7B2D42), modifier = Modifier.arrive(400, scaleFrom = 1.5f))
+                Text(it.value, style = MaterialTheme.typography.headlineSmall.copy(fontFamily = WrapDisplay), color = Kata.suoDeep, modifier = Modifier.arrive(400, scaleFrom = 1.5f))
             }
             /* Two across: label small above, value large. */
             year.recap.filter { it.label != "Personality" }.chunked(2).forEachIndexed { row, pair ->
                 Row(Modifier.fillMaxWidth().arrive(600 + row * 150, dy = 30f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     pair.forEach { r ->
                         Column(Modifier.weight(1f)) {
-                            Text(r.label, style = MaterialTheme.typography.labelSmall, color = Color(0xFF6B6157))
-                            Text(r.value, style = MaterialTheme.typography.titleMedium, color = WrapInk, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(r.label, style = MaterialTheme.typography.labelSmall, color = Kata.faint)
+                            Text(r.value, style = MaterialTheme.typography.titleMedium, color = Plum, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
-        Line("That's a wrap. Same time next year?", Modifier.arrive(1_200))
+        Line("that's a wrap bestie. same time next year? 🌸", Modifier.arrive(1_200))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.arrive(1_400, scaleFrom = .6f)) {
             Pill("Share my year", "share", strong = true) { platform.share(year.share) }
         }

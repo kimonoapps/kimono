@@ -296,47 +296,59 @@ const hourOf = (t: number, tz: number) => Math.floor(((t / 60_000 + tz) / 60) % 
 
 /* ── the words ── */
 
-const INK = { night: "#1d1830", wine: "#7b2d42", teal: "#1f6f78", gold: "#a8741a", moss: "#3f6b3a", plum: "#5b3a72", rust: "#a2482b", ink: "#22252b", rose: "#b5566f", sea: "#2b5d8a" };
+/*
+ * Kimono's own colours (packages/ui tokens): lacquer and plum by night, suō and
+ * sakura in between, washes, paper and wood by day. The phone writes plum on
+ * the light ones and cream on the dark ones, so slides can swap back and forth.
+ */
+const INK = {
+  urushi: "#2a1d22", plum: "#4e2b37", pad: "#5f2535", deep: "#7e3448", suo: "#a84d63", sakura: "#d77b8c",
+  blush: "#f2cbd2", paper: "#fcf4ef", wood: "#dcc090", moss: "#5c7150", mossDeep: "#3e5236",
+};
 
+/*
+ * The voice: a friend roasting you in the group chat. Lowercase, a bit unhinged,
+ * never actually mean. Kicker and recap labels stay tidy; the lines don't.
+ */
 function musicLine(minutes: number) {
   const hours = minutes / 60, days = minutes / 1440;
-  if (minutes < 60) return "That's barely a road trip. We're not mad, just a little disappointed.";
-  if (minutes < 1_000) return `That's ${n(hours)} hours. A respectable amount of vibing.`;
-  if (minutes < 10_000) return `That's ${days.toFixed(1)} days of audio. Your headphones have asked to unionize.`;
-  if (minutes < 50_000) return `${n(days)} whole days. Kimono Music should honestly be paying rent at this point.`;
-  return `${n(days)} days. That's not listening, that's a lifestyle. Touch grass (with headphones on).`;
+  if (minutes < 60) return "that's like one bus ride?? we're not mad just disappointed 🥀";
+  if (minutes < 1_000) return `${n(hours)} hours of vibing. respectable. no notes.`;
+  if (minutes < 10_000) return `${days.toFixed(1)} whole days of audio. your airpods are begging for a day off 😭`;
+  if (minutes < 50_000) return `${n(days)} days. kimono music should be paying YOU at this point`;
+  return `${n(days)} days of music. that's not a hobby bestie that's a lifestyle`;
 }
 
 function aiLine(messages: number) {
-  if (messages < 20) return "A cautious start. Kimono AI is still learning your name.";
-  if (messages < 200) return "Enough to be on a first-name basis. Kimono AI says hi.";
-  if (messages < 1_000) return "Kimono AI now knows you better than most of your group chats.";
-  return "At this point Kimono AI could write your autobiography. It has, basically.";
+  if (messages < 20) return "a shy little start. you and the clanker are still in the talking stage";
+  if (messages < 200) return "you and kimono ai are officially mutuals now. it's giving besties";
+  if (messages < 1_000) return "kimono ai knows more about you than your group chat does. that's lore";
+  return "you yapped SO much the clanker could write your biography. it basically did 💀";
 }
 
 function tokenLine(tokens: number) {
-  if (tokens < 1e5) return "Barely a dent. The servers didn't even notice you.";
-  if (tokens < 1e6) return "That's roughly the whole Lord of the Rings trilogy. Read by a robot. For you.";
-  if (tokens < 1e7) return "Several bookshelves' worth of words, read and re-read. Mostly your typos.";
-  if (tokens < 1e8) return "That's about every Harry Potter book, a hundred times over. Wasted? Only a little.";
-  return "Somewhere a data centre is running a little warmer because of you.";
+  if (tokens < 1e5) return "barely a dent ngl. the servers didn't even notice you were here";
+  if (tokens < 1e6) return "that's roughly the entire lord of the rings. read by a robot. for you. 🫡";
+  if (tokens < 1e7) return "several bookshelves worth of words. most of them were you saying \"no, the other one\"";
+  if (tokens < 1e8) return "that's every harry potter book like a hundred times over. wasted? a little. worth it? also a little";
+  return "somewhere a data centre is running a little warmer because of you. stay humble";
 }
 
 function hourLine(hour: number) {
-  if (hour < 5) return `Your busiest hour was ${hourWord(hour)}. Go to sleep. Please.`;
-  if (hour < 9) return `Peak hour: ${hourWord(hour)}. Early bird gets the answers.`;
-  if (hour < 13) return `You were busiest around ${hourWord(hour)}. Coffee and Kimono, a classic.`;
-  if (hour < 18) return `Prime time: ${hourWord(hour)}. The afternoon slump never stood a chance.`;
-  if (hour < 22) return `Most of it around ${hourWord(hour)}. Dinner, then Kimono.`;
-  return `Around ${hourWord(hour)}, most nights. The best ideas show up after dark, apparently.`;
+  if (hour < 5) return `your peak hour was ${hourWord(hour)}. bestie sleep is free 😭`;
+  if (hour < 9) return `peak hour: ${hourWord(hour)}. early bird era, we love a morning person (we don't understand you)`;
+  if (hour < 13) return `most active around ${hourWord(hour)}. iced coffee in one hand, kimono in the other`;
+  if (hour < 18) return `${hourWord(hour)} was your time. pretending to be productive, we see you`;
+  if (hour < 22) return `around ${hourWord(hour)} mostly. dinner, then kimono. a routine. healing.`;
+  return `${hourWord(hour)}, most nights. main character insomnia arc`;
 }
 
 function watchLine(minutes: number) {
   const hours = minutes / 60;
-  if (hours < 2) return "One movie's worth, give or take. Sparing with the popcorn.";
-  if (hours < 50) return `${n(hours)} hours on the couch. Perfectly healthy. Totally normal.`;
-  if (hours < 300) return `${n(hours)} hours. "Are you still watching?" Yes. Always yes.`;
-  return `${n(hours)} hours. The couch has a permanent imprint of you now.`;
+  if (hours < 2) return "basically one movie. touching grass more than the rest of us fr";
+  if (hours < 50) return `${n(hours)} hours on the couch. totally normal. very demure.`;
+  if (hours < 300) return `${n(hours)} hours. "are you still watching?" yes. always yes. don't ask again`;
+  return `${n(hours)} hours. the couch has your silhouette pressed into it now 🛋️`;
 }
 
 /*
@@ -353,25 +365,25 @@ type Facts = {
 };
 type Scenario = { name: string; line: string; badge: string; strength: (f: Facts) => number };
 const SCENARIOS: Scenario[] = [
-  { name: "Commitment-Phobe", badge: "📺", line: "You start shows like other people start diets. One episode, a big speech, gone.", strength: (f) => (f.watch?.pilots.length ?? 0) / 3 },
-  { name: "Sleep-Deprived Gremlin", badge: "🦉", line: "Most of your Kimono happened after midnight. Your circadian rhythm filed a missing-person report.", strength: (f) => f.night / 0.25 },
-  { name: "Token-Waster", badge: "🔥", line: "If it could be asked, you asked Kimono AI. Twice. Then asked it to try again.", strength: (f) => (f.ai?.messages ?? 0) / 300 },
-  { name: "Interrupter-in-Chief", badge: "🛑", line: "You hit Stop more than most people hit Send. Kimono AI never gets to finish a sentence.", strength: (f) => (f.ai?.stopped ?? 0) / 15 },
-  { name: "Professional Hater", badge: "👎", line: "More thumbs down than up. Kimono AI is trying its best, you monster.", strength: (f) => f.ai && f.ai.down > f.ai.up ? f.ai.down / 5 : 0 },
-  { name: "Shameless AI Simp", badge: "👍", line: "Thumbs up all year. Kimono AI blushes every time you open a chat.", strength: (f) => f.ai && f.ai.up > f.ai.down ? f.ai.up / 8 : 0 },
-  { name: "Certified Couch Potato", badge: "🛋️", line: "You and the couch are legally common-law partners now.", strength: (f) => (f.watch?.minutes ?? 0) / 60 / 50 },
-  { name: "Credits-Dodger", badge: "🚪", line: "You abandon movies halfway like they owe you money.", strength: (f) => (f.watch?.bailed ?? 0) / 3 },
-  { name: "Earbud Goblin", badge: "🎧", line: "Music was your whole personality this year. Take the headphones off and say hi to someone.", strength: (f) => (f.music?.minutes ?? 0) / 60 / 50 },
-  { name: "Goldfish Brain", badge: "⏭️", line: "Thirty seconds was too long for you. Every. Single. Song.", strength: (f) => f.music && f.music.plays + f.music.skips >= 40 ? (f.music.skips / (f.music.plays + f.music.skips)) / 0.4 : 0 },
-  { name: "Broken Record", badge: "🔁", line: "One song carried your entire year. Your neighbours know every word against their will.", strength: (f) => f.music && f.music.plays >= 30 && f.music.top[0] ? (f.music.top[0].plays / f.music.plays) / 0.15 : 0 },
-  { name: "Chaos Juggler", badge: "🤹", line: "Music on, Kimono AI working, you doing neither properly. Productivity, allegedly.", strength: (f) => f.whileAi / 20 },
-  { name: "Insufferable Bookworm", badge: "📚", line: "You will tell people you read this many books. Unprompted. At parties.", strength: (f) => (f.books?.read.length ?? 0) / 5 },
-  { name: "Cloud Hoarder", badge: "🗄️", line: "Every file, kept forever, just in case. The servers are begging for mercy.", strength: (f) => (f.drive?.uploads ?? 0) / 200 },
-  { name: "Chronic App-Hopper", badge: "🧭", line: "AI, shows, files, books: you poked every corner of Kimono like a raccoon in a bin.", strength: (f) => f.apps >= 4 ? f.apps / 4 : 0 },
-  { name: "Chronically Online", badge: "📅", line: "You showed up more days than not. Go outside. We'll still be here.", strength: (f) => f.days / 180 },
-  { name: "Certified Fossil", badge: "🏛️", line: "One of the very first through the door. You'll be telling everyone you were here before it was cool.", strength: (f) => f.member && f.member.number <= 3 && f.member.of > 3 ? 1.2 : 0 },
-  { name: "TestFlight Tourist", badge: "🛫", line: "Begged for the iPhone app, got the invite, then left it on read. It's still waiting at the gate.", strength: (f) => f.testflight ? (f.testflight.never ? 1.6 : f.days < 7 ? 1.3 : 0) : 0 },
-  { name: "Friend Collector", badge: "🦋", line: "New friends left and right, like Pokémon. Gotta add 'em all.", strength: (f) => f.friends / 5 },
+  { name: "Pilot Episode Situationship", badge: "📺", line: "you watched one episode and never texted back. that's a situationship and you know it", strength: (f) => (f.watch?.pilots.length ?? 0) / 3 },
+  { name: "3am Gremlin", badge: "🦉", line: "most of your kimono happened after midnight. your sleep schedule is in shambles and so are we", strength: (f) => f.night / 0.25 },
+  { name: "Certified Yapper", badge: "🗣️", line: "you and kimono ai yapped all year. the clanker knows your entire lore, no cap", strength: (f) => (f.ai?.messages ?? 0) / 300 },
+  { name: "Stop Button Speedrunner", badge: "🛑", line: "you cut the clanker off mid-sentence so many times. let it cook??", strength: (f) => (f.ai?.stopped ?? 0) / 15 },
+  { name: "In Your Hater Era", badge: "👎", line: "more thumbs down than up. kimono ai is trying its best and you're giving bombastic side eye", strength: (f) => f.ai && f.ai.down > f.ai.up ? f.ai.down / 5 : 0 },
+  { name: "Clanker Glazer", badge: "👍", line: "thumbs up on everything. bestie you're glazing a robot 😭", strength: (f) => f.ai && f.ai.up > f.ai.down ? f.ai.up / 8 : 0 },
+  { name: "Couch Rot Champion", badge: "🛋️", line: "bed rotting but make it the couch. you ate, but mostly popcorn", strength: (f) => (f.watch?.minutes ?? 0) / 60 / 50 },
+  { name: "Movie Ghoster", badge: "🚪", line: "walked out halfway, every time. those movies got ghosted harder than your situationship", strength: (f) => (f.watch?.bailed ?? 0) / 3 },
+  { name: "Airpods Surgically Attached", badge: "🎧", line: "music was your whole personality this year. main character soundtrack, at all times", strength: (f) => (f.music?.minutes ?? 0) / 60 / 50 },
+  { name: "Brainrot Skipper", badge: "⏭️", line: "30 seconds was too long for you. your attention span is cooked 🫠", strength: (f) => f.music && f.music.plays + f.music.skips >= 40 ? (f.music.skips / (f.music.plays + f.music.skips)) / 0.4 : 0 },
+  { name: "One Song Lives Rent Free", badge: "🔁", line: "one song lived in your head all year. your neighbours know every word against their will", strength: (f) => f.music && f.music.plays >= 30 && f.music.top[0] ? (f.music.top[0].plays / f.music.plays) / 0.15 : 0 },
+  { name: "Side Quest Addict", badge: "🤹", line: "music on, ai cooking, you doing six things at once. locked in or delulu? both.", strength: (f) => f.whileAi / 20 },
+  { name: "BookTok Main Character", badge: "📚", line: "you read actual books in 2026?? the aura on you is insane", strength: (f) => (f.books?.read.length ?? 0) / 5 },
+  { name: "Digital Hoarder", badge: "🗄️", line: "you saved every file \"just in case\". drive is tired. drive needs a nap.", strength: (f) => (f.drive?.uploads ?? 0) / 200 },
+  { name: "Kimono Lore Master", badge: "🧭", line: "ai, shows, books, files. you touched every corner of kimono. you know the whole lore", strength: (f) => f.apps >= 4 ? f.apps / 4 : 0 },
+  { name: "Chronically Online", badge: "📅", line: "you showed up more days than not. go touch some grass, we'll wait 🌱", strength: (f) => f.days / 180 },
+  { name: "Kimono Unc", badge: "🏛️", line: "you were here before it was cool. unc status unlocked, respectfully", strength: (f) => f.member && f.member.number <= 3 && f.member.of > 3 ? 1.2 : 0 },
+  { name: "TestFlight Ghoster", badge: "🛫", line: "begged for the iphone app, got the invite, left it on delivered. it's still waiting by the phone 🥀", strength: (f) => f.testflight ? (f.testflight.never ? 1.6 : f.days < 7 ? 1.3 : 0) : 0 },
+  { name: "Unmatched Rizz", badge: "🦋", line: "new friends left and right. the rizz is actually unreal", strength: (f) => f.friends / 5 },
 ];
 
 export async function wrappedFor(username: string, tz = 0, now = new Date()): Promise<Wrapped> {
@@ -407,141 +419,141 @@ export async function wrappedFor(username: string, tz = 0, now = new Date()): Pr
   const slides: WrappedSlide[] = [];
   const recap: WrappedRecap[] = [];
 
-  slides.push({ kind: "intro", color: INK.night, kicker: `Kimono Wrapped ${year}`, big: String(year), line: pick([
-    "We counted everything. Yes, everything. Let's see what you've been up to.",
-    "Grab a snack. Your year in Kimono is about to get personal.",
-    "No judgement. Okay, a little judgement. Tap to begin.",
+  slides.push({ kind: "intro", color: INK.urushi, kicker: `Kimono Wrapped ${year}`, big: String(year), line: pick([
+    "ok we counted literally everything. it's giving receipts 🧾",
+    "grab a snack. your year in kimono is about to get personal",
+    "no judgement. ok maybe a little judgement. tap to start 🌸",
   ], seed) });
 
   if (member) {
     const joined = member.joined ? new Date(member.joined) : null;
     const share = member.number / Math.max(1, member.of);
-    slides.push({ kind: "rank", color: INK.plum, kicker: "Member number", big: `#${member.number}`, from: member.of, unit: `of ${one(member.of, "person", "people")} on this Kimono${joined ? ` · since ${joined.toLocaleString("en-US", { month: "long", year: "numeric" })}` : ""}`,
-      line: member.number === 1 ? "Number one. You didn't join Kimono, Kimono joined you." : member.number <= 3 ? `The ${ordinal(member.number)} through the door. Founding-member energy.` : share <= 0.5 ? "Early enough to say you were here before it was cool." : "Fashionably late, but you made it. Welcome to the party." });
+    slides.push({ kind: "rank", color: INK.blush, kicker: "Member number", big: `#${member.number}`, from: member.of, unit: `of ${one(member.of, "person", "people")} on this Kimono${joined ? ` · since ${joined.toLocaleString("en-US", { month: "long", year: "numeric" })}` : ""}`,
+      line: member.number === 1 ? "number one. you didn't join kimono, kimono joined you 👑" : member.number <= 3 ? `${ordinal(member.number)} through the door. og behaviour, respect` : share <= 0.5 ? "early enough to say you were here before it was cool. and you will say it" : "fashionably late but you made it. the party's better with you here fr" });
     recap.push({ label: "Member", value: `#${member.number} of ${member.of}` });
   }
 
   if (days) {
     const jan1 = Date.UTC(year, 0, 1);
     const grid = [...new Set(moments.map((t) => Math.floor((t + tz * 60_000 - jan1) / DAY)))].filter((d) => d >= 0 && d < 366).sort((a, b) => a - b);
-    slides.push({ kind: "calendar", color: INK.sea, kicker: "Showing up", big: n(days), grid, unit: `days with Kimono · longest streak ${one(streak, "day")}`,
-      line: days > 250 ? "Most of the year. At this point you're part of the furniture." : days > 100 ? "A regular. Kimono would save you a seat if it had chairs." : days > 20 ? "A drop-in kind of relationship. Casual, but it's working." : "Rare appearances. Like a comet. A very busy comet." });
-    if (peak !== null) slides.push({ kind: "clock", color: INK.night, kicker: "Your hour", big: hourWord(peak), items: hours.map((c, h) => ({ title: hourWord(h), value: c, hit: h === peak })), unit: night > 0.15 ? `${Math.round(night * 100)}% of it between midnight and 5am` : "when you were busiest", line: hourLine(peak) });
+    slides.push({ kind: "calendar", color: INK.moss, kicker: "Showing up", big: n(days), grid, unit: `days with Kimono · longest streak ${one(streak, "day")}`,
+      line: days > 250 ? "most of the year?? you're basically part of the furniture now" : days > 100 ? "certified regular. kimono would save you a seat if it had chairs" : days > 20 ? "a casual drop-in kinda relationship. low pressure. it's working" : "rare appearances. like a comet. a very busy comet ☄️" });
+    if (peak !== null) slides.push({ kind: "clock", color: INK.urushi, kicker: "Your hour", big: hourWord(peak), items: hours.map((c, h) => ({ title: hourWord(h), value: c, hit: h === peak })), unit: night > 0.15 ? `${Math.round(night * 100)}% of it between midnight and 5am` : "when you were most locked in", line: hourLine(peak) });
     recap.push({ label: "Days on Kimono", value: n(days) });
   }
 
   if (ai && (ai.messages || ai.chats)) {
-    slides.push({ kind: "marquee", color: INK.teal, kicker: "Kimono AI", big: n(ai.messages), unit: `messages across ${one(ai.chats, "chat")}${ai.model ? ` · mostly ${ai.model}` : ""}`, line: aiLine(ai.messages) });
+    slides.push({ kind: "marquee", color: INK.suo, kicker: "Kimono AI", big: n(ai.messages), unit: `messages across ${one(ai.chats, "chat")}${ai.model ? ` · mostly ${ai.model}` : ""}`, line: aiLine(ai.messages) });
     recap.push({ label: "AI messages", value: n(ai.messages) });
     if (ai.tokens > 0) {
       const guesses = [compact(ai.tokens / 9), compact(ai.tokens), compact(ai.tokens * 7)];
       const order = [[0, 1, 2], [1, 2, 0], [2, 0, 1]][seed % 3];
-      slides.push({ kind: "quiz", color: INK.moss, kicker: "Tokens wasted", question: "How many tokens do you think you wasted on Kimono AI?",
+      slides.push({ kind: "quiz", color: INK.paper, kicker: "Tokens wasted", question: "ok guess how many tokens you wasted on kimono ai 👀",
         items: order.map((i) => ({ title: guesses[i], hit: i === 1 })), big: compact(ai.tokens), unit: `tokens read and re-read${ai.dollars > 0 ? ` · $${ai.dollars.toFixed(2)} at API prices` : ""}`, line: tokenLine(ai.tokens) });
       recap.push({ label: "Tokens wasted", value: compact(ai.tokens) });
     }
     if (ai.up || ai.down) {
       const total = ai.up + ai.down;
-      slides.push({ kind: "split", color: ai.down > ai.up ? INK.rust : INK.gold, kicker: "Your verdicts", big: `${n(ai.up)} 👍  ${n(ai.down)} 👎`,
-        items: [{ title: "👍", count: n(ai.up), value: ai.up, subtitle: "thumbs up", hit: ai.up >= ai.down }, { title: "👎", count: n(ai.down), value: ai.down, subtitle: "thumbs down", hit: ai.down > ai.up }], unit: `answers rated · ${Math.round((ai.up / total) * 100)}% thumbs up`,
-        line: ai.down === 0 ? "Not a single thumbs down. Either Kimono AI was perfect or you're very kind." : ai.up === 0 ? "Only thumbs down. Kimono AI has been taking notes. Nervously." : ai.down > ai.up ? "Tough crowd. Kimono AI is in therapy now." : "Mostly happy. Kimono AI is framing your thumbs up." });
+      slides.push({ kind: "split", color: ai.down > ai.up ? INK.deep : INK.wood, kicker: "Your verdicts", big: `${n(ai.up)} 👍  ${n(ai.down)} 👎`,
+        items: [{ title: "👍", count: n(ai.up), value: ai.up, subtitle: "w's handed out", hit: ai.up >= ai.down }, { title: "👎", count: n(ai.down), value: ai.down, subtitle: "l's handed out", hit: ai.down > ai.up }], unit: `answers rated · ${Math.round((ai.up / total) * 100)}% thumbs up`,
+        line: ai.down === 0 ? "not a single thumbs down. either kimono ai ate every time or you're just nice 🫶" : ai.up === 0 ? "only thumbs down?? the clanker is in therapy now and it's your fault" : ai.down > ai.up ? "tough crowd. kimono ai has been taking notes. nervously." : "mostly w's. kimono ai screenshotted your thumbs up and set it as its wallpaper" });
       recap.push({ label: "Thumbs", value: `${ai.up} up · ${ai.down} down` });
     }
-    if (ai.stopped >= 3) slides.push({ kind: "stack", color: INK.rust, kicker: "The Stop button", big: n(ai.stopped),
-      items: [{ title: "Kimono AI was talking." }, { title: "You hit Stop." }, { title: `${one(ai.stopped, "time")}.` }, { title: "Mid-sentence.", hit: true }], unit: "times you cut Kimono AI off mid-sentence", line: ai.stopped > 30 ? "Rude? Efficient? We'll call it efficient." : "It was about to get to the good part. Probably." });
-    if (ai.busiest && ai.busiest.asks >= 8) slides.push({ kind: "chat", color: INK.plum, kicker: "Your longest conversation", big: ai.busiest.title, unit: one(ai.busiest.asks, "message"), line: "Some chats are just chats. This one was a saga." });
+    if (ai.stopped >= 3) slides.push({ kind: "stack", color: INK.sakura, kicker: "The Stop button", big: n(ai.stopped),
+      items: [{ title: "kimono ai was cooking." }, { title: "you hit stop." }, { title: `${one(ai.stopped, "time")}.` }, { title: "let it cook??", hit: true }], unit: "times you cut Kimono AI off mid-sentence", line: ai.stopped > 30 ? "rude? efficient? we'll say efficient. for your sake" : "it was literally about to get to the good part 😭" });
+    if (ai.busiest && ai.busiest.asks >= 8) slides.push({ kind: "chat", color: INK.blush, kicker: "Your longest conversation", big: ai.busiest.title, unit: one(ai.busiest.asks, "message"), line: "some chats are just chats. this one had a whole arc" });
   }
 
   if (watch && watch.minutes >= 1) {
-    slides.push({ kind: "marquee", color: INK.ink, kicker: "Kimono Watch", big: n(watch.minutes), unit: "minutes watched", line: watchLine(watch.minutes) });
+    slides.push({ kind: "marquee", color: INK.plum, kicker: "Kimono Watch", big: n(watch.minutes), unit: "minutes watched", line: watchLine(watch.minutes) });
     recap.push({ label: "Minutes watched", value: n(watch.minutes) });
     if (watch.shows || watch.movies) {
-      slides.push({ kind: "stack", color: INK.teal, kicker: "Shows & movies", big: n(watch.shows + watch.movies),
-        items: [watch.shows ? { title: one(watch.shows, "show") } : null, watch.episodes ? { title: one(watch.episodes, "episode") } : null, watch.movies ? { title: one(watch.movies, "movie") } : null, { title: watch.genre ? `Mostly ${watch.genre}.` : "Zero regrets.", hit: true }].filter((i): i is WrappedItem => Boolean(i)), unit: [watch.shows ? one(watch.shows, "show") : null, watch.episodes ? one(watch.episodes, "episode") : null, watch.movies ? one(watch.movies, "movie") : null].filter(Boolean).join(" · "),
-        line: watch.episodes > 100 ? "\"Just one more episode\", said a hundred-plus times. We counted." : watch.genre ? `Mostly ${watch.genre}. We see you.` : "A curated watcher. Quality over quantity." });
+      slides.push({ kind: "stack", color: INK.wood, kicker: "Shows & movies", big: n(watch.shows + watch.movies),
+        items: [watch.shows ? { title: one(watch.shows, "show") } : null, watch.episodes ? { title: one(watch.episodes, "episode") } : null, watch.movies ? { title: one(watch.movies, "movie") } : null, { title: watch.genre ? `mostly ${watch.genre.toLowerCase()}. we see you.` : "zero regrets.", hit: true }].filter((i): i is WrappedItem => Boolean(i)), unit: [watch.shows ? one(watch.shows, "show") : null, watch.episodes ? one(watch.episodes, "episode") : null, watch.movies ? one(watch.movies, "movie") : null].filter(Boolean).join(" · "),
+        line: watch.episodes > 100 ? "\"just one more episode\" said a hundred times. we counted. we always count" : watch.genre ? `${watch.genre.toLowerCase()} girlie/boy/king, whatever you are, we see you` : "curated watcher. quality over quantity. very demure" });
       recap.push({ label: "Shows watched", value: n(watch.shows) });
     }
     if (watch.top && watch.top.episodes >= 2) {
-      slides.push({ kind: "spotlight", color: INK.night, kicker: "Your most-watched show", big: watch.top.name, image: watch.top.poster, unit: one(watch.top.episodes, "episode"),
-        line: watch.top.episodes >= 20 ? `${watch.top.episodes} episodes. You're basically a cast member.` : "A solid comfort show. Everyone needs one." });
+      slides.push({ kind: "spotlight", color: INK.urushi, kicker: "Your most-watched show", big: watch.top.name, image: watch.top.poster, unit: one(watch.top.episodes, "episode"),
+        line: watch.top.episodes >= 20 ? `${watch.top.episodes} episodes. at this point you're basically in the cast` : "a comfort show. everyone needs one. no notes" });
       recap.push({ label: "Top show", value: watch.top.name });
     }
-    if (watch.pilots.length >= 2) slides.push({ kind: "graveyard", color: INK.wine, kicker: "The pilot graveyard", big: n(watch.pilots.length), unit: "shows you watched one episode of. Ever.",
-      line: watch.pilots.length >= 6 ? "Commitment issues? In this economy? You gave them each a fair shot. One shot." : "One episode and done. They're still waiting by the phone.",
-      items: watch.pilots.slice(0, 5).map((name) => ({ title: name, subtitle: "Season 1, Episode 1. The end.", count: "🪦" })) });
-    if (watch.bailed >= 2) slides.push({ kind: "stack", color: INK.rust, kicker: "Walked out", big: n(watch.bailed),
-      items: [{ title: "Lights down." }, { title: "Popcorn out." }, { title: "Halfway through…" }, { title: `Gone. ${one(watch.bailed, "time")}.`, hit: true }], unit: "movies you started and never finished", line: "The credits never saw you coming. Or going." });
+    if (watch.pilots.length >= 2) slides.push({ kind: "graveyard", color: INK.mossDeep, kicker: "The pilot graveyard", big: n(watch.pilots.length), unit: "shows you watched one episode of. ever.",
+      line: watch.pilots.length >= 6 ? "commitment issues? in this economy? you gave each one exactly one chance 💀" : "one episode and you dipped. they're still waiting for you to text back 🥀",
+      items: watch.pilots.slice(0, 6).map((name) => ({ title: name, subtitle: "season 1, episode 1. the end.", count: "🪦" })) });
+    if (watch.bailed >= 2) slides.push({ kind: "stack", color: INK.blush, kicker: "Walked out", big: n(watch.bailed),
+      items: [{ title: "lights down." }, { title: "snacks out." }, { title: "halfway through…" }, { title: `gone. ${one(watch.bailed, "time")}.`, hit: true }], unit: "movies you started and never finished", line: "the credits never even got to meet you" });
   }
 
   if (drive && (drive.uploads || drive.downloads)) {
-    slides.push({ kind: "stat", color: INK.sea, kicker: "Kimono Drive", big: n(drive.uploads), unit: `files uploaded · ${bytes(drive.uploadBytes)}`,
-      line: drive.uploads > 1_000 ? "Marie Kondo would like a word. Several, actually." : drive.uploads > 100 ? "A healthy digital pantry. Nothing expired. Probably." : "Selective. Only the finest files make it to your Drive.",
+    slides.push({ kind: "stat", color: INK.suo, kicker: "Kimono Drive", big: n(drive.uploads), unit: `files uploaded · ${bytes(drive.uploadBytes)}`,
+      line: drive.uploads > 1_000 ? "marie kondo would like a word. several words actually" : drive.uploads > 100 ? "a healthy little digital pantry. nothing expired. probably." : "selective queen/king. only the finest files make it in",
       items: [
         ...(drive.downloads ? [{ title: `${n(drive.downloads)} downloaded`, subtitle: `${bytes(drive.downloadBytes)}, since we started counting`, count: "⬇️" }] : []),
-        ...(drive.biggest ? [{ title: drive.biggest.name, subtitle: `Your biggest upload, ${bytes(drive.biggest.size)}`, count: "🏋️" }] : []),
+        ...(drive.biggest ? [{ title: drive.biggest.name, subtitle: `your biggest upload, ${bytes(drive.biggest.size)}. what's in there bestie`, count: "🏋️" }] : []),
       ] });
     recap.push({ label: "Files uploaded", value: n(drive.uploads) });
     if (drive.downloads) recap.push({ label: "Files downloaded", value: n(drive.downloads) });
   }
 
   if (books && (books.read.length || books.reading)) {
-    slides.push({ kind: books.read.length ? "shelf" : "stat", color: INK.moss, kicker: "Kimono Books", big: n(books.read.length), unit: books.pages ? `books read · about ${n(books.pages)} pages` : "books read",
-      line: books.read.length === 0 ? `None finished, ${one(books.reading, "book")} on the go. The bookmarks are patient.` : books.read.length >= 12 ? "A book a month or more. Your eyes deserve a holiday." : "Every page counts. Literally, we counted them.",
+    slides.push({ kind: books.read.length ? "shelf" : "stat", color: INK.wood, kicker: "Kimono Books", big: n(books.read.length), unit: books.pages ? `books read · about ${n(books.pages)} pages` : "books read",
+      line: books.read.length === 0 ? `none finished, ${one(books.reading, "book")} on the go. the bookmarks are being very patient` : books.read.length >= 12 ? "a book a month or more?? reader girlie/boy energy is off the charts" : "every page counts. literally, we counted them 📖",
       items: books.read.slice(-6).reverse().map((b) => ({ title: b.title, subtitle: b.authors, image: b.cover })) });
     recap.push({ label: "Books read", value: n(books.read.length) });
-    if (books.abandoned >= 2) slides.push({ kind: "stack", color: INK.rust, kicker: "Chapter one club", big: n(books.abandoned),
-      items: [{ title: "Opened it." }, { title: "Read a page." }, { title: "Put it down." }, { title: `${one(books.abandoned, "book")}, still waiting.`, hit: true }], unit: "books you opened and quietly put down", line: "They looked great on the shelf, though." });
+    if (books.abandoned >= 2) slides.push({ kind: "stack", color: INK.pad, kicker: "Chapter one club", big: n(books.abandoned),
+      items: [{ title: "opened it." }, { title: "read a page." }, { title: "put it down." }, { title: `${one(books.abandoned, "book")}, still waiting.`, hit: true }], unit: "books you opened and quietly put down", line: "they looked so good on the shelf tho" });
   }
 
   /* Music last among the apps, and only if you used it: most people here don't. */
   if (music && music.plays >= 5) {
-    slides.push({ kind: "marquee", color: INK.gold, kicker: "Kimono Music", big: n(music.minutes), unit: "minutes listened", line: musicLine(music.minutes) });
+    slides.push({ kind: "marquee", color: INK.sakura, kicker: "Kimono Music", big: n(music.minutes), unit: "minutes listened", line: musicLine(music.minutes) });
     recap.push({ label: "Minutes of music", value: n(music.minutes) });
     if (music.top.length) {
       const first = music.top[0];
-      slides.push({ kind: "countdown", color: INK.wine, kicker: "Your top song", big: first.title, unit: first.artist, image: first.cover,
-        line: first.plays >= 50 ? `You played it ${one(first.plays, "time")}. It's not a phase, it's a personality.` : `${one(first.plays, "play")}. On repeat, but tastefully.`,
+      slides.push({ kind: "countdown", color: INK.urushi, kicker: "Your top song", big: first.title, unit: first.artist, image: first.cover,
+        line: first.plays >= 50 ? `you played it ${one(first.plays, "time")}. it's not a phase, it's your whole personality` : `${one(first.plays, "play")}. on repeat but make it tasteful`,
         items: music.top.map((s, i) => ({ title: `${i + 1}. ${s.title}`, subtitle: s.artist, image: s.cover, count: one(s.plays, "play") })) });
       recap.push({ label: "Top song", value: first.title });
     }
     if (music.artist) {
-      slides.push({ kind: "spotlight", color: INK.plum, kicker: "Your top artist", big: music.artist.name, image: music.artist.picture, unit: `${n(music.artist.minutes)} minutes together`,
-        line: music.artist.minutes > 600 ? `${music.artist.name} should probably send you a thank-you card.` : `You and ${music.artist.name}: a quiet, committed relationship.` });
+      slides.push({ kind: "spotlight", color: INK.blush, kicker: "Your top artist", big: music.artist.name, image: music.artist.picture, unit: `${n(music.artist.minutes)} minutes together`,
+        line: music.artist.minutes > 600 ? `${music.artist.name} owes you a thank-you card. and maybe merch` : `you and ${music.artist.name}: a quiet, committed relationship. no situationship here` });
       recap.push({ label: "Top artist", value: music.artist.name });
     }
     if (music.album) {
-      slides.push({ kind: "spotlight", color: INK.rust, kicker: "Your top album", big: music.album.title, unit: music.album.artist, image: music.album.cover, line: `${one(music.album.plays, "play")} off this one. Front to back, no skips (we assume).` });
+      slides.push({ kind: "spotlight", color: INK.deep, kicker: "Your top album", big: music.album.title, unit: music.album.artist, image: music.album.cover, line: `${one(music.album.plays, "play")} off this one. front to back, no skips (we're assuming)` });
       recap.push({ label: "Top album", value: music.album.title });
     }
-    if (music.skips >= 20) slides.push({ kind: "split", color: INK.sea, kicker: "Skipped", big: n(music.skips),
+    if (music.skips >= 20) slides.push({ kind: "split", color: INK.paper, kicker: "Skipped", big: n(music.skips),
       items: [{ title: "🎶", count: n(music.plays), value: music.plays, subtitle: "songs you let play", hit: music.plays >= music.skips }, { title: "⏭️", count: n(music.skips), value: music.skips, subtitle: "skipped in under 30s", hit: music.skips > music.plays }], unit: `songs bailed on in under 30 seconds · ${Math.round((music.skips / (music.plays + music.skips)) * 100)}% of everything`,
-      line: music.skips > music.plays ? "You skipped more than you listened. The shuffle button is shaking." : "Picky. Your ears have standards." });
+      line: music.skips > music.plays ? "you skipped more than you listened. the shuffle button is shaking rn" : "picky. your ears have standards and honestly? valid" });
   }
 
   /* Setting the apps against each other. */
   const cross: WrappedItem[] = [];
-  if (whileAi >= 3) cross.push({ title: `${one(whileAi, "song")} while Kimono AI was working`, subtitle: "Background music for your background tasks.", count: "🎧" });
+  if (whileAi >= 3) cross.push({ title: `${one(whileAi, "song")} while Kimono AI was working`, subtitle: "background music for your background tasks. very lo-fi beats to study to", count: "🎧" });
   const watchMin = watch?.minutes ?? 0, musicMin = music?.minutes ?? 0;
   if (watchMin >= 60 && musicMin >= 60) cross.push(watchMin > musicMin
-    ? { title: `${(watchMin / musicMin).toFixed(1)}× more watching than listening`, subtitle: "Your eyes did the heavy lifting this year.", count: "👀" }
-    : { title: `${(musicMin / watchMin).toFixed(1)}× more listening than watching`, subtitle: "Your ears worked overtime.", count: "👂" });
-  if (ai && watch && ai.messages >= 20 && watch.episodes >= 5) cross.push({ title: `${(ai.messages / watch.episodes).toFixed(1)} AI messages per episode watched`, subtitle: ai.messages > watch.episodes * 5 ? "More asking than watching. Curious mind." : "A fair balance of thinking and couch time.", count: "⚖️" });
-  if (watch && books && watch.minutes >= 60 && books.read.length) cross.push({ title: `${n(watch.minutes / 60 / books.read.length)} hours of screen per book read`, subtitle: "The books are not jealous. They're just... quiet.", count: "📖" });
-  if (drive && ai && drive.uploads >= 10 && ai.messages >= 10) cross.push({ title: `A file for every ${(ai.messages / drive.uploads).toFixed(1)} messages`, subtitle: "Stash it, then ask about it. A workflow.", count: "📎" });
-  if (cross.length) slides.push({ kind: "top", color: INK.rose, kicker: "Connecting the dots", big: "Meanwhile…", line: "What your apps said about each other when you weren't looking.", items: cross.slice(0, 4) });
+    ? { title: `${(watchMin / musicMin).toFixed(1)}× more watching than listening`, subtitle: "your eyes did all the heavy lifting this year", count: "👀" }
+    : { title: `${(musicMin / watchMin).toFixed(1)}× more listening than watching`, subtitle: "your ears worked overtime. give them a raise", count: "👂" });
+  if (ai && watch && ai.messages >= 20 && watch.episodes >= 5) cross.push({ title: `${(ai.messages / watch.episodes).toFixed(1)} AI messages per episode watched`, subtitle: ai.messages > watch.episodes * 5 ? "more yapping than watching. curious little guy" : "a healthy balance of brain and brainrot", count: "⚖️" });
+  if (watch && books && watch.minutes >= 60 && books.read.length) cross.push({ title: `${n(watch.minutes / 60 / books.read.length)} hours of screen per book read`, subtitle: "the books aren't jealous. they're just… quiet", count: "📖" });
+  if (drive && ai && drive.uploads >= 10 && ai.messages >= 10) cross.push({ title: `a file for every ${(ai.messages / drive.uploads).toFixed(1)} messages`, subtitle: "stash it, then yap about it. a workflow", count: "📎" });
+  if (cross.length) slides.push({ kind: "top", color: INK.moss, kicker: "Connecting the dots", big: "meanwhile…", line: "what your apps were saying about you behind your back 👀", items: cross.slice(0, 4) });
 
   /* The scenarios: the strongest is who you were; the next three are badges. */
   const earned = SCENARIOS.map((s) => ({ s, at: s.strength(facts) })).filter((x) => x.at >= 1).sort((a, b) => b.at - a.at);
-  const persona = earned[0]?.s ?? { name: moments.length ? "Professional Lurker" : "Absolute Ghost", line: moments.length ? "You showed up, did the bare minimum, and left. Iconic, honestly." : "You barely left a trace. Are you even real? Blink twice.", badge: "🌙", strength: () => 0 };
+  const persona = earned[0]?.s ?? { name: moments.length ? "NPC Behaviour" : "Who Even Are You", line: moments.length ? "you showed up, did the bare minimum, and dipped. honestly iconic npc energy" : "you barely left a trace. are you even real? blink twice 👻", badge: moments.length ? "🧍" : "👻", strength: () => 0 };
   const badges = earned.slice(1, 4).map((x) => x.s);
-  if (friends) slides.push({ kind: "stat", color: INK.rose, kicker: "Friends", big: n(friends), unit: `new ${friends === 1 ? "friend" : "friends"} on Kimono`, line: friends > 5 ? "Social butterfly status: confirmed." : "Small circle, strong signal." });
-  if (badges.length) slides.push({ kind: "badges", color: INK.gold, kicker: "Badges earned", big: n(badges.length), unit: badges.length === 1 ? "badge" : "badges", line: "Collected without trying. Or maybe you tried.",
+  if (friends) slides.push({ kind: "stat", color: INK.sakura, kicker: "Friends", big: n(friends), unit: `new ${friends === 1 ? "friend" : "friends"} on Kimono`, line: friends > 5 ? "social butterfly arc fully unlocked 🦋" : "small circle, big energy. we love that for you" });
+  if (badges.length) slides.push({ kind: "badges", color: INK.paper, kicker: "Badges earned", big: n(badges.length), unit: badges.length === 1 ? "badge" : "badges", line: "collected without even trying. or maybe you tried. we won't tell",
     items: badges.map((b) => ({ title: b.name, subtitle: b.line, count: b.badge })) });
-  slides.push({ kind: "persona", color: INK.wine, kicker: "Your Kimono personality", big: `${persona.badge} ${persona.name}`, line: persona.line });
+  slides.push({ kind: "persona", color: INK.suo, kicker: "Your Kimono personality", big: `${persona.badge} ${persona.name}`, line: persona.line });
   recap.unshift({ label: "Personality", value: persona.name });
 
-  slides.push({ kind: "recap", color: INK.night, kicker: `Kimono Wrapped ${year}`, line: "That's a wrap. Same time next year?" });
-  const share = [`My Kimono Wrapped ${year} 🎁`, ...recap.map((r) => `${r.label}: ${r.value}`), ...(badges.length ? [`Badges: ${badges.map((b) => `${b.badge} ${b.name}`).join(", ")}`] : []), "#KimonoWrapped"].join("\n");
+  slides.push({ kind: "recap", color: INK.urushi, kicker: `Kimono Wrapped ${year}`, line: "that's a wrap bestie. same time next year? 🌸" });
+  const share = [`my kimono wrapped ${year} 🌸`, ...recap.map((r) => `${r.label}: ${r.value}`), ...(badges.length ? [`badges: ${badges.map((b) => `${b.badge} ${b.name}`).join(", ")}`] : []), "#KimonoWrapped"].join("\n");
   return { available: true, year, until: until.toISOString(), title: `Kimono Wrapped ${year}`, slides, recap: recap.slice(0, 9), share };
 }
 

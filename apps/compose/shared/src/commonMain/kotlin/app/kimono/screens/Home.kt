@@ -358,11 +358,11 @@ private fun WrappedLine(year: app.kimono.data.WrappedYear, onClick: () -> Unit) 
         leadingContent = {
             Box(
                 Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF7B2D42), androidx.compose.ui.graphics.Color(0xFFA8741A)))),
+                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(app.kimono.theme.Kata.suoDeep, app.kimono.theme.Kata.sakura))),
                 contentAlignment = Alignment.Center,
-            ) { Text("${year.year % 100}", style = MaterialTheme.typography.titleSmall, color = androidx.compose.ui.graphics.Color(0xFFF7F1E6)) }
+            ) { Text("包", style = MaterialTheme.typography.titleMedium, color = app.kimono.theme.Kata.paperLift) }
         },
-        supportingContent = { Text("Your year in Kimono, as a story${until?.let { " · until $it" } ?: ""}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        supportingContent = { Text("your year in kimono, no filter 🌸${until?.let { " · until $it" } ?: ""}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
         trailingContent = { Icon(kimonoIcon("go"), null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp)) },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
