@@ -16,6 +16,7 @@ type Box = { x: number; y: number; w: number; h: number; round?: boolean };
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
 /* The page turning into the MV's opening frame, after the code and before the music. */
 const LEAD = 1600;
+const VIDEO = "/bad-apple/video.mp4";
 
 /** Calls `run` when the Konami code is typed (not while typing into a field). */
 export function onKonami(run: () => void): () => void {
@@ -221,6 +222,8 @@ export async function playBadApple(root: Element = document.querySelector("main"
   const clipP = loadClip(!paper.dark);
   const audio = new Audio("/bad-apple/audio.m4a");
   audio.preload = "auto";
+  /* The real MV, to play beside it (b); only where the file is there, like the music. */
+  const hasVideo = fetch(VIDEO, { method: "HEAD" }).then((r) => r.ok, () => false);
   const { picked: els, opened: boxes0 } = gather(root);
   let clip: Clip;
   try { clip = await clipP; } catch { return; }
@@ -307,8 +310,14 @@ export async function playBadApple(root: Element = document.querySelector("main"
     p.el.style.setProperty("transform", `translate3d(${tx}px,${ty}px,0) scale(${Math.max(c.w, 0.001) / h.w},${Math.max(c.h, 0.001) / h.h})`, "important");
   };
 
-  const scale = Math.min(innerWidth / clip.gw, innerHeight / clip.gh);
-  const ox = (innerWidth - clip.gw * scale) / 2, oy = (innerHeight - clip.gh * scale) / 2;
+  /* Grid to screen: the whole viewport, or its left half when the MV plays beside it. */
+  let scale = 0, ox = 0, oy = 0;
+  const place = (side: boolean) => {
+    const w = side ? innerWidth / 2 : innerWidth;
+    scale = Math.min(w / clip.gw, innerHeight / clip.gh);
+    ox = (w - clip.gw * scale) / 2; oy = (innerHeight - clip.gh * scale) / 2;
+  };
+  place(false);
   /* Under everything that plays: the page's own background, turning into the MV's pure black (or white) as it goes black-and-white. */
   const ground = document.createElement("div");
   ground.setAttribute("aria-hidden", "true");
@@ -322,6 +331,16 @@ export async function playBadApple(root: Element = document.querySelector("main"
   value.style.cssText = "font-variant-numeric:tabular-nums";
   hint.append("contrast: ", value, " (use scrollwheel)");
   document.body.appendChild(hint);
+  /* The real MV in the right half, the same size as the animation in the left, muted and kept on its clock. */
+  const video = (await hasVideo) ? document.createElement("video") : null;
+  if (video) {
+    video.muted = true; video.playsInline = true; video.preload = "auto"; video.src = VIDEO;
+    video.setAttribute("aria-hidden", "true");
+    video.style.cssText = `position:fixed;left:${innerWidth / 2}px;top:0;width:${innerWidth / 2}px;height:${innerHeight}px;object-fit:contain;background:#000;z-index:2147483005;pointer-events:none;display:none`;
+    document.body.appendChild(video);
+    hint.append(" · b for side by side");
+  }
+  let side = false;
   /* `grown` is how far into the intro it is: the black-and-white comes in with the page turning into the MV. */
   let grown = 0;
   const retone = () => { ground.style.opacity = String(mono * grown); value.textContent = String(Math.round(mono * 100) / 100); };
@@ -412,7 +431,16 @@ export async function playBadApple(root: Element = document.querySelector("main"
     let stop = false, ending = 0;
     const end = () => { stop = true; };
     playing = end;
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") end(); };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") end();
+      /* b: side by side with the real MV and back; the pieces snap into the new area. */
+      else if (video && !e.repeat && e.key.toLowerCase() === "b") {
+        side = !side; place(side);
+        video.style.display = side ? "" : "none";
+        if (!side) video.pause();
+        if (fa >= 0) A = boxes(fa);
+      }
+    };
     const click = (e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); end(); };
     window.addEventListener("keydown", key);
     window.addEventListener("click", click, true);
@@ -424,6 +452,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
       window.removeEventListener("wheel", wheel);
       window.removeEventListener("touchmove", block);
       audio.pause();
+      video?.pause(); video?.remove();
       layer.remove();
       ground.remove();
       hint.remove();
@@ -465,6 +494,14 @@ export async function playBadApple(root: Element = document.querySelector("main"
         const want = audio.currentTime * 1000, have = now - anchor;
         if (Math.abs(want - have) > 60) anchor = now - want;
       }
+      /* The MV beside it follows the same clock: held on the first frame through the intro, then nudged back whenever it drifts. */
+      if (video && side && !stop) {
+        const t = music && !audio.paused ? audio.currentTime : (now - anchor) / 1000;
+        const at = Math.max(from, t);
+        if (!video.seeking && Math.abs(video.currentTime - at) > 0.1) video.currentTime = at;
+        if (t < from) video.pause();
+        else if (video.paused) video.play().catch(() => {});
+      }
       const ft = Math.max(from * clip.fps, ((now - anchor) / 1000) * clip.fps);
       /* scripts/bad-apple-check.mjs steps it frame by frame through `window.badAppleFrame`, with no intro and no music. */
       const pin = (window as { badAppleFrame?: number }).badAppleFrame;
@@ -473,7 +510,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
       if (pin !== undefined) { clearTimeout(cue); audio.pause(); }
       if (!stop && f >= clip.frames) stop = true;
       if (stop && !ending) {
-        ending = now; clearTimeout(cue); audio.pause();
+        ending = now; clearTimeout(cue); audio.pause(); video?.pause();
         for (const p of pieces) { p.track = -1; p.since = now; }
         byTrack.clear();
       }
