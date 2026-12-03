@@ -99,6 +99,7 @@ import app.kimono.screens.UpdateScreen
 import app.kimono.data.AppUpdate
 import app.kimono.screens.SpaceScreen
 import app.kimono.screens.DevicesScreen
+import app.kimono.screens.TwoStepScreen
 import app.kimono.screens.PasswordScreen
 import app.kimono.screens.KimonoReadScreen
 import app.kimono.screens.SignInScreen
@@ -283,7 +284,7 @@ private fun SignedIn(session: Session, platform: Platform, profile: AccountProfi
     LaunchedEffect(driveOn) {
         val on = driveOn ?: return@LaunchedEffect
         platform.driveAvailable(on)
-        if (!on && route != null && route !in setOf("home", "you", "details", "devices", "password", "code", "code/{id}", "code/{id}/app", "ai/new", "ai/new/{in}", "ai/connections", "ai/connections/{app}", "ai/memory", "ai/archived", "ai/a/{token}", "ai/c/{token}", "manage", "manage/{id}", "friends", "people/{username}", "vpn", "vpn/people", "vpn/connect", "app/{id}", "notes", "notes/{notebook}", "notes-shared", "note/{id}", "books", "books/shelf", "books/search", "books/downloads", "prayer", "prayer/days") && !route.startsWith("music")) goTab("home")
+        if (!on && route != null && route !in setOf("home", "you", "details", "devices", "two-step", "password", "code", "code/{id}", "code/{id}/app", "ai/new", "ai/new/{in}", "ai/connections", "ai/connections/{app}", "ai/memory", "ai/archived", "ai/a/{token}", "ai/c/{token}", "manage", "manage/{id}", "friends", "people/{username}", "vpn", "vpn/people", "vpn/connect", "app/{id}", "notes", "notes/{notebook}", "notes-shared", "note/{id}", "books", "books/shelf", "books/search", "books/downloads", "prayer", "prayer/days") && !route.startsWith("music")) goTab("home")
     }
     /*
      * A wide window (an iPad, or a big Split View half) stands the rooms up the left edge
@@ -541,6 +542,7 @@ private fun SignedIn(session: Session, platform: Platform, profile: AccountProfi
             composable("settings") { app.kimono.screens.SettingsScreen(session, platform, me, open = { nav.navigate(it) }) { nav.popBackStack() } }
             composable("details") { DetailsScreen(session, me) { nav.popBackStack() } }
             composable("devices") { DevicesScreen(session) { nav.popBackStack() } }
+            composable("two-step") { TwoStepScreen(session, platform) { nav.popBackStack() } }
             composable("password") { PasswordScreen(session, me) { nav.popBackStack() } }
             composable("kimono-read") { KimonoReadScreen(session) { nav.popBackStack() } }
             composable("app/{id}") { backStack ->
