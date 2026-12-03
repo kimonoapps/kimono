@@ -172,7 +172,7 @@ function paperOf(root: Element): { color: string; dark: boolean } {
 
 let playing: (() => void) | null = null;
 /* How black-and-white it is, 0 (the elements as they are) to 1 (only the MV's white and black); the scroll wheel sets it, and it's kept for next time. */
-let mono = 0.7;
+let mono = 0;
 /** A filter that takes an element toward pure white or pure black as `mono` goes to 1: greyed, flattened to mid grey, then pushed to one end. */
 const tone = (white: boolean, level = mono, own = white ? 0.9 : 0.1) => {
   if (level <= 0) return "none";
