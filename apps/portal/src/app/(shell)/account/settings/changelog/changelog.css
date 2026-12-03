@@ -6,6 +6,15 @@
 .whats-new .wn-release h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 2px 16px; font-size: 22px; }
 .whats-new .wn-release h2 small { font: 500 13px var(--sans); color: var(--on-surface-variant); }
 
+/* What the release is: new apps to install stand out; the areas it touched are quiet and open their tab. */
+.whats-new .wn-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 2px 16px; font: 600 12.5px/1 var(--sans); }
+.whats-new .wn-summary > * { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 10px; border-radius: 8px; white-space: nowrap; }
+.whats-new .wn-app { background: color-mix(in srgb, var(--primary) 14%, transparent); color: color-mix(in srgb, var(--primary) 78%, var(--on-surface)); }
+.whats-new .wn-app .line-icon { width: 14px; height: 14px; }
+.whats-new .wn-area { background: var(--sc-high); color: var(--on-surface-variant); text-decoration: none; }
+.whats-new .wn-area:hover { background: var(--sc-highest); color: var(--on-surface); }
+.whats-new .wn-summary .wn-amount { padding: 0 4px; font-weight: 500; color: var(--on-surface-variant); }
+
 .whats-new .wn-group { margin-top: 10px; }
 .whats-new .wn-group h3 { display: flex; align-items: center; gap: 7px; margin: 0 0 5px 16px; font: 700 12.5px/1.2 var(--sans); letter-spacing: .02em; color: var(--on-surface-variant); }
 .whats-new .wn-mark { width: 18px; height: 18px; flex: none; }

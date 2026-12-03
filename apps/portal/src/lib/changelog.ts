@@ -13,14 +13,23 @@ import { peopleNamed } from "./people";
  * and the release workflow runs it before the image is built. Read a few
  * releases at a time: the list only ever grows.
  */
-type Written = { version: string; date: string; changes: { text: string; author: string; email?: string; github?: string }[] };
+type Written = { version: string; date: string; phone?: boolean; watchApp?: boolean; changes: { text: string; author: string; email?: string; github?: string }[] };
 
 /** Who wrote a change: someone here (the commit's email is their account's, or their GitHub is linked), or a name, with their GitHub when it's known. */
 export type ChangeAuthor = { name: string; github?: string; person?: { username: string; name: string; picture: string | null } };
 /** A change as it reads: what it's about, then the rest of the sentence. */
 export type Change = { title: string; body: string; fix: boolean; by: number };
-/** A release's changes, the ones in one area together. */
-export type ChangelogRelease = { version: string; date: string; groups: { area: string; changes: Change[] }[] };
+/**
+ * A release: whether it came with a new phone app or a new Kimono Watch, the
+ * areas it touched (all of them, whichever tab is open) and how much changed,
+ * then its changes, the ones in one area together.
+ */
+export type ChangelogRelease = {
+  version: string; date: string;
+  phone: boolean; watchApp: boolean;
+  areas: string[]; count: number; fixes: number;
+  groups: { area: string; changes: Change[] }[];
+};
 /** `authors` is everyone on this page once; a change points at its author by place. */
 export type ChangelogPage = { releases: ChangelogRelease[]; authors: ChangeAuthor[]; next: number | null };
 
@@ -56,8 +65,16 @@ function shape(raw: string): { area: string; title: string; body: string; fix: b
 }
 
 /* Read and filed once: the file is part of the build. */
-const releases = (written as Written[]).map((release) => ({ ...release, changes: release.changes.map((change) => ({ ...change, ...shape(change.text) })) }));
 const order = [...changeAreas.map((area) => area.id), upkeep.id];
+const releases = (written as Written[]).map((release) => {
+  const changes = release.changes.map((change) => ({ ...change, ...shape(change.text) }));
+  const seen = changes.filter((change) => change.area !== upkeep.id);
+  return {
+    ...release, changes,
+    /* What a release is, said once: counted over everything people can see in it. */
+    summary: { areas: order.filter((id) => seen.some((change) => change.area === id)), count: seen.length, fixes: seen.filter((change) => change.fix).length },
+  };
+});
 
 /** The areas that have a change in any release, in tab order. */
 export function changelogAreas(): ChangeArea[] {
@@ -87,6 +104,8 @@ export async function changelogPage(from = 0, area?: string): Promise<ChangelogP
     }
     return {
       version: release.version,
+      phone: Boolean(release.phone), watchApp: Boolean(release.watchApp),
+      ...release.summary,
       date: Number.isNaN(at.getTime()) ? "" : day.format(at),
       /* What's new before what's fixed, each in the order it was written. */
       groups: order.filter((id) => groups.has(id)).map((id) => ({ area: id, changes: groups.get(id)!.sort((a, b) => Number(a.fix) - Number(b.fix)) })),
