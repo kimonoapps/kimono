@@ -108,7 +108,7 @@ function tile(gray, dark) {
 }
 
 /* ── Tracking: greedy nearest match keeps ids stable ─────────────────── */
-const REACH = Math.max(GW, GH) * 0.2;
+const REACH = Math.max(GW, GH) * 0.08;
 function tracker() {
 let previous = [];
 let maxTracks = 0;
@@ -130,11 +130,12 @@ return { max: () => maxTracks, track(rects) {
     if (rects[i].id !== undefined || taken[j]) continue;
     rects[i].id = previous[j].id; taken[j] = 1; used.add(previous[j].id);
   }
-  /* New pieces take the lowest free id, so ids stay dense and low ids (the big widgets) stay busy. */
+  /* New pieces take the lowest free id, but never one on screen a frame ago: that would read as the old piece jumping across to here. */
+  const recent = new Set(previous.map((r) => r.id));
   let next = 0;
   for (const r of rects) {
     if (r.id !== undefined) continue;
-    while (used.has(next)) next++;
+    while (used.has(next) || recent.has(next)) next++;
     r.id = next; used.add(next);
   }
   for (const id of used) maxTracks = Math.max(maxTracks, id + 1);

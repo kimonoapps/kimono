@@ -16,6 +16,8 @@ type Box = { x: number; y: number; w: number; h: number };
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
 /* How long the page has to come apart before the music. */
 const LEAD = 900;
+/* How far (of the screen's diagonal) an element travels to play a new piece. */
+const REACH = 0.3;
 
 /** Calls `run` when the Konami code is typed (not while typing into a field). */
 export function onKonami(run: () => void): () => void {
@@ -223,6 +225,8 @@ export async function playBadApple(root: Element = document.querySelector("main"
     for (const p of pieces) {
       if (p.track >= 0) continue;
       const d = Math.hypot(p.cur.x + p.cur.w / 2 - (at.x + at.w / 2), p.cur.y + p.cur.h / 2 - (at.y + at.h / 2)) / diag;
+      /* Nothing crosses the screen to get there; past this a copy grows in place instead. */
+      if (d > REACH) continue;
       /* The nearest free piece, near enough in shape; the page's own elements win a near tie. */
       const c = d + 0.04 * Math.abs(p.aspect - aspect) - (p.real ? 0.05 : 0) - (p.waiting ? 0.03 : 0);
       if (c < cost) { cost = c; best = p; }
@@ -289,7 +293,11 @@ export async function playBadApple(root: Element = document.querySelector("main"
         if (f !== fa) { fa = f; A = f === fb ? B : boxes(f); }
         if (f + 1 !== fb) { fb = f + 1; B = boxes(f + 1); }
         /* Tracks that ended free their pieces; new ones take the nearest free piece. Biggest first, so the page's own elements get the big shapes. */
-        for (const [track, p] of byTrack) if (!A.has(track)) { p.track = -1; byTrack.delete(track); }
+        /* A track that ended, or that jumps far in one frame, is a new piece: its element is freed rather than sent across. */
+        for (const [track, p] of byTrack) {
+          const box = A.get(track);
+          if (!box || Math.hypot(box.x + box.w / 2 - (p.cur.x + p.cur.w / 2), box.y + box.h / 2 - (p.cur.y + p.cur.h / 2)) > diag * 0.15 && now - p.since > 400) { p.track = -1; byTrack.delete(track); }
+        }
         for (const [track, box] of A) if (!byTrack.has(track)) cast(track, box, now);
       }
 
@@ -299,7 +307,8 @@ export async function playBadApple(root: Element = document.querySelector("main"
         if (ending) { target = p.real ? p.home : { x: p.cur.x + p.cur.w / 2, y: p.cur.y + p.cur.h / 2, w: 0, h: 0 }; tau = p.real ? 170 : 60; }
         else if (p.track >= 0) {
           const box = A.get(p.track)!, next = B.get(p.track);
-          target = next ? lerp(box, next, a) : box;
+          const near = next && Math.hypot(next.x - box.x, next.y - box.y) < diag * 0.15;
+          target = next && near ? lerp(box, next, a) : box;
           /* Just cast: it travels there; once there it holds the frame tightly. */
           tau = 24 + 70 * Math.exp(-(now - p.since) / 120);
         } else if (p.waiting) { target = p.home; tau = 1; }
