@@ -19,6 +19,7 @@ import "./recommend-sheet.css";
 import { LinksEditor } from "./links-editor";
 import { BannerSheet } from "./banner-sheet";
 import { PictureSheet } from "./picture-sheet";
+import { onKonami, playBadApple } from "./bad-apple";
 
 /*
  * 友 Friends, profiles and recommendations on the web (lib/friends has the
@@ -257,6 +258,8 @@ export function ProfileView({ username, home = false, standalone = false }: { us
     document.addEventListener("visibilitychange", tick);
     return () => { clearInterval(every); document.removeEventListener("visibilitychange", tick); };
   }, [username]);
+  /* ↑↑↓↓←→←→BA: the page plays Bad Apple!! */
+  useEffect(() => onKonami(() => { void playBadApple(); }), []);
   const own = profile?.you ?? false;
   useEffect(() => { if (own) call<FriendsList>("/api/v1/friends").then((l) => setAsked(l.asked.length), () => {}); }, [own]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 2600); return () => clearTimeout(t); }, [toast]);
