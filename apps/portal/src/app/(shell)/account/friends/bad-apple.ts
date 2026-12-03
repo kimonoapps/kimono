@@ -66,7 +66,9 @@ function gather(root: Element, max = 140): HTMLElement[] {
     if (r.bottom < -vh || r.top > vh * 2.5 || !visible(el, r)) return;
     const huge = r.width > vw * 0.92 || r.height > vh * 0.85 || r.width * r.height > vw * vh * 0.3;
     const kids = Array.from(el.children);
-    if (!huge && piece(el) && !(r.width * r.height > vw * vh * 0.12 && kids.filter(piece).length >= 3)) { picked.push(el as HTMLElement); return; }
+    const inner = kids.filter(piece).length;
+    /* A big box is opened up into what's in it, unless there's nothing in it to open (a banner): then it moves whole. */
+    if (piece(el) && (huge ? el.children.length === 0 : !(r.width * r.height > vw * vh * 0.12 && inner >= 3))) { picked.push(el as HTMLElement); return; }
     kids.forEach(walk);
   };
   Array.from(root.children).forEach(walk);
@@ -221,7 +223,8 @@ export async function playBadApple(root: Element = document.querySelector("main"
     for (const p of pieces) {
       if (p.track >= 0) continue;
       const d = Math.hypot(p.cur.x + p.cur.w / 2 - (at.x + at.w / 2), p.cur.y + p.cur.h / 2 - (at.y + at.h / 2)) / diag;
-      const c = d + 0.25 * Math.abs(p.aspect - aspect) - (p.real ? 0.35 : 0);
+      /* The nearest free piece, near enough in shape; the page's own elements win a near tie. */
+      const c = d + 0.04 * Math.abs(p.aspect - aspect) - (p.real ? 0.05 : 0) - (p.waiting ? 0.03 : 0);
       if (c < cost) { cost = c; best = p; }
     }
     if (!best) {
@@ -298,7 +301,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
           const box = A.get(p.track)!, next = B.get(p.track);
           target = next ? lerp(box, next, a) : box;
           /* Just cast: it travels there; once there it holds the frame tightly. */
-          tau = 26 + 150 * Math.exp(-(now - p.since) / 170);
+          tau = 24 + 70 * Math.exp(-(now - p.since) / 120);
         } else if (p.waiting) { target = p.home; tau = 1; }
         /* Until the MV first needs it, an element stays where it lives on the page. */
         else { target = { x: p.cur.x + p.cur.w / 2, y: p.cur.y + p.cur.h / 2, w: 0, h: 0 }; tau = 45; }
