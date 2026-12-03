@@ -13,3 +13,4 @@ pnpm-debug.log*
 # borrows from the server appliance. The real file lives under
 # infra/compose/server/authentik/blueprints/.
 infra/compose/authentik/blueprints/kimono-enrollment.yaml
+apps/portal/public/bad-apple/audio.m4a
