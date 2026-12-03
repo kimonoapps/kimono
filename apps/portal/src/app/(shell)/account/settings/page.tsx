@@ -3,6 +3,7 @@ import { InkBlot } from "@kimono/ui";
 import { listSessions } from "@/lib/account";
 import { signOutCompletely } from "@/lib/sign-out";
 import { runningVersion } from "@/lib/kimono-release";
+import { twoStepMethods } from "@/lib/two-step";
 import { Crossing } from "@/components/crossing";
 import { LineIcon } from "@/components/line-icon";
 import { AppearanceRow } from "@/components/appearance";
@@ -16,6 +17,7 @@ export const metadata = { title: "Settings · You" };
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const { session, account } = await accountContext();
   const { saved } = await searchParams;
+  const twoStep = await twoStepMethods(session.user.username).then((methods) => methods.length ? "On" : "Off", () => undefined);
   const signIns = await listSessions(session.user).then((list) => list.length, () => null);
 
   const row = (href: string, icon: Parameters<typeof LineIcon>[0]["name"], tint: string, title: string, detail?: string) =>
@@ -32,6 +34,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     <div className="seg">
       {row("/account/details", "user", "#a84d63", "Email", account.email || "Add an email")}
       {row("/account/password", "lock", "#74565c", "Password")}
+      {row("/account/two-step", "shield", "#5c7150", "Two-step sign-in", twoStep)}
       {row("/account/devices", "laptop", "#5c7150", "Signed-in devices", signIns === null ? undefined : signIns === 1 ? "1 right now" : `${signIns} right now`)}
     </div>
 

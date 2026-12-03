@@ -136,6 +136,11 @@ async function lookupUser(username: string): Promise<IdentityUser | undefined> {
   return undefined;
 }
 
+/** The identity provider's number for an account, for asking about its sign-in methods. */
+export async function identityUserId(username: string): Promise<number> {
+  return (await findUser(username)).pk!;
+}
+
 async function findUser(username: string): Promise<IdentityUser> {
   const user = await lookupUser(username);
   if (!user?.pk) throw new Error(`${username} is not an account on this Kimono`);
