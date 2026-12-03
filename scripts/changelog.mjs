@@ -44,6 +44,38 @@ async function githubOf(email, sha) {
   return login;
 }
 
+/* Where an author's Kimono profile is, as their GitHub profile says: one of
+   its links (social accounts, else the website field) that is a Kimono
+   profile, https://<their kimono>/p/<username>. Only they can edit their
+   GitHub profile, and the profile can be on any Kimono. */
+const profiles = new Map();
+const kimonoProfile = (url) => {
+  try {
+    const at = new URL(url);
+    return /^https?:$/.test(at.protocol) && /^\/p\/[^/]+\/?$/.test(at.pathname) ? `${at.origin}${at.pathname.replace(/\/$/, "")}` : null;
+  } catch { return null; }
+};
+async function profileOf(login) {
+  if (!login) return null;
+  const key = login.toLowerCase();
+  if (profiles.has(key)) return profiles.get(key);
+  let found = null;
+  const ask = async (path) => {
+    const response = await fetch(`https://api.github.com/users/${encodeURIComponent(login)}${path}`, {
+      headers: { Accept: "application/vnd.github+json", "User-Agent": "kimono-changelog", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      signal: AbortSignal.timeout(8000),
+    });
+    return response.ok ? response.json() : null;
+  };
+  try {
+    const social = await ask("/social_accounts");
+    found = (Array.isArray(social) ? social : []).map((link) => kimonoProfile(link.url)).find(Boolean) ?? null;
+    if (!found) found = kimonoProfile((await ask(""))?.blog ?? "");
+  } catch { /* their GitHub, then */ }
+  profiles.set(key, found);
+  return found;
+}
+
 /* Whether a release came with a new phone app, or a new Kimono Watch: the
    release workflow builds one only when these paths changed since the release
    before (its "Reuse the last build" steps), and offers the earlier build
@@ -89,7 +121,8 @@ for (const [index, entry] of tags.entries()) {
        Kimono (the Portal matches it to an account's email and never shows it);
        a GitHub no-reply address is nobody's email, so it's left out. */
     const address = /@users\.noreply\.github\.com$/i.test(email) ? null : email.trim().toLowerCase();
-    changes.push({ text, author, ...(address ? { email: address } : {}), ...(github ? { github } : {}) });
+    const kimono = await profileOf(github);
+    changes.push({ text, author, ...(address ? { email: address } : {}), ...(github ? { github } : {}), ...(kimono ? { kimono } : {}) });
   }
   const previous = index ? tags[index - 1].tag : null;
   const title = tagTitles.get(entry.tag) ?? releaseNames.get(entry.tag);
