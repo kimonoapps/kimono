@@ -165,7 +165,7 @@ function paperOf(root: Element): { color: string; dark: boolean } {
 
 let playing: (() => void) | null = null;
 /* How black-and-white it is, 0 (the elements as they are) to 1 (only the MV's white and black); the scroll wheel sets it, and it's kept for next time. */
-let mono = 0;
+let mono = 0.7;
 /** A filter that takes an element toward pure white or pure black as `mono` goes to 1: greyed, flattened to mid grey, then pushed to one end. */
 const tone = (white: boolean) => {
   if (mono <= 0) return "none";
@@ -282,7 +282,15 @@ export async function playBadApple(root: Element = document.querySelector("main"
   ground.style.cssText = `position:fixed;inset:0;z-index:2147482970;pointer-events:none;background:${paper.dark ? "#000" : "#fff"}`;
   document.body.appendChild(ground);
   /* The backdrop is the elements' side of the MV: white on a dark page, black on a light one. */
-  const retone = () => { ground.style.opacity = String(mono); back.style.filter = tone(paper.dark); };
+  /* A quiet line at the foot of the screen says what the wheel does and where it's at. */
+  const hint = document.createElement("div");
+  hint.setAttribute("aria-hidden", "true");
+  hint.style.cssText = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;color:#fff;mix-blend-mode:difference;font:500 13px/1 system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap;opacity:.85";
+  const value = document.createElement("b");
+  value.style.cssText = "font-variant-numeric:tabular-nums;margin-left:.6em;font-weight:600";
+  hint.append("Scroll wheel to control contrast", value);
+  document.body.appendChild(hint);
+  const retone = () => { ground.style.opacity = String(mono); back.style.filter = tone(paper.dark); value.textContent = mono.toFixed(2); };
   retone();
   document.body.appendChild(back);
   back.style.display = "none";
@@ -380,6 +388,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
       layer.remove();
       back.remove();
       ground.remove();
+      hint.remove();
       for (const p of pieces) if (p.real) p.el.style.removeProperty("transform");
       restore.reverse().forEach((r) => r());
       playing = null;
