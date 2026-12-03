@@ -164,9 +164,18 @@ function paperOf(root: Element): { color: string; dark: boolean } {
 
 
 let playing: (() => void) | null = null;
+/* How black-and-white it is, 0 (the elements as they are) to 1 (only the MV's white and black); the scroll wheel sets it, and it's kept for next time. */
+let mono = 0;
+/** A filter that takes an element toward pure white or pure black as `mono` goes to 1: greyed, flattened to mid grey, then pushed to one end. */
+const tone = (white: boolean) => {
+  if (mono <= 0) return "none";
+  /* Grey comes first; the push to pure white or black only takes over near the end of the wheel. */
+  const t = mono * mono;
+  return `grayscale(${mono}) contrast(${1 - t}) brightness(${white ? 1 + t : 1 - t})`;
+};
 
 /* A piece is a real element of the page or, only when a frame needs more pieces than the page has, a copy of one. */
-type Piece = { el: HTMLElement; home: Box; aspect: number; fill: number; round: boolean; seen: number; real: boolean; cur: Box; track: number; since: number; gone: boolean; waiting: boolean };
+type Piece = { tone?: string; el: HTMLElement; home: Box; aspect: number; fill: number; round: boolean; seen: number; real: boolean; cur: Box; track: number; since: number; gone: boolean; waiting: boolean };
 
 /** Plays it on the page; resolves when it's over (the end, Escape, or a click). */
 export async function playBadApple(root: Element = document.querySelector("main") ?? document.body): Promise<void> {
@@ -214,6 +223,8 @@ export async function playBadApple(root: Element = document.querySelector("main"
     /* Cards on top; round things and bare words under them and under the copies, so they don't take over. */
     set(el, "z-index", fillOf(el, r.width, r.height) >= 0.95 ? "2147483010" : "2147482990");
     set(el, "pointer-events", "none");
+    set(el, "filter", "none");
+    set(el, "box-shadow", getComputedStyle(el).boxShadow);
     return { el, home, aspect: Math.log(home.w / home.h), fill: fillOf(el, home.w, home.h), round: isRound(fillOf(el, home.w, home.h)), seen: contrastOf(el, pageLum), real: true, cur: { ...home }, track: -1, since: 0, gone: false, waiting: true };
   });
 
@@ -265,6 +276,14 @@ export async function playBadApple(root: Element = document.querySelector("main"
   const back = document.createElement("div");
   back.setAttribute("aria-hidden", "true");
   back.style.cssText = "position:fixed;inset:0;z-index:2147482980;pointer-events:none;overflow:hidden;contain:strict";
+  /* Under everything that plays: the page's own background, turning into the MV's pure black (or white) as it goes black-and-white. */
+  const ground = document.createElement("div");
+  ground.setAttribute("aria-hidden", "true");
+  ground.style.cssText = `position:fixed;inset:0;z-index:2147482970;pointer-events:none;background:${paper.dark ? "#000" : "#fff"}`;
+  document.body.appendChild(ground);
+  /* The backdrop is the elements' side of the MV: white on a dark page, black on a light one. */
+  const retone = () => { ground.style.opacity = String(mono); back.style.filter = tone(paper.dark); };
+  retone();
   document.body.appendChild(back);
   back.style.display = "none";
   if (canFlip) {
@@ -277,6 +296,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
       back.appendChild(tile.el);
       tile.el.style.setProperty("border-radius", "0");
       tile.el.style.setProperty("box-shadow", "none");
+      tile.el.style.setProperty("overflow", "hidden");
       const x0 = Math.round(ox + (i * W) / cols), x1 = Math.round(ox + ((i + 1) * W) / cols), y0 = Math.round(oy + (j * H) / rows), y1 = Math.round(oy + ((j + 1) * H) / rows);
       tile.cur = { x: x0 - 0.5, y: y0 - 0.5, w: x1 - x0 + 1, h: y1 - y0 + 1 };
       draw(tile);
@@ -334,6 +354,13 @@ export async function playBadApple(root: Element = document.querySelector("main"
   };
 
   const block = (e: Event) => { e.preventDefault(); };
+  /* Down for more black-and-white, about a tenth a notch; lines and pages count as the pixels they'd scroll. */
+  const wheel = (e: WheelEvent) => {
+    e.preventDefault();
+    const px = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1);
+    mono = Math.min(1, Math.max(0, mono + px / 1000));
+    retone();
+  };
   return new Promise<void>((resolve) => {
     let stop = false, ending = 0;
     const end = () => { stop = true; };
@@ -342,16 +369,17 @@ export async function playBadApple(root: Element = document.querySelector("main"
     const click = (e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); end(); };
     window.addEventListener("keydown", key);
     window.addEventListener("click", click, true);
-    window.addEventListener("wheel", block, { passive: false });
+    window.addEventListener("wheel", wheel, { passive: false });
     window.addEventListener("touchmove", block, { passive: false });
     const finish = () => {
       window.removeEventListener("keydown", key);
       window.removeEventListener("click", click, true);
-      window.removeEventListener("wheel", block);
+      window.removeEventListener("wheel", wheel);
       window.removeEventListener("touchmove", block);
       audio.pause();
       layer.remove();
       back.remove();
+      ground.remove();
       for (const p of pieces) if (p.real) p.el.style.removeProperty("transform");
       restore.reverse().forEach((r) => r());
       playing = null;
@@ -396,6 +424,15 @@ export async function playBadApple(root: Element = document.querySelector("main"
         const t = ending ? 1 : (now - p.since) / FLY;
         if (box && t < 1) { const e = 1 - (1 - t) ** 3; p.cur = { x: p.home.x + (box.x - p.home.x) * e, y: p.home.y + (box.y - p.home.y) * e, w: p.home.w + (box.w - p.home.w) * e, h: p.home.h + (box.h - p.home.h) * e }; }
         else p.cur = box ? { ...box } : { x: 0, y: 0, w: 0, h: 0 };
+        /* A piece of the MV's white goes white, of its black goes black; an element still at home stays itself. */
+        const playing = !ending && p.track >= 0 ? A.get(p.track) : null;
+        const want = playing ? tone(paper.dark !== Boolean(playing.quiet)) : "none";
+        if (p.tone !== want) {
+          p.tone = want;
+          p.el.style.setProperty("filter", want, "important");
+          /* A drop shadow would turn into a grey halo round the piece. */
+          if (want !== "none") p.el.style.setProperty("box-shadow", "none", "important");
+        }
         draw(p);
       }
 
