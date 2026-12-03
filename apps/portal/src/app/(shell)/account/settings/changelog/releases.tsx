@@ -1,48 +1,67 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Seal } from "@kimono/ui";
-import type { ChangeAuthor, ChangelogPage } from "@/lib/changelog";
+import { AppBloom, Seal } from "@kimono/ui";
+import type { Change, ChangeAuthor, ChangelogRelease } from "@/lib/changelog";
 import { Crossing } from "@/components/crossing";
 import { Portrait } from "@/components/portrait";
 import { earlierReleases } from "./actions";
+import type { AreaFace, LoadedChangelog } from "./load";
 
 /**
- * The releases, newest first. The page arrives with the latest few and the
- * rest are asked for a few at a time, so it stays as quick with a hundred
- * releases as with one; what's off screen isn't laid out (content-visibility).
+ * The releases, newest first; in each, the changes of one area together under
+ * its name (under All), or just the chosen area's.
+ *
+ * The page arrives with the latest few and the rest are asked for a few at a
+ * time, so it stays as quick with a hundred releases as with one; what's off
+ * screen isn't laid out (content-visibility).
  */
-export function Releases({ first }: { first: ChangelogPage }) {
-  const [releases, setReleases] = useState(first.releases);
+type Shown = ChangelogRelease & { authors: ChangeAuthor[] };
+
+export function Releases({ first, area }: { first: LoadedChangelog; area?: string }) {
+  const [releases, setReleases] = useState<Shown[]>(() => first.releases.map((release) => ({ ...release, authors: first.authors })));
   const [next, setNext] = useState(first.next);
-  /* Each page brings its own authors; a release remembers which page it came with. */
-  const [authors, setAuthors] = useState<Record<string, ChangeAuthor[]>>(() => Object.fromEntries(first.releases.map((release) => [release.version, first.authors])));
   const [loading, startLoading] = useTransition();
 
   const more = () => startLoading(async () => {
     if (next === null) return;
-    const page = await earlierReleases(next);
-    setReleases((shown) => [...shown, ...page.releases]);
-    setAuthors((known) => ({ ...known, ...Object.fromEntries(page.releases.map((release) => [release.version, page.authors])) }));
+    const page = await earlierReleases(next, area);
+    setReleases((shown) => [...shown, ...page.releases.map((release) => ({ ...release, authors: page.authors }))]);
     setNext(page.next);
   });
 
   return <>
-    {releases.map((release) => <section className="release" key={release.version}>
+    {releases.map((release) => <section className="wn-release" key={release.version}>
       <h2>{release.version}{release.date ? <small>{release.date}</small> : null}</h2>
-      <ul>{release.changes.map((change, index) => <li key={index}>{change.text}<By author={authors[release.version]?.[change.by]} /></li>)}</ul>
+      {release.groups.map((group) => <Group key={group.area} face={area ? undefined : first.areas[group.area]} changes={group.changes} authors={release.authors} />)}
     </section>)}
-    {next !== null ? <div className="release-more"><Seal tone="quiet" type="button" onClick={more} busy={loading}>Earlier versions</Seal></div> : null}
+    {next !== null ? <div className="wn-more"><Seal tone="quiet" type="button" onClick={more} busy={loading}>Earlier versions</Seal></div> : null}
   </>;
+}
+
+/* One area's changes in a release. Its name heads it under All; in its own tab the tab already says it. */
+function Group({ face, changes, authors }: { face?: AreaFace; changes: Change[]; authors: ChangeAuthor[] }) {
+  return <div className="wn-group">
+    {face ? <h3>{face.app ? <span className="wn-mark"><AppBloom identity={face.app} glyphHref={face.app.glyphHref} size="mark" /></span> : null}{face.name}</h3> : null}
+    <ul>
+      {changes.map((change, index) => <li key={index}>
+        <div className="wn-words">
+          <b>{change.title}{change.fix ? <i>Fix</i> : null}</b>
+          {change.body ? <p>{change.body}</p> : null}
+        </div>
+        <By author={authors[change.by]} />
+      </li>)}
+    </ul>
+  </div>;
 }
 
 /* Who wrote it: someone here goes to their profile; anyone else, to their GitHub when it's known. */
 function By({ author }: { author?: ChangeAuthor }) {
   if (!author) return null;
-  if (author.person) return <Crossing kind="kakejiku" className="release-by" href={`/p/${encodeURIComponent(author.person.username)}`}>
-    <Portrait name={author.person.name} username={author.person.username} picture={author.person.picture} size={18} frame={false} />{author.person.name}
+  if (author.person) return <Crossing kind="kakejiku" className="wn-by" href={`/p/${encodeURIComponent(author.person.username)}`}>
+    <Portrait name={author.person.name} username={author.person.username} picture={author.person.picture} size={20} frame={false} />{author.person.name}
   </Crossing>;
   /* eslint-disable-next-line no-restricted-syntax -- a GitHub profile opens beside Kimono, in a new tab; there is no crossing to make. */
-  if (author.github) return <a className="release-by" href={`https://github.com/${author.github}`} target="_blank" rel="noreferrer">{author.github}</a>;
-  return <span className="release-by">{author.name}</span>;
+  if (author.github) return <a className="wn-by" href={`https://github.com/${author.github}`} target="_blank" rel="noreferrer">{author.github}</a>;
+  return <span className="wn-by">{author.name}</span>;
 }

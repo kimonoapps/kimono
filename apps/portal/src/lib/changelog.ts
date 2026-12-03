@@ -1,46 +1,95 @@
 import "server-only";
 
 import written from "./changelog.json";
+import { changeAreas, upkeep, upkeepTypes, type ChangeArea } from "./changelog-areas";
 import { listAccounts } from "./directory";
 import { githubOwners } from "./github-links";
 import { peopleNamed } from "./people";
 
 /**
  * 記 What changed in each Kimono, from 0.40.0 on: the names of the commits in
- * every release and who wrote each. scripts/changelog.mjs writes
- * changelog.json from the repository's history, and the release workflow runs
- * it before the image is built. Read a few releases at a time: the list only
- * ever grows.
+ * every release, filed by area (changelog-areas) and who wrote each.
+ * scripts/changelog.mjs writes changelog.json from the repository's history,
+ * and the release workflow runs it before the image is built. Read a few
+ * releases at a time: the list only ever grows.
  */
 type Written = { version: string; date: string; changes: { text: string; author: string; email?: string; github?: string }[] };
 
 /** Who wrote a change: someone here (the commit's email is their account's, or their GitHub is linked), or a name, with their GitHub when it's known. */
 export type ChangeAuthor = { name: string; github?: string; person?: { username: string; name: string; picture: string | null } };
-export type ChangelogRelease = { version: string; date: string; changes: { text: string; by: number }[] };
+/** A change as it reads: what it's about, then the rest of the sentence. */
+export type Change = { title: string; body: string; fix: boolean; by: number };
+/** A release's changes, the ones in one area together. */
+export type ChangelogRelease = { version: string; date: string; groups: { area: string; changes: Change[] }[] };
 /** `authors` is everyone on this page once; a change points at its author by place. */
 export type ChangelogPage = { releases: ChangelogRelease[]; authors: ChangeAuthor[]; next: number | null };
 
-const releases = written as Written[];
 const perPage = 6;
 const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const byScope = new Map(changeAreas.flatMap((area) => area.scopes.map((scope) => [scope, area.id] as const)));
 
-/** Releases newest first, `perPage` of them starting at `from`; `next` is where the following page starts. */
-export async function changelogPage(from = 0): Promise<ChangelogPage> {
+/**
+ * A commit's name, filed and read: "feat(ai): temporary chats" is Kimono AI's;
+ * a title from before scopes ("Watch together: a pill sits…") is filed by the
+ * area it opens with. What it's about is its lead, or its first clause.
+ */
+function shape(raw: string): { area: string; title: string; body: string; fix: boolean } {
+  let text = raw.trim(), area = "kimono", fix = false;
+  const prefix = /^([a-z]+)(?:\(([^)]+)\))?!?:\s*/i.exec(text);
+  if (prefix && /^(feat|fix|perf|refactor|style|docs|test|build|ci|chore|revert)$/i.test(prefix[1])) {
+    text = text.slice(prefix[0].length);
+    fix = /^fix$/i.test(prefix[1]);
+    area = upkeepTypes.includes(prefix[1].toLowerCase()) ? upkeep.id : byScope.get(prefix[2]?.trim().toLowerCase() ?? "") ?? "kimono";
+  } else {
+    const opening = text.toLowerCase();
+    area = changeAreas.find((one) => one.id !== "kimono" && [one.name.toLowerCase(), ...one.scopes].some((word) => opening.startsWith(word) && !/[a-z]/.test(opening.charAt(word.length))))?.id ?? "kimono";
+  }
+  const colon = text.indexOf(": ");
+  let title = text, body = "";
+  if (colon > 0 && colon <= 40 && !/[.;]/.test(text.slice(0, colon))) [title, body] = [text.slice(0, colon), text.slice(colon + 2)];
+  else {
+    const end = text.slice(24).search(/(: |; |\. )/);
+    if (end >= 0 && end + 24 <= 110) [title, body] = [text.slice(0, end + 24), text.slice(end + 26)];
+  }
+  return { area, title: upper(title.trim()), body: upper(body.trim()), fix };
+}
+
+/* Read and filed once: the file is part of the build. */
+const releases = (written as Written[]).map((release) => ({ ...release, changes: release.changes.map((change) => ({ ...change, ...shape(change.text) })) }));
+const order = [...changeAreas.map((area) => area.id), upkeep.id];
+
+/** The areas that have a change in any release, in tab order. */
+export function changelogAreas(): ChangeArea[] {
+  const used = new Set(releases.flatMap((release) => release.changes.map((change) => change.area)));
+  return changeAreas.filter((area) => used.has(area.id));
+}
+
+/**
+ * Releases newest first, `perPage` of them starting at `from`; `next` is where
+ * the following page starts. With `area`, only that area's changes, and only
+ * the releases that have any.
+ */
+export async function changelogPage(from = 0, area?: string): Promise<ChangelogPage> {
   const start = Number.isInteger(from) && from > 0 ? from : 0;
+  const within = area ? releases.map((release) => ({ ...release, changes: release.changes.filter((change) => change.area === area) })).filter((release) => release.changes.length) : releases;
   const authors: ChangeAuthor[] = [], emails: (string | undefined)[] = [], places = new Map<string, number>();
-  const page = releases.slice(start, start + perPage).map((release) => {
+  const page = within.slice(start, start + perPage).map((release) => {
     const at = new Date(`${release.date}T00:00:00Z`);
+    const groups = new Map<string, Change[]>();
+    for (const change of release.changes) {
+      const key = change.email ?? (change.github ? `@${change.github.toLowerCase()}` : change.author);
+      if (!places.has(key)) {
+        places.set(key, authors.push({ name: change.author, github: change.github }) - 1);
+        emails.push(change.email);
+      }
+      groups.set(change.area, [...groups.get(change.area) ?? [], { title: change.title, body: change.body, fix: change.fix, by: places.get(key)! }]);
+    }
     return {
       version: release.version,
       date: Number.isNaN(at.getTime()) ? "" : day.format(at),
-      changes: release.changes.map((change) => {
-        const key = change.email ?? (change.github ? `@${change.github.toLowerCase()}` : change.author);
-        if (!places.has(key)) {
-          places.set(key, authors.push({ name: change.author, github: change.github }) - 1);
-          emails.push(change.email);
-        }
-        return { text: change.text, by: places.get(key)! };
-      }),
+      /* What's new before what's fixed, each in the order it was written. */
+      groups: order.filter((id) => groups.has(id)).map((id) => ({ area: id, changes: groups.get(id)!.sort((a, b) => Number(a.fix) - Number(b.fix)) })),
     };
   });
 
@@ -56,5 +105,5 @@ export async function changelogPage(from = 0): Promise<ChangelogPage> {
     const person = here.find((one) => one.username === whose[place]);
     if (person) author.person = { username: person.username, name: person.name, picture: person.picture };
   });
-  return { releases: page, authors, next: start + perPage < releases.length ? start + perPage : null };
+  return { releases: page, authors, next: start + perPage < within.length ? start + perPage : null };
 }
