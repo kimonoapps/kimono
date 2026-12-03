@@ -211,7 +211,8 @@ let undo: (() => void)[] | null = null;
 /** Plays it on the page; resolves when it's over (the end, Escape, or a click). The code again while it plays ends it. */
 export async function playBadApple(root: Element = document.querySelector("main") ?? document.body): Promise<void> {
   if (playing) { playing(); return; }
-  if (starting) return;
+  /* Only on a page that's showing: a tab out of sight draws nothing, so it would sit there playing the music and start, part-way in, when next looked at. */
+  if (starting || document.hidden) return;
   starting = true;
   try { await perform(root); } catch (error) {
     undo?.reverse().forEach((put) => { try { put(); } catch { /* the rest still go back */ } });
@@ -243,7 +244,7 @@ async function perform(root: Element): Promise<void> {
   sign.dataset.badApple = ""; document.body.appendChild(sign);
   let clip: Clip;
   try { clip = await clipP; } catch { priming = false; audio.pause(); return; } finally { sign.remove(); }
-  if (!els.length) { priming = false; audio.pause(); return; }
+  if (!els.length || document.hidden) { priming = false; audio.pause(); return; }
 
   const restore: (() => void)[] = [];
   undo = restore;
@@ -609,7 +610,14 @@ async function perform(root: Element): Promise<void> {
     window.addEventListener("click", click, true);
     window.addEventListener("wheel", wheel, { passive: false, capture: true });
     window.addEventListener("touchmove", block, { passive: false });
+    let over = false;
+    /* The tab put out of sight ends it there and then: nothing is drawn while it's away, so there's no way out to play. */
+    const away = () => { if (document.hidden && !over) { stop = true; clearTimeout(cue); finish(); } };
+    document.addEventListener("visibilitychange", away);
     const finish = () => {
+      if (over) return;
+      over = true;
+      document.removeEventListener("visibilitychange", away);
       window.removeEventListener("keydown", key);
       window.removeEventListener("click", click, true);
       window.removeEventListener("wheel", wheel, { capture: true });
@@ -676,6 +684,7 @@ async function perform(root: Element): Promise<void> {
     const lerp = (a: Box, b: Box, t: number): Box => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, w: a.w + (b.w - a.w) * t, h: a.h + (b.h - a.h) * t });
     const dot = (b: Box): Box => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, w: 0, h: 0 });
     const step = () => {
+      if (over) return;
       const now = performance.now();
       if (music && !audio.paused) {
         const want = audio.currentTime * 1000, have = now - anchor;
