@@ -18,7 +18,8 @@
 .whats-new .wn-get:hover { border-radius: 18px; }
 .whats-new .wn-get .line-icon { width: 22px; height: 22px; flex: none; }
 .whats-new .wn-get span { flex: 1; min-width: 0; }
-.whats-new .wn-get b { flex: none; font-weight: 700; font-size: 14px; }
+/* It only says so; the chevron is the way to the app page, as on a Settings row. */
+.whats-new .wn-get i { flex: none; width: 9px; height: 9px; margin-right: 4px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; rotate: -45deg; opacity: .7; }
 .whats-new .wn-got { display: flex; align-items: center; gap: 8px; margin: 4px 20px 0; font-size: 14px; color: var(--on-surface-variant); }
 .whats-new .wn-got .line-icon { width: 16px; height: 16px; flex: none; }
 

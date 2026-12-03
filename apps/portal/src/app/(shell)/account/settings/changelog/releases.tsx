@@ -82,7 +82,7 @@ function Release({ release, areas, tab, latest }: { release: Shown; areas: Loade
       {writers.length === 1 ? <> · <By author={release.authors[writers[0]]} /></> : null}
     </p>
     {apps.length ? latest
-      ? <Crossing kind="kakejiku" className="wn-get" href="/get-app"><LineIcon name="phone" /><span>Comes with a new {apps.join(" and a new ")}</span><b>Get the app</b></Crossing>
+      ? <Crossing kind="kakejiku" className="wn-get" href="/get-app"><LineIcon name="phone" /><span>Comes with a new {apps.join(" and a new ")}</span><i aria-hidden="true" /></Crossing>
       : <p className="wn-got"><LineIcon name="phone" />Came with a new {apps.join(" and a new ")}</p> : null}
     {release.groups.map((group) => <Group key={group.area} area={group.area} face={tab ? undefined : areas[group.area]} changes={group.changes} authors={writers.length > 1 ? release.authors : undefined} />)}
   </section>;
