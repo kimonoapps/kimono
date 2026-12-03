@@ -334,24 +334,24 @@ type Facts = {
 };
 type Scenario = { name: string; line: string; badge: string; strength: (f: Facts) => number };
 const SCENARIOS: Scenario[] = [
-  { name: "The Pilot Collector", badge: "📺", line: "You start shows like other people start diets. Episode one, and gone.", strength: (f) => (f.watch?.pilots.length ?? 0) / 3 },
-  { name: "The Night Owl", badge: "🦉", line: "Most of your Kimono happened after midnight. The moon knows your face.", strength: (f) => f.night / 0.25 },
-  { name: "The Prompt Whisperer", badge: "🪄", line: "If it could be asked, you asked Kimono AI. Twice.", strength: (f) => (f.ai?.messages ?? 0) / 300 },
-  { name: "The Stop-Button Enthusiast", badge: "🛑", line: "You hit Stop more than most people hit Send. Decisive. Or impatient.", strength: (f) => (f.ai?.stopped ?? 0) / 15 },
-  { name: "The Harsh Critic", badge: "👎", line: "More thumbs down than up. Kimono AI is trying its best, okay?", strength: (f) => f.ai && f.ai.down > f.ai.up ? f.ai.down / 5 : 0 },
-  { name: "The Hype Machine", badge: "👍", line: "Thumbs up all year. Kimono AI's biggest fan, and it noticed.", strength: (f) => f.ai && f.ai.up > f.ai.down ? f.ai.up / 8 : 0 },
-  { name: "The Couch Captain", badge: "🛋️", line: "You and the couch had a beautiful year together.", strength: (f) => (f.watch?.minutes ?? 0) / 60 / 50 },
-  { name: "The Movie Quitter", badge: "🚪", line: "You walked out of more movies than a film critic with a train to catch.", strength: (f) => (f.watch?.bailed ?? 0) / 3 },
-  { name: "The Headphone Hermit", badge: "🎧", line: "Music was your whole personality this year, and honestly? Iconic.", strength: (f) => (f.music?.minutes ?? 0) / 60 / 50 },
-  { name: "The Skipper", badge: "⏭️", line: "You skip songs like it's a sport. Thirty seconds is a long time, apparently.", strength: (f) => f.music && f.music.plays + f.music.skips >= 40 ? (f.music.skips / (f.music.plays + f.music.skips)) / 0.4 : 0 },
-  { name: "The Loyalist", badge: "🔁", line: "One song carried your entire year. It deserves a raise.", strength: (f) => f.music && f.music.plays >= 30 && f.music.top[0] ? (f.music.top[0].plays / f.music.plays) / 0.15 : 0 },
-  { name: "The Multitasker", badge: "🤹", line: "Music on, Kimono AI working, you somewhere in between. Productivity, allegedly.", strength: (f) => f.whileAi / 20 },
-  { name: "The Bookworm", badge: "📚", line: "Pages turned, worlds visited, sleep postponed.", strength: (f) => (f.books?.read.length ?? 0) / 5 },
-  { name: "The Digital Hoarder", badge: "🗄️", line: "Every file, safely kept. Just in case. You never know.", strength: (f) => (f.drive?.uploads ?? 0) / 200 },
-  { name: "The Polymath", badge: "🧭", line: "AI, shows, files, books: you used Kimono like a Swiss Army knife.", strength: (f) => f.apps >= 4 ? f.apps / 4 : 0 },
-  { name: "The Regular", badge: "📅", line: "You showed up more days than not. Kimono basically set a place for you.", strength: (f) => f.days / 180 },
-  { name: "The OG", badge: "🏛️", line: "One of the very first through the door. You remember when it was just an idea.", strength: (f) => f.member && f.member.number <= 3 && f.member.of > 3 ? 1.2 : 0 },
-  { name: "The Social Butterfly", badge: "🦋", line: "New friends left and right. Kimono is better with you in it.", strength: (f) => f.friends / 5 },
+  { name: "Commitment-Phobe", badge: "📺", line: "You start shows like other people start diets. One episode, a big speech, gone.", strength: (f) => (f.watch?.pilots.length ?? 0) / 3 },
+  { name: "Sleep-Deprived Gremlin", badge: "🦉", line: "Most of your Kimono happened after midnight. Your circadian rhythm filed a missing-person report.", strength: (f) => f.night / 0.25 },
+  { name: "Token-Waster", badge: "🔥", line: "If it could be asked, you asked Kimono AI. Twice. Then asked it to try again.", strength: (f) => (f.ai?.messages ?? 0) / 300 },
+  { name: "Interrupter-in-Chief", badge: "🛑", line: "You hit Stop more than most people hit Send. Kimono AI never gets to finish a sentence.", strength: (f) => (f.ai?.stopped ?? 0) / 15 },
+  { name: "Professional Hater", badge: "👎", line: "More thumbs down than up. Kimono AI is trying its best, you monster.", strength: (f) => f.ai && f.ai.down > f.ai.up ? f.ai.down / 5 : 0 },
+  { name: "Shameless AI Simp", badge: "👍", line: "Thumbs up all year. Kimono AI blushes every time you open a chat.", strength: (f) => f.ai && f.ai.up > f.ai.down ? f.ai.up / 8 : 0 },
+  { name: "Certified Couch Potato", badge: "🛋️", line: "You and the couch are legally common-law partners now.", strength: (f) => (f.watch?.minutes ?? 0) / 60 / 50 },
+  { name: "Credits-Dodger", badge: "🚪", line: "You abandon movies halfway like they owe you money.", strength: (f) => (f.watch?.bailed ?? 0) / 3 },
+  { name: "Earbud Goblin", badge: "🎧", line: "Music was your whole personality this year. Take the headphones off and say hi to someone.", strength: (f) => (f.music?.minutes ?? 0) / 60 / 50 },
+  { name: "Goldfish Brain", badge: "⏭️", line: "Thirty seconds was too long for you. Every. Single. Song.", strength: (f) => f.music && f.music.plays + f.music.skips >= 40 ? (f.music.skips / (f.music.plays + f.music.skips)) / 0.4 : 0 },
+  { name: "Broken Record", badge: "🔁", line: "One song carried your entire year. Your neighbours know every word against their will.", strength: (f) => f.music && f.music.plays >= 30 && f.music.top[0] ? (f.music.top[0].plays / f.music.plays) / 0.15 : 0 },
+  { name: "Chaos Juggler", badge: "🤹", line: "Music on, Kimono AI working, you doing neither properly. Productivity, allegedly.", strength: (f) => f.whileAi / 20 },
+  { name: "Insufferable Bookworm", badge: "📚", line: "You will tell people you read this many books. Unprompted. At parties.", strength: (f) => (f.books?.read.length ?? 0) / 5 },
+  { name: "Cloud Hoarder", badge: "🗄️", line: "Every file, kept forever, just in case. The servers are begging for mercy.", strength: (f) => (f.drive?.uploads ?? 0) / 200 },
+  { name: "Chronic App-Hopper", badge: "🧭", line: "AI, shows, files, books: you poked every corner of Kimono like a raccoon in a bin.", strength: (f) => f.apps >= 4 ? f.apps / 4 : 0 },
+  { name: "Chronically Online", badge: "📅", line: "You showed up more days than not. Go outside. We'll still be here.", strength: (f) => f.days / 180 },
+  { name: "Certified Fossil", badge: "🏛️", line: "One of the very first through the door. You'll be telling everyone you were here before it was cool.", strength: (f) => f.member && f.member.number <= 3 && f.member.of > 3 ? 1.2 : 0 },
+  { name: "Friend Collector", badge: "🦋", line: "New friends left and right, like Pokémon. Gotta add 'em all.", strength: (f) => f.friends / 5 },
 ];
 
 export async function wrappedFor(username: string, tz = 0, now = new Date()): Promise<Wrapped> {
@@ -495,16 +495,16 @@ export async function wrappedFor(username: string, tz = 0, now = new Date()): Pr
 
   /* The scenarios: the strongest is who you were; the next three are badges. */
   const earned = SCENARIOS.map((s) => ({ s, at: s.strength(facts) })).filter((x) => x.at >= 1).sort((a, b) => b.at - a.at);
-  const persona = earned[0]?.s ?? { name: moments.length ? "The Quiet Regular" : "The Mysterious One", line: moments.length ? "Steady, low-key, never dramatic. Kimono's favourite kind of person." : "You barely left a trace. We respect the privacy.", badge: "🌙", strength: () => 0 };
+  const persona = earned[0]?.s ?? { name: moments.length ? "Professional Lurker" : "Absolute Ghost", line: moments.length ? "You showed up, did the bare minimum, and left. Iconic, honestly." : "You barely left a trace. Are you even real? Blink twice.", badge: "🌙", strength: () => 0 };
   const badges = earned.slice(1, 4).map((x) => x.s);
   if (friends) slides.push({ kind: "stat", color: INK.rose, kicker: "Friends", big: n(friends), unit: `new ${friends === 1 ? "friend" : "friends"} on Kimono`, line: friends > 5 ? "Social butterfly status: confirmed." : "Small circle, strong signal." });
   if (badges.length) slides.push({ kind: "top", color: INK.gold, kicker: "Badges earned", big: n(badges.length), unit: badges.length === 1 ? "badge" : "badges", line: "Collected without trying. Or maybe you tried.",
-    items: badges.map((b) => ({ title: b.name.replace(/^The /, ""), subtitle: b.line, count: b.badge })) });
+    items: badges.map((b) => ({ title: b.name, subtitle: b.line, count: b.badge })) });
   slides.push({ kind: "persona", color: INK.wine, kicker: "Your Kimono personality", big: `${persona.badge} ${persona.name}`, line: persona.line });
   recap.unshift({ label: "Personality", value: persona.name });
 
   slides.push({ kind: "recap", color: INK.night, kicker: `Kimono Wrapped ${year}`, line: "That's a wrap. Same time next year?" });
-  const share = [`My Kimono Wrapped ${year} 🎁`, ...recap.map((r) => `${r.label}: ${r.value}`), ...(badges.length ? [`Badges: ${badges.map((b) => `${b.badge} ${b.name.replace(/^The /, "")}`).join(", ")}`] : []), "#KimonoWrapped"].join("\n");
+  const share = [`My Kimono Wrapped ${year} 🎁`, ...recap.map((r) => `${r.label}: ${r.value}`), ...(badges.length ? [`Badges: ${badges.map((b) => `${b.badge} ${b.name}`).join(", ")}`] : []), "#KimonoWrapped"].join("\n");
   return { available: true, year, until: until.toISOString(), title: `Kimono Wrapped ${year}`, slides, recap: recap.slice(0, 9), share };
 }
 
