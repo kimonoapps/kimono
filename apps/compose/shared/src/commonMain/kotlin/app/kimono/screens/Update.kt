@@ -2,6 +2,7 @@
 
 package app.kimono.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +10,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -24,6 +27,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.kimono.data.AppUpdate
@@ -68,6 +73,21 @@ private fun Progress(progress: Float, update: AppUpdate) {
     Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
+/** What came with the version, a line each, from What's new. */
+@Composable
+private fun Changes(update: AppUpdate, color: Color, modifier: Modifier = Modifier) {
+    if (update.changes.isEmpty()) return
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        update.changes.forEach { change ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.padding(top = 8.dp).size(5.dp).clip(CircleShape).background(color))
+                Text(change, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        if (update.more > 0) Text("and ${update.more} more", style = MaterialTheme.typography.labelMedium, color = color, modifier = Modifier.padding(start = 15.dp))
+    }
+}
+
 private fun what(update: AppUpdate, platform: Platform) =
     listOfNotNull("Kimono ${update.version ?: ""}".trim(), update.size?.takeIf { platform.os == "android" }?.let { readableSize(it) }).joinToString(" · ")
 
@@ -85,6 +105,7 @@ fun UpdateScreen(update: AppUpdate, platform: Platform) {
             )
             Text(what(update, platform), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             if (update.notes.isNotBlank()) Text(update.notes, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            Changes(update, MaterialTheme.colorScheme.primary, Modifier.fillMaxWidth().padding(vertical = 6.dp))
             installing.progress?.let { Progress(it, update) }
             Problem(installing.problem)
             Seal(
@@ -107,6 +128,7 @@ fun UpdateCard(update: AppUpdate, platform: Platform, onLater: () -> Unit) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("A new version is ready", style = MaterialTheme.typography.titleMedium)
             Text(listOf(what(update, platform), update.notes).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+            Changes(update, MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = .6f), Modifier.padding(top = 4.dp, bottom = 6.dp))
             installing.progress?.let { Progress(it, update) }
             Problem(installing.problem)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
