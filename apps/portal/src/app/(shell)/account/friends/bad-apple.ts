@@ -16,8 +16,10 @@ type Box = { x: number; y: number; w: number; h: number; round?: boolean };
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
 /* The line at the foot of the page while it plays, and the sign before it. */
 const PILL = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;color:#fff;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:6px;font:500 13px/1 system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap";
-/* The page turning into the MV's opening frame, after the code and before the music. */
-const LEAD = 1600;
+/* The page building the MV's opening frame, after the code and before the music. */
+const LEAD = 2200;
+/* Where it starts, in seconds into the MV. */
+const START = 2.3;
 const VIDEO = "/bad-apple/media/video.mp4";
 
 /**
@@ -200,6 +202,36 @@ const tone = (white: boolean, level = mono, own = white ? 0.9 : 0.1) => {
 };
 
 
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+/* Out past the spot and back, for a copy popping out. */
+const back = (t: number) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
+const lerp = (a: Box, b: Box, t: number): Box => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, w: a.w + (b.w - a.w) * t, h: a.h + (b.h - a.h) * t });
+const dot = (b: Box): Box => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, w: 0, h: 0 });
+
+/* The intro's sounds, made on the spot: a pop for each piece of the opening frame, a note higher each time. */
+function sfx() {
+  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  let ctx: AudioContext | null = null;
+  try { ctx = AC ? new AC() : null; } catch { ctx = null; }
+  const out = ctx?.createGain() ?? null;
+  if (ctx && out) { out.gain.value = 0.2; out.connect(ctx.destination); void ctx.resume().catch(() => {}); }
+  const NOTES = [523.25, 587.33, 659.25, 783.99, 880];
+  return {
+    pop(i: number, pan: number) {
+      if (!ctx || !out) return;
+      const t = ctx.currentTime, f = NOTES[i % 5] * 2 ** (Math.floor(i / 5) % 3);
+      const o = ctx.createOscillator(), g = ctx.createGain(), p = ctx.createStereoPanner();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(f * 0.55, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.04);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+      p.pan.value = Math.max(-0.8, Math.min(0.8, pan));
+      o.connect(g).connect(p).connect(out);
+      o.start(t); o.stop(t + 0.26);
+    },
+    close() { void ctx?.close().catch(() => {}); },
+  };
+}
+
 /* A piece is a real element of the page or, only when a frame needs more pieces than the page has, a copy of one. */
 type Piece = { tone?: string; el: HTMLElement; home: Box; aspect: number; fill: number; round: boolean; seen: number; lum: number; opaque: number; real: boolean; src: HTMLElement; cur: Box; track: number; since: number; gone: boolean; waiting: boolean };
 
@@ -236,15 +268,16 @@ async function perform(root: Element): Promise<void> {
   /* The real MV, to play beside it (b); only where the file is there, like the music. */
   const hasVideo = fetch(VIDEO, { method: "HEAD" }).then((r) => r.ok, () => false);
   const { picked: els, opened: boxes0 } = gather(root);
-  /* The frames take a moment on a slow line: it says so at once, where the line will be. */
+  if (!els.length || document.hidden) { priming = false; audio.pause(); return; }
+  /* It says it's loading at once, where the line will be; the intro below fills the wait for the frames. */
   const sign = document.createElement("div");
   sign.setAttribute("aria-hidden", "true");
   sign.style.cssText = PILL;
   sign.textContent = "loading…";
   sign.dataset.badApple = ""; document.body.appendChild(sign);
-  let clip: Clip;
-  try { clip = await clipP; } catch { priming = false; audio.pause(); return; } finally { sign.remove(); }
-  if (!els.length || document.hidden) { priming = false; audio.pause(); return; }
+  const sound = sfx();
+  let loaded: Clip | null = null, failed = false;
+  clipP.then((c) => { loaded = c; }, () => { failed = true; });
 
   const restore: (() => void)[] = [];
   undo = restore;
@@ -361,6 +394,54 @@ async function perform(root: Element): Promise<void> {
     p.el.style.setProperty("transform", `translate3d(${tx}px,${ty}px,0) scale(${Math.max(c.w, 0.001) / h.w},${Math.max(c.h, 0.001) / h.h})`, "important");
   };
 
+  /*
+   * While the frames load, the page's cards bounce one after another, round and round, as if
+   * warming up; the copies come once it knows the opening frame (see the intro below).
+   */
+  let cancelled = false;
+  playing = () => { cancelled = true; };
+  const quit = (e: Event) => {
+    if (e instanceof KeyboardEvent && e.key !== "Escape") return;
+    e.preventDefault(); e.stopPropagation(); cancelled = true;
+  };
+  /* Put out of sight, it's off: nothing is drawn there, so it would only start when next looked at. */
+  const gone = () => { if (document.hidden) cancelled = true; };
+  window.addEventListener("keydown", quit);
+  window.addEventListener("click", quit, true);
+  document.addEventListener("visibilitychange", gone);
+  await new Promise<void>((done) => {
+    const t0 = performance.now();
+    const order = pieces.slice().sort((p, q) => p.home.y - q.home.y || p.home.x - q.home.x);
+    const tick = () => {
+      const now = performance.now(), t = now - t0;
+      if (cancelled || loaded || failed) {
+        for (const p of pieces) { p.cur = { ...p.home }; draw(p); }
+        done(); return;
+      }
+      order.forEach((p, i) => {
+        const k = (t - i * 70) % (order.length * 70 + 400);
+        const s = k >= 0 && k < 260 ? 1 + 0.07 * Math.sin((Math.PI * k) / 260) : 1, hm = p.home;
+        p.cur = { x: hm.x - (hm.w * (s - 1)) / 2, y: hm.y - (hm.h * (s - 1)) / 2, w: hm.w * s, h: hm.h * s };
+        draw(p);
+      });
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  window.removeEventListener("keydown", quit);
+  window.removeEventListener("click", quit, true);
+  document.removeEventListener("visibilitychange", gone);
+  sign.remove();
+  const got = loaded as Clip | null;
+  if (cancelled || !got) {
+    sound.close(); priming = false; audio.pause(); layer.remove();
+    for (const p of pieces) if (p.real) p.el.style.removeProperty("transform");
+    restore.reverse().forEach((r) => r());
+    playing = null;
+    return;
+  }
+  const clip: Clip = got;
+
   /* Grid to screen: the whole viewport, or its left half when the MV plays beside it. */
   let scale = 0, ox = 0, oy = 0;
   const place = (side: boolean) => {
@@ -381,7 +462,7 @@ async function perform(root: Element): Promise<void> {
   const value = document.createElement("span");
   value.style.cssText = "font-variant-numeric:tabular-nums";
   const wait = document.createElement("span");
-  hint.append(wait, "contrast: ", value, " (use scrollwheel)");
+  hint.append(wait, "contrast: ", value, " (scroll)");
   hint.dataset.badApple = ""; document.body.appendChild(hint);
   /* The real MV in the right half, the same size as the animation in the left, muted and kept on its clock. */
   const video = (await hasVideo) ? document.createElement("video") : null;
@@ -628,6 +709,7 @@ async function perform(root: Element): Promise<void> {
       deco.remove();
       ground.remove();
       hint.remove();
+      sound.close();
       for (const p of pieces) if (p.real) p.el.style.removeProperty("transform");
       restore.reverse().forEach((r) => r());
       undo = null;
@@ -637,25 +719,26 @@ async function perform(root: Element): Promise<void> {
 
     /* The music after a beat, so the page has a moment to come apart; its clock leads when there is music. */
     /* ?bad-apple=<seconds> on the page starts it there, to check one scene without the whole song. */
-    const from = Math.max(0, Number(new URLSearchParams(location.search).get("bad-apple")) || 0);
+    const asked = Math.max(0, Number(new URLSearchParams(location.search).get("bad-apple")) || START);
     /*
-     * The page moves into the first frame that shows something (the MV opens on black), so nothing just vanishes.
-     * When that frame is a while off, the music starts now and the page takes that long to get there; otherwise
-     * there's a beat before the music for it.
+     * The page builds the frame it starts on, and the MV and the music start there. Not the very start: the MV
+     * opens on a still black and then a sliver of her at the edge; at START she's there, already moving.
      */
-    const f0 = Math.min(Math.floor(from * clip.fps), clip.frames - 1);
+    const f0 = Math.min(Math.floor(asked * clip.fps), clip.frames - 1);
     let first = f0;
     while (first < Math.min(clip.frames - 1, f0 + clip.fps * 10) && drawn(first) < 0.1 * clip.gw * clip.gh) first++;
     if (drawn(first) < 0.1 * clip.gw * clip.gh) first = f0;
-    const gap = ((first - f0) / clip.fps) * 1000, lead = Math.max(0, LEAD - gap), span = lead + gap;
+    const from = first / clip.fps, lead = LEAD, span = LEAD;
     let anchor = performance.now() + lead - from * 1000;
     let music = false;
     /*
-     * The picture never waits for the music. If it's there when it's due, it starts on the beat; if it's still
-     * arriving, the line says so and it joins wherever the picture has got to. Coming in late after a seek, it is
-     * moved up to the picture (a few tries), not the picture back to it.
+     * The picture never waits for the music. If it's there when it's due, it comes in a little before the frame
+     * is done, fading up, so it's there when the MV starts moving; if it's still arriving, the line says so and
+     * it joins wherever the picture has got to. Coming in late after a seek, it is moved up to the picture (a
+     * few tries), not the picture back to it.
      */
-    const here = () => Math.max(from, (performance.now() - anchor) / 1000);
+    const FADE = Math.min(1000, from * 1000);
+    const here = () => Math.max(from - FADE / 1000, (performance.now() - anchor) / 1000);
     let tries = 0;
     audio.addEventListener("playing", () => {
       if (priming) return;
@@ -668,6 +751,7 @@ async function perform(root: Element): Promise<void> {
       if (stop || ending || music) return;
       priming = false; audio.muted = false;
       audio.currentTime = here();
+      if (here() < from) audio.volume = 0;
       audio.play().catch(() => { wait.textContent = ""; });
     };
     const play = () => {
@@ -676,13 +760,19 @@ async function perform(root: Element): Promise<void> {
       if (!audio.error) wait.textContent = "downloading music · ";
       audio.addEventListener("canplay", join, { once: true });
     };
-    const cue = setTimeout(play, lead);
+    const cue = setTimeout(play, lead - FADE);
 
     let fa = -1, A = new Map<number, Box>();
     const started = performance.now();
-    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-    const lerp = (a: Box, b: Box, t: number): Box => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, w: a.w + (b.w - a.w) * t, h: a.h + (b.h - a.h) * t });
-    const dot = (b: Box): Box => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, w: 0, h: 0 });
+    /*
+     * The opening frame is built a piece at a time, top to bottom like a scanline, each with a note: an element
+     * of the page moves into its piece, a copy pops out of the card it's a copy of and springs into its own.
+     * What the frame doesn't need folds away first.
+     */
+    const lag = new Map<Piece, number>();
+    const popped = new Set<Piece>();
+    const SPAN = 0.72, MOVE = 1 - SPAN;
+    let notes = 0, heardAt = 0;
     const step = () => {
       if (over) return;
       const now = performance.now();
@@ -704,6 +794,7 @@ async function perform(root: Element): Promise<void> {
       const intro = ending || pin !== undefined ? 1 : Math.min(1, (now - started) / span);
       const f = pin ?? (intro < 1 ? first : Math.floor(ft));
       if (pin !== undefined) { clearTimeout(cue); audio.pause(); }
+      if (audio.volume < 1) audio.volume = FADE > 0 ? Math.min(1, Math.max(0, 1 - (started + lead - now) / FADE)) : 1;
       if (!stop && f >= clip.frames) stop = true;
       if (stop && !ending) {
         ending = now; clearTimeout(cue); audio.pause(); video?.pause();
@@ -720,6 +811,10 @@ async function perform(root: Element): Promise<void> {
         /* Tracks that ended free their pieces; new ones take the nearest free piece. Biggest first, so the page's own elements get the big shapes. */
         for (const [track, p] of byTrack) if (!A.has(track)) { p.track = -1; busy(p, -1); byTrack.delete(track); }
         for (const [track, box] of A) if (!byTrack.has(track)) cast(track, box);
+        if (!lag.size) {
+          const cast0 = [...byTrack.entries()].sort(([a], [b]) => { const p = A.get(a)!, q = A.get(b)!; return p.y + p.h / 2 - (q.y + q.h / 2) || p.x - q.x; });
+          cast0.forEach(([, p], i) => lag.set(p, (SPAN * i) / Math.max(1, cast0.length - 1)));
+        }
       }
 
       /*
@@ -737,8 +832,13 @@ async function perform(root: Element): Promise<void> {
       for (const p of pieces) {
         const box = ending ? (p.real ? p.home : null) : p.track >= 0 ? A.get(p.track)! : null;
         if (intro < 1) {
-          const e = ease(intro);
-          p.cur = box ? lerp(p.real ? p.home : dot(box), box, e) : p.real ? lerp(p.home, dot(p.home), e) : dot(p.cur);
+          const l = lag.get(p) ?? 0, k = Math.min(1, Math.max(0, (intro - l) / MOVE));
+          if (!box) p.cur = p.real ? lerp(p.home, dot(p.home), ease(Math.min(1, intro / 0.2))) : dot(p.cur);
+          else p.cur = lerp(p.home, box, p.real ? ease(k) : back(k));
+          if (box && intro >= l && !popped.has(p)) {
+            popped.add(p);
+            if (now - heardAt > 28) { heardAt = now; sound.pop(notes++, ((box.x + box.w / 2) / innerWidth) * 2 - 1); }
+          }
         } else p.cur = box ? { ...box } : { x: 0, y: 0, w: 0, h: 0 };
         /* A piece of the MV's white goes white, of its black goes black; an element still at home stays itself. */
         const playing = !ending && p.track >= 0 ? A.get(p.track) : null;
