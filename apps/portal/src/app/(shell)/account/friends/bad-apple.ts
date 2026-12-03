@@ -230,8 +230,14 @@ export async function playBadApple(root: Element = document.querySelector("main"
   set(document.documentElement, "overflow", "hidden");
   set(document.documentElement, "overscroll-behavior", "none");
   set(document.body, "overscroll-behavior", "none");
-  const sx = scrollX, sy = scrollY;
-  const hold = () => { if (scrollX !== sx || scrollY !== sy) scrollTo(sx, sy); };
+  /* Pinned where it was scrolled to, so there's nothing left to scroll, by the wheel or by anything else on the page. */
+  const wasX = scrollX, wasY = scrollY;
+  restore.push(() => scrollTo(wasX, wasY));
+  set(document.body, "position", "fixed");
+  set(document.body, "top", `${-wasY}px`);
+  set(document.body, "left", `${-wasX}px`);
+  set(document.body, "width", "100%");
+  const hold = () => { if (scrollX || scrollY) scrollTo(0, 0); };
   addEventListener("scroll", hold);
   restore.push(() => removeEventListener("scroll", hold));
   /* A box opened up into its pieces leaves no card behind. */
@@ -437,6 +443,8 @@ export async function playBadApple(root: Element = document.querySelector("main"
   deco.style.cssText = "position:fixed;inset:0;z-index:2147483020;pointer-events:none;overflow:hidden;contain:strict";
   document.body.appendChild(deco);
   const pool = new Map<HTMLElement, Piece[]>();
+  const idle = new Set<Piece>();
+  let decoLook = "";
   const shown = new Map<HTMLElement, number>(), used = new Map<HTMLElement, number>();
   /*
    * The page's other things lie on top of the figure, as big as they'll go without leaving it: the biggest circle
@@ -445,7 +453,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
    * Each keeps its spot for as long as it still fits there.
    */
   type Disc = { x: number; y: number; r: number; s: Piece; prop: Piece };
-  const MINR = 2, MAXR = 12, LAP = 0.55;
+  const MINR = 2.5, MAXR = 12, LAP = 0.55;
   const gw = clip.gw, gh = clip.gh;
   const depth = new Float32Array(gw * gh), room = new Float32Array(gw * gh);
   let discs: Disc[] = [];
@@ -454,6 +462,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
     let prop = props[0], best = Infinity;
     props.forEach((q, i) => { const r = (shown.get(q.el) ?? 0) * 4 + (used.get(q.el) ?? 0) * 0.05 + (((h >>> (i % 24)) & 7) / 8); if (r < best) { best = r; prop = q; } });
     let s = pool.get(prop.el)?.pop();
+    if (s) s.el.style.display = "";
     if (!s) {
       s = copyOf(prop, { x: 0, y: 0, w: 0, h: 0 }); deco.appendChild(s.el);
       /* Crisp when it's scaled up: drawn at its new size, not stretched from a snapshot. */
@@ -467,6 +476,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
   };
   const drop = (d: Disc) => {
     d.s.cur = { x: 0, y: 0, w: 0, h: 0 }; draw(d.s);
+    d.s.el.style.display = "none";
     pool.get(d.prop.el)!.push(d.s);
     shown.set(d.prop.el, (shown.get(d.prop.el) ?? 1) - 1);
   };
@@ -512,7 +522,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
       claim(d); kept.push(d);
     }
     discs = kept;
-    while (discs.length < 90) {
+    while (discs.length < 60) {
       let best = MINR, at = -1;
       for (let i = 0; i < depth.length; i++) { const r = Math.min(depth[i] - 0.5, room[i], MAXR); if (r > best) { best = r; at = i; } }
       if (at < 0) break;
@@ -528,14 +538,15 @@ export async function playBadApple(root: Element = document.querySelector("main"
       d.s.cur = { x: cx - w / 2, y: cy - h / 2, w, h };
       draw(d.s);
       d.s.el.style.zIndex = String(Math.round(d.r * 10));
-      if (d.s.tone !== look) { d.s.tone = look; d.s.el.style.setProperty("filter", look, "important"); }
     }
+    /* One filter over the lot of them, not one each: that many was slowing it right down. */
+    if (decoLook !== look) { decoLook = look; deco.style.filter = look; }
   };
 
   const block = (e: Event) => { e.preventDefault(); };
   /* Down for more black-and-white, about a tenth a notch; lines and pages count as the pixels they'd scroll. */
   const wheel = (e: WheelEvent) => {
-    e.preventDefault();
+    e.preventDefault(); e.stopPropagation();
     const px = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1);
     mono = Math.min(1, Math.max(0, mono + px / 1000));
     retone();
@@ -557,12 +568,12 @@ export async function playBadApple(root: Element = document.querySelector("main"
     const click = (e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); end(); };
     window.addEventListener("keydown", key);
     window.addEventListener("click", click, true);
-    window.addEventListener("wheel", wheel, { passive: false });
+    window.addEventListener("wheel", wheel, { passive: false, capture: true });
     window.addEventListener("touchmove", block, { passive: false });
     const finish = () => {
       window.removeEventListener("keydown", key);
       window.removeEventListener("click", click, true);
-      window.removeEventListener("wheel", wheel);
+      window.removeEventListener("wheel", wheel, { capture: true });
       window.removeEventListener("touchmove", block);
       audio.pause();
       video?.pause(); video?.remove();
@@ -664,6 +675,8 @@ export async function playBadApple(root: Element = document.querySelector("main"
           if (want !== "none") p.el.style.setProperty("box-shadow", "none", "important");
         }
         draw(p);
+        /* A copy with nothing to play isn't drawn at all, or they pile up and slow it down as it goes. */
+        if (!p.real && intro >= 1 && idle.has(p) !== !box) { if (box) idle.delete(p); else idle.add(p); p.el.style.display = box ? "" : "none"; }
       }
       /* The stickers come on once the page has turned into the MV. */
       if (!ending && intro >= 1) decorate(A);
