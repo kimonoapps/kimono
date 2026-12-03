@@ -14,6 +14,8 @@ type Clip = { gw: number; gh: number; fps: number; frames: number; tracks: numbe
 type Box = { x: number; y: number; w: number; h: number; round?: boolean };
 
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
+/* The line at the foot of the page while it plays, and the sign before it. */
+const PILL = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;color:#fff;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:6px;font:500 13px/1 system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap";
 /* The page turning into the MV's opening frame, after the code and before the music. */
 const LEAD = 1600;
 const VIDEO = "/bad-apple/media/video.mp4";
@@ -233,8 +235,14 @@ async function perform(root: Element): Promise<void> {
   /* The real MV, to play beside it (b); only where the file is there, like the music. */
   const hasVideo = fetch(VIDEO, { method: "HEAD" }).then((r) => r.ok, () => false);
   const { picked: els, opened: boxes0 } = gather(root);
+  /* The frames take a moment on a slow line: it says so at once, where the line will be. */
+  const sign = document.createElement("div");
+  sign.setAttribute("aria-hidden", "true");
+  sign.style.cssText = PILL;
+  sign.textContent = "loading…";
+  sign.dataset.badApple = ""; document.body.appendChild(sign);
   let clip: Clip;
-  try { clip = await clipP; } catch { priming = false; audio.pause(); return; }
+  try { clip = await clipP; } catch { priming = false; audio.pause(); return; } finally { sign.remove(); }
   if (!els.length) { priming = false; audio.pause(); return; }
 
   const restore: (() => void)[] = [];
@@ -368,10 +376,11 @@ async function perform(root: Element): Promise<void> {
   /* A quiet line at the foot of the screen says what the wheel does and where it's at. */
   const hint = document.createElement("div");
   hint.setAttribute("aria-hidden", "true");
-  hint.style.cssText = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;color:#fff;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:6px;font:500 13px/1 system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap";
+  hint.style.cssText = PILL;
   const value = document.createElement("span");
   value.style.cssText = "font-variant-numeric:tabular-nums";
-  hint.append("contrast: ", value, " (use scrollwheel)");
+  const wait = document.createElement("span");
+  hint.append(wait, "contrast: ", value, " (use scrollwheel)");
   hint.dataset.badApple = ""; document.body.appendChild(hint);
   /* The real MV in the right half, the same size as the animation in the left, muted and kept on its clock. */
   const video = (await hasVideo) ? document.createElement("video") : null;
@@ -633,8 +642,32 @@ async function perform(root: Element): Promise<void> {
     const gap = ((first - f0) / clip.fps) * 1000, lead = Math.max(0, LEAD - gap), span = lead + gap;
     let anchor = performance.now() + lead - from * 1000;
     let music = false;
-    audio.addEventListener("playing", () => { if (priming) return; music = true; anchor = performance.now() - audio.currentTime * 1000; });
-    const play = () => { if (stop) return; priming = false; audio.muted = false; audio.currentTime = from; audio.play().catch(() => { music = false; }); };
+    /*
+     * The picture never waits for the music. If it's there when it's due, it starts on the beat; if it's still
+     * arriving, the line says so and it joins wherever the picture has got to. Coming in late after a seek, it is
+     * moved up to the picture (a few tries), not the picture back to it.
+     */
+    const here = () => Math.max(from, (performance.now() - anchor) / 1000);
+    let tries = 0;
+    audio.addEventListener("playing", () => {
+      if (priming) return;
+      if (here() - audio.currentTime > 0.15 && tries++ < 4) { audio.currentTime = here() + 0.1; return; }
+      music = true; wait.textContent = "";
+      anchor = performance.now() - audio.currentTime * 1000;
+    });
+    audio.addEventListener("error", () => { wait.textContent = ""; });
+    const join = () => {
+      if (stop || ending || music) return;
+      priming = false; audio.muted = false;
+      audio.currentTime = here();
+      audio.play().catch(() => { wait.textContent = ""; });
+    };
+    const play = () => {
+      if (stop) return;
+      if (audio.readyState >= 3) { join(); return; }
+      if (!audio.error) wait.textContent = "downloading music · ";
+      audio.addEventListener("canplay", join, { once: true });
+    };
     const cue = setTimeout(play, lead);
 
     let fa = -1, A = new Map<number, Box>();
