@@ -76,6 +76,24 @@ const releases = (written as Written[]).map((release) => {
   };
 });
 
+/** The newest release's version: what Home says is new. */
+export const newestRelease = (): string | null => releases[0]?.version ?? null;
+
+/**
+ * What a phone's update prompt says came with a version: a few of that
+ * release's changes (the newest release's when that version has none of its
+ * own), the phone's first, what's new before what's fixed. `more` is how many
+ * it left out.
+ */
+export function releaseNotes(version: string | null, limit = 6): { changes: string[]; more: number } {
+  const release = releases.find((one) => one.version === version) ?? releases[0];
+  if (!release) return { changes: [], more: 0 };
+  const seen = release.changes.filter((change) => change.area !== upkeep.id);
+  const rank = (change: (typeof seen)[number]) => (change.area === "phone" ? 0 : 2) + Number(change.fix);
+  const titles = [...new Set([...seen].sort((a, b) => rank(a) - rank(b)).map((change) => change.title))];
+  return { changes: titles.slice(0, limit), more: Math.max(0, titles.length - limit) };
+}
+
 /** The areas that have a change in any release, in tab order. */
 export function changelogAreas(): ChangeArea[] {
   const used = new Set(releases.flatMap((release) => release.changes.map((change) => change.area)));

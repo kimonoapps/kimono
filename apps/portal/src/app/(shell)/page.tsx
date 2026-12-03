@@ -17,6 +17,8 @@ import { portalOrigin } from "@/lib/account";
 import { activityOf, friendsList, type ActivityView } from "@/lib/friends";
 import type { RailApp } from "@/components/rail";
 import { codeHref } from "./code/address";
+import { newestRelease } from "@/lib/changelog";
+import { WhatsNewNote } from "@/components/whats-new-note";
 import type { ReactNode } from "react";
 
 /*
@@ -47,6 +49,7 @@ export default async function HomePage() {
         <header className="home-greeting">
           <p className="hero-kicker">{today}</p>
           <h1>Welcome home, <strong>{displayName}.</strong></h1>
+          <WhatsNewNote version={newestRelease()} />
         </header>
         <HomeApps apps={tiles} mine={mine} groups={groups}>
           {people ? <Friends people={people} recent={recent} /> : null}

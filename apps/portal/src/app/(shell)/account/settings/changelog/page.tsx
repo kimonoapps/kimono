@@ -5,6 +5,8 @@ import { LineIcon } from "@/components/line-icon";
 import { accountContext } from "../../account-frame";
 import { changelogTabs, loadChangelog } from "./load";
 import { Releases } from "./releases";
+import { newestRelease } from "@/lib/changelog";
+import { WhatsNewSeen } from "@/components/whats-new-note";
 import "./changelog.css";
 
 export const metadata = { title: "What’s new · You" };
@@ -18,6 +20,7 @@ export default async function ChangelogPage({ searchParams }: { searchParams: Pr
   const first = await loadChangelog(session.user.username, 0, area);
   const here = "/account/settings/changelog";
   return <div className="you whats-new">
+    <WhatsNewSeen version={newestRelease()} />
     <div className="topbar"><Crossing kind="kakejiku" className="back" href="/account/settings" aria-label="Back to Settings"><LineIcon name="back" /></Crossing><h1>What’s new</h1></div>
     {tabs.length > 1 ? <nav className="tabs wn-tabs" aria-label="Areas">
       <Link href={here} scroll={false} aria-current={area ? undefined : "page"}>All</Link>
