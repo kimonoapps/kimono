@@ -85,11 +85,11 @@ export const newestRelease = (): string | null => releases[0]?.version ?? null;
  * own), the phone's first, what's new before what's fixed. `more` is how many
  * it left out.
  */
-export function releaseNotes(version: string | null, limit = 6): { changes: string[]; more: number } {
+export function releaseNotes(version: string | null, limit = 6, phoneFirst = true): { changes: string[]; more: number } {
   const release = releases.find((one) => one.version === version) ?? releases[0];
   if (!release) return { changes: [], more: 0 };
   const seen = release.changes.filter((change) => change.area !== upkeep.id);
-  const rank = (change: (typeof seen)[number]) => (change.area === "phone" ? 0 : 2) + Number(change.fix);
+  const rank = (change: (typeof seen)[number]) => (phoneFirst && change.area === "phone" ? 0 : 2) + Number(change.fix);
   const titles = [...new Set([...seen].sort((a, b) => rank(a) - rank(b)).map((change) => change.title))];
   return { changes: titles.slice(0, limit), more: Math.max(0, titles.length - limit) };
 }
