@@ -185,30 +185,10 @@ const tone = (white: boolean, level = mono, own = white ? 0.9 : 0.1) => {
    */
   const at = (l: number) => 0.5 + (l - 0.5) * (1 - t);
   const off = white ? Math.max(1, at(0.9) / Math.max(at(own), 0.05)) : Math.min(1, at(0.1) / Math.max(at(own), 0.05));
-  const even = 1 + (off - 1) * level;
-  return `grayscale(${level}) contrast(${1 - t}) brightness(${(white ? 1 + t : 1 - t) * even})${solid(level)}`;
+  const even = 1 + (off - 1) * Math.min(1, level * 1.5);
+  return `grayscale(${level}) contrast(${1 - t}) brightness(${(white ? 1 + t : 1 - t) * even})`;
 };
 
-/*
- * Near the end of the wheel, see-through bits (a faded label, a soft edge) are made solid or dropped, so at the very
- * end there's nothing but pure white and pure black. CSS filters can't do that; an SVG one can.
- */
-let solids: SVGSVGElement | null = null;
-const solid = (level: number) => {
-  const k = Math.round(1 + 60 * Math.max(0, (level - 0.75) / 0.25) ** 2);
-  if (k <= 1) return "";
-  const id = `bad-apple-solid-${k}`;
-  if (!solids) {
-    solids = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    solids.setAttribute("aria-hidden", "true");
-    solids.style.cssText = "position:fixed;width:0;height:0;overflow:hidden";
-    document.body.appendChild(solids);
-  }
-  if (!solids.getElementById(id)) {
-    solids.insertAdjacentHTML("beforeend", `<filter id="${id}" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feComponentTransfer><feFuncA type="linear" slope="${k}" intercept="${-(k - 1) / 2}"/></feComponentTransfer></filter>`);
-  }
-  return ` url(#${id})`;
-};
 
 /* A piece is a real element of the page or, only when a frame needs more pieces than the page has, a copy of one. */
 type Piece = { tone?: string; el: HTMLElement; home: Box; aspect: number; fill: number; round: boolean; seen: number; lum: number; opaque: number; real: boolean; src: HTMLElement; cur: Box; track: number; since: number; gone: boolean; waiting: boolean };
@@ -265,17 +245,17 @@ export async function playBadApple(root: Element = document.querySelector("main"
   });
 
   /*
-   * The page's little things (the portrait, an emoji, an icon) aren't moved themselves, since their card moves, but
-   * copies of them play small pieces, so the whole page visibly takes part and not just its biggest cards.
+   * The page's little things (the portrait, an emoji, an icon) ride on the bigger pieces as decoration: they don't
+   * play any of the MV's shape, so the edges stay with whatever fits them best, but the whole page looks to be in it.
    */
-  const inCard = new Set(els);
   const props: Piece[] = [];
   for (const el of Array.from(root.querySelectorAll<HTMLElement>("img, svg, span, div, p"))) {
-    if (props.length >= 16 || inCard.has(el) || el.closest("[data-bad-apple]")) continue;
+    if (props.length >= 16 || el.closest("[data-bad-apple]") || el.parentElement?.closest("svg")) continue;
     const r = el.getBoundingClientRect();
-    if (r.width < 16 || r.height < 16 || r.width > 120 || r.height > 120 || !visible(el, r)) continue;
+    if (r.width < 16 || r.height < 16 || r.width > 140 || r.height > 140 || !visible(el, r)) continue;
     const text = (el.textContent ?? "").trim();
-    const thing = /^(IMG|svg)$/.test(el.tagName) || (el.children.length === 0 && /^\p{Extended_Pictographic}/u.test(text) && text.length <= 4);
+    const portrait = isRound(fillOf(el, r.width, r.height)) && boxed(el);
+    const thing = portrait || /^(IMG|svg)$/.test(el.tagName) || (el.children.length === 0 && /^\p{Extended_Pictographic}/u.test(text) && text.length <= 4);
     if (!thing) continue;
     const home = { x: r.left, y: r.top, w: r.width, h: r.height };
     props.push({ el, home, aspect: Math.log(r.width / r.height), fill: 1, round: false, seen: 1, lum: 0.5, opaque: 1, real: false, src: el, cur: home, track: -2, since: 0, gone: false, waiting: false });
@@ -376,9 +356,6 @@ export async function playBadApple(root: Element = document.querySelector("main"
   const byTrack = new Map<number, Piece>();
   const kinds = pieces.some((p) => p.round) && pieces.some((p) => !p.round && p.fill >= 0.95);
   const copies = new Map<HTMLElement, number>();
-  /* How many pieces each element (itself or its copies) plays right now: the next piece goes to one playing fewer. */
-  const live = new Map<HTMLElement, number>();
-  const busy = (p: Piece, d: number) => live.set(p.src, Math.max(0, (live.get(p.src) ?? 0) + d));
   const cast = (track: number, at: Box) => {
     const aspect = Math.log(Math.max(at.w, 1) / Math.max(at.h, 1));
     const area = (at.w * at.h) / (innerWidth * innerHeight);
@@ -386,7 +363,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
     const stretch = (p: Piece) => Math.abs(Math.log(Math.max(at.w, 1) / p.home.w)) + Math.abs(Math.log(Math.max(at.h, 1) / p.home.h));
     let best: Piece | null = null, cost = Infinity;
     /* Solid, and either standing out from the page or, once it's going black-and-white, any solid card: `tone` evens them out. */
-    const fit = (p: Piece, seen: number) => p.opaque >= 0.5 && (p.seen >= seen || mono >= 0.4);
+    const fit = (p: Piece, seen: number) => p.opaque >= 0.5 && (p.seen >= seen || mono >= 0.6);
     for (const p of pieces) {
       if (p.track >= 0) continue;
       /* Round pieces to round elements, blocks to boxy ones (when the page has both kinds). */
@@ -394,7 +371,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
       /* Nothing see-through or nearly the page's own colour: it reads as a hole in the figure, not part of it. */
       if (!fit(p, 0.15)) continue;
       /* Whatever suits this piece's shape right now: proportions first, then filling its box (a card, not a circle or a word), then standing out from the page. Where it was doesn't matter; nothing travels. */
-      const c = 0.5 * Math.abs(p.aspect - aspect) + 0.3 * stretch(p) + (at.round ? 0 : (1 - p.fill) * (1.2 + 12 * area)) + (1 - Math.min(1, p.seen * 2.5)) * (0.2 + 6 * area) + (1 - p.opaque) * (1.5 + 12 * area) + 0.25 * (live.get(p.src) ?? 0) - (p.real ? 0.1 : 0);
+      const c = 0.5 * Math.abs(p.aspect - aspect) + 0.3 * stretch(p) + (at.round ? 0 : (1 - p.fill) * (1.2 + 12 * area)) + (1 - Math.min(1, p.seen * 2.5)) * (0.2 + 6 * area) + (1 - p.opaque) * (1.5 + 12 * area) - (p.real ? 0.1 : 0);
       if (c < cost) { cost = c; best = p; }
     }
     if (!best) {
@@ -403,20 +380,69 @@ export async function playBadApple(root: Element = document.querySelector("main"
        * others have been copied); among those, the ones copied least, so it's the whole page.
        */
       const good = (p: Piece) => p.real && fit(p, 0.3);
-      const suit = (p: Piece) => 0.6 * Math.abs(p.aspect - aspect) + (at.round ? (p.round ? 0 : 10) : p.fill < 0.95 ? 10 : 0) + (good(p) ? 0 : 100) + 0.3 * stretch(p) + 0.5 * (live.get(p.el) ?? 0) + 0.1 * (copies.get(p.el) ?? 0);
-      /* A small piece may be one of the page's little things instead, taking turns with the cards. */
-      const small = area < 0.006 && !at.round;
-      const propSuit = (p: Piece) => 0.3 * Math.abs(p.aspect - aspect) + 0.2 * stretch(p) + 0.5 * (live.get(p.el) ?? 0) + 0.1 * (copies.get(p.el) ?? 0);
+      const suit = (p: Piece) => 0.6 * Math.abs(p.aspect - aspect) + (at.round ? (p.round ? 0 : 10) : p.fill < 0.95 ? 10 : 0) + (good(p) ? 0 : 100) + 0.3 * stretch(p) + 0.15 * (copies.get(p.el) ?? 0);
       let like = pieces[0], score = Infinity;
       for (const p of pieces) if (p.real && suit(p) < score) { like = p; score = suit(p); }
-      if (small) for (const p of props) if (propSuit(p) < score) { like = p; score = propSuit(p); }
       copies.set(like.el, (copies.get(like.el) ?? 0) + 1);
       best = copyOf(like, at);
       pieces.push(best);
     }
     best.track = track; best.gone = false; best.waiting = false;
-    busy(best, 1);
     byTrack.set(track, best);
+  };
+
+  /*
+   * Decoration: the bigger pieces each carry one of the page's little things, at its own size, somewhere inside
+   * (never over an edge). A piece keeps its sticker while it lasts; the stickers take turns so every one shows up.
+   */
+  const deco = document.createElement("div");
+  deco.setAttribute("aria-hidden", "true");
+  deco.style.cssText = "position:fixed;inset:0;z-index:2147483020;pointer-events:none;overflow:hidden;contain:strict";
+  document.body.appendChild(deco);
+  const pool = new Map<HTMLElement, Piece[]>();
+  const shown = new Map<HTMLElement, number>(), used = new Map<HTMLElement, number>();
+  const stuck = new Map<number, { s: Piece; prop: Piece; rx: number; ry: number }>();
+  const unstick = (track: number) => {
+    const k = stuck.get(track);
+    if (!k) return;
+    k.s.cur = { x: 0, y: 0, w: 0, h: 0 }; draw(k.s);
+    pool.get(k.prop.el)!.push(k.s);
+    shown.set(k.prop.el, (shown.get(k.prop.el) ?? 1) - 1);
+    stuck.delete(track);
+  };
+  /* The size a sticker shows at inside a box: its own, or smaller to leave a margin; null when it'd be too small. */
+  const within = (prop: Piece, b: Box) => {
+    const k = Math.min(1, (b.w * (b.round ? 0.45 : 0.6)) / prop.home.w, (b.h * (b.round ? 0.45 : 0.6)) / prop.home.h);
+    return k >= 0.55 ? k : null;
+  };
+  const decorate = (frame: Map<number, Box>) => {
+    for (const track of [...stuck.keys()]) {
+      const b = frame.get(track);
+      if (!b || !within(stuck.get(track)!.prop, b)) unstick(track);
+    }
+    const most = Math.min(14, props.length * 3);
+    const big = [...frame].filter(([t, b]) => !stuck.has(t) && b.w * b.h > 9000).sort((a, b) => b[1].w * b[1].h - a[1].w * a[1].h);
+    for (const [track, b] of big) {
+      if (stuck.size >= most) break;
+      let prop: Piece | null = null;
+      for (const p of props) if (within(p, b) && (!prop || (shown.get(p.el) ?? 0) * 100 + (used.get(p.el) ?? 0) < (shown.get(prop.el) ?? 0) * 100 + (used.get(prop.el) ?? 0))) prop = p;
+      if (!prop) continue;
+      let s = pool.get(prop.el)?.pop();
+      if (!s) { s = copyOf(prop, b); deco.appendChild(s.el); }
+      if (!pool.has(prop.el)) pool.set(prop.el, []);
+      shown.set(prop.el, (shown.get(prop.el) ?? 0) + 1);
+      used.set(prop.el, (used.get(prop.el) ?? 0) + 1);
+      /* Somewhere inside, the same spot for as long as it rides this piece. */
+      const h = (track * 2654435761) >>> 0;
+      stuck.set(track, { s, prop, rx: b.round ? 0.5 : 0.15 + 0.7 * ((h & 0xffff) / 0xffff), ry: b.round ? 0.5 : 0.15 + 0.7 * ((h >>> 16) / 0xffff) });
+    }
+    for (const [track, k] of stuck) {
+      const b = frame.get(track)!, z = within(k.prop, b)!, w = k.prop.home.w * z, h = k.prop.home.h * z;
+      k.s.cur = { x: b.x + (b.w - w) * k.rx, y: b.y + (b.h - h) * k.ry, w, h };
+      draw(k.s);
+      const want = tone(paper.dark, mono * grown);
+      if (k.s.tone !== want) { k.s.tone = want; k.s.el.style.setProperty("filter", want, "important"); }
+    }
   };
 
   const block = (e: Event) => { e.preventDefault(); };
@@ -454,10 +480,9 @@ export async function playBadApple(root: Element = document.querySelector("main"
       audio.pause();
       video?.pause(); video?.remove();
       layer.remove();
+      deco.remove();
       ground.remove();
       hint.remove();
-      solids?.remove();
-      solids = null;
       for (const p of pieces) if (p.real) p.el.style.removeProperty("transform");
       restore.reverse().forEach((r) => r());
       playing = null;
@@ -522,7 +547,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
           A = boxes(g);
         }
         /* Tracks that ended free their pieces; new ones take the nearest free piece. Biggest first, so the page's own elements get the big shapes. */
-        for (const [track, p] of byTrack) if (!A.has(track)) { p.track = -1; busy(p, -1); byTrack.delete(track); }
+        for (const [track, p] of byTrack) if (!A.has(track)) { p.track = -1; byTrack.delete(track); }
         for (const [track, box] of A) if (!byTrack.has(track)) cast(track, box);
       }
 
@@ -553,6 +578,8 @@ export async function playBadApple(root: Element = document.querySelector("main"
         }
         draw(p);
       }
+      /* The stickers come on once the page has turned into the MV. */
+      if (!ending && intro >= 1) decorate(A);
 
       if (ending) { finish(); return; }
       requestAnimationFrame(step);
