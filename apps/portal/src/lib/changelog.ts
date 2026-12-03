@@ -144,8 +144,10 @@ export async function changelogPage(from = 0, area?: string): Promise<ChangelogP
      email is that person's; failing that, their GitHub profile's link to a
      profile on this Kimono. The email itself stays on the server. */
   const byEmail = emails.some(Boolean) ? new Map((await listAccounts()).filter((account) => account.email).map((account) => [account.email.toLowerCase(), account.username])) : new Map<string, string>();
-  const here = `${portalOrigin()}/p/`;
-  const whose = authors.map((author, place) => byEmail.get(emails[place] ?? "") ?? (author.profile?.startsWith(here) ? decodeURIComponent(author.profile.slice(here.length)) : undefined));
+  /* This Kimono's address with or without www is the same place: a profile linked either way is someone here. */
+  const bare = (url: string) => url.replace(/^(https?:\/\/)www\./i, "$1");
+  const here = bare(`${portalOrigin()}/p/`);
+  const whose = authors.map((author, place) => byEmail.get(emails[place] ?? "") ?? (author.profile && bare(author.profile).startsWith(here) ? decodeURIComponent(bare(author.profile).slice(here.length)) : undefined));
   const usernames = whose.flatMap((username) => username ?? []);
   const people = usernames.length ? await peopleNamed(usernames).catch(() => []) : [];
   authors.forEach((author, place) => {
