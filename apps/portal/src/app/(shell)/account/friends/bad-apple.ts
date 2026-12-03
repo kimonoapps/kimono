@@ -286,11 +286,11 @@ export async function playBadApple(root: Element = document.querySelector("main"
   const hint = document.createElement("div");
   hint.setAttribute("aria-hidden", "true");
   hint.style.cssText = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;color:#fff;mix-blend-mode:difference;font:500 13px/1 system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap;opacity:.85";
-  const value = document.createElement("b");
-  value.style.cssText = "font-variant-numeric:tabular-nums;margin-left:.6em;font-weight:600";
-  hint.append("Scroll wheel to control contrast", value);
+  const value = document.createElement("span");
+  value.style.cssText = "font-variant-numeric:tabular-nums";
+  hint.append("contrast: ", value, " (use scrollwheel)");
   document.body.appendChild(hint);
-  const retone = () => { ground.style.opacity = String(mono); back.style.filter = tone(paper.dark); value.textContent = mono.toFixed(2); };
+  const retone = () => { ground.style.opacity = String(mono); back.style.filter = tone(paper.dark); value.textContent = String(Math.round(mono * 100) / 100); };
   retone();
   document.body.appendChild(back);
   back.style.display = "none";
