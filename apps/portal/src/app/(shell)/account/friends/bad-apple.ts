@@ -263,7 +263,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
     if (r.width < 16 || r.height < 16 || r.width > 140 || r.height > 140 || !visible(el, r)) continue;
     const text = (el.textContent ?? "").trim();
     const portrait = isRound(fillOf(el, r.width, r.height)) && boxed(el);
-    const thing = portrait || /^(IMG|svg)$/.test(el.tagName) || (el.children.length === 0 && /^\p{Extended_Pictographic}/u.test(text) && text.length <= 4);
+    const thing = portrait || el.tagName === "IMG" || (el.children.length === 0 && /^\p{Extended_Pictographic}/u.test(text) && text.length <= 4);
     if (!thing) continue;
     const home = { x: r.left, y: r.top, w: r.width, h: r.height };
     props.push({ el, home, aspect: Math.log(r.width / r.height), fill: 1, round: false, seen: 1, lum: 0.5, opaque: 1, real: false, src: el, cur: home, track: -2, since: 0, gone: false, waiting: false });
@@ -419,47 +419,61 @@ export async function playBadApple(root: Element = document.querySelector("main"
   document.body.appendChild(deco);
   const pool = new Map<HTMLElement, Piece[]>();
   const shown = new Map<HTMLElement, number>(), used = new Map<HTMLElement, number>();
-  const stuck = new Map<number, { s: Piece; prop: Piece; rx: number; ry: number }>();
-  const unstick = (track: number) => {
-    const k = stuck.get(track);
-    if (!k) return;
+  /* Each big piece's stickers: its inside filled with a grid of them, the margin left to the piece so its edges stay the outline. */
+  const stuck = new Map<number, { s: Piece; prop: Piece }[]>();
+  const drop = (k: { s: Piece; prop: Piece }) => {
     k.s.cur = { x: 0, y: 0, w: 0, h: 0 }; draw(k.s);
     pool.get(k.prop.el)!.push(k.s);
     shown.set(k.prop.el, (shown.get(k.prop.el) ?? 1) - 1);
-    stuck.delete(track);
   };
-  /* The size a sticker shows at inside a box: its own, or smaller to leave a margin; null when it'd be too small. */
-  const within = (prop: Piece, b: Box) => {
-    const k = Math.min(1, (b.w * (b.round ? 0.45 : 0.6)) / prop.home.w, (b.h * (b.round ? 0.45 : 0.6)) / prop.home.h);
-    return k >= 0.55 ? k : null;
+  const take = (b: Box) => {
+    let prop = props[0];
+    const rank = (p: Piece) => (shown.get(p.el) ?? 0) * 100 + (used.get(p.el) ?? 0);
+    for (const p of props) if (rank(p) < rank(prop)) prop = p;
+    let s = pool.get(prop.el)?.pop();
+    if (!s) {
+      s = copyOf(prop, b); deco.appendChild(s.el);
+      /* Crisp when it's scaled up: drawn at its new size, not stretched from a snapshot. */
+      s.el.style.setProperty("will-change", "auto");
+    }
+    if (!pool.has(prop.el)) pool.set(prop.el, []);
+    shown.set(prop.el, (shown.get(prop.el) ?? 0) + 1);
+    used.set(prop.el, (used.get(prop.el) ?? 0) + 1);
+    return { s, prop };
+  };
+  /* How the inside of a box is split: a cell a side of about its short side, a round piece one in the middle. */
+  const grid = (b: Box) => {
+    const inner = { x: b.x + b.w * 0.1, y: b.y + b.h * 0.1, w: b.w * 0.8, h: b.h * 0.8 };
+    if (b.round) return { inner, cols: 1, rows: 1 };
+    const side = Math.min(inner.w, inner.h);
+    return { inner, cols: Math.max(1, Math.round(inner.w / side)), rows: Math.max(1, Math.round(inner.h / side)) };
   };
   const decorate = (frame: Map<number, Box>) => {
-    for (const track of [...stuck.keys()]) {
+    if (!props.length) return;
+    let count = 0;
+    for (const [track, list] of stuck) {
       const b = frame.get(track);
-      if (!b || !within(stuck.get(track)!.prop, b)) unstick(track);
+      if (!b || Math.min(b.w, b.h) < 70) { list.forEach(drop); stuck.delete(track); } else count += list.length;
     }
-    const most = Math.min(14, props.length * 3);
-    const big = [...frame].filter(([t, b]) => !stuck.has(t) && b.w * b.h > 9000).sort((a, b) => b[1].w * b[1].h - a[1].w * a[1].h);
-    for (const [track, b] of big) {
-      if (stuck.size >= most) break;
-      let prop: Piece | null = null;
-      for (const p of props) if (within(p, b) && (!prop || (shown.get(p.el) ?? 0) * 100 + (used.get(p.el) ?? 0) < (shown.get(prop.el) ?? 0) * 100 + (used.get(prop.el) ?? 0))) prop = p;
-      if (!prop) continue;
-      let s = pool.get(prop.el)?.pop();
-      if (!s) { s = copyOf(prop, b); deco.appendChild(s.el); }
-      if (!pool.has(prop.el)) pool.set(prop.el, []);
-      shown.set(prop.el, (shown.get(prop.el) ?? 0) + 1);
-      used.set(prop.el, (used.get(prop.el) ?? 0) + 1);
-      /* Somewhere inside, the same spot for as long as it rides this piece. */
-      const h = (track * 2654435761) >>> 0;
-      stuck.set(track, { s, prop, rx: b.round ? 0.5 : 0.15 + 0.7 * ((h & 0xffff) / 0xffff), ry: b.round ? 0.5 : 0.15 + 0.7 * ((h >>> 16) / 0xffff) });
+    /* The biggest pieces first, up to a few dozen stickers in all. */
+    for (const [track, b] of [...frame].filter(([, b]) => Math.min(b.w, b.h) >= 70).sort((a, b) => b[1].w * b[1].h - a[1].w * a[1].h)) {
+      const { cols, rows } = grid(b), want = cols * rows;
+      const list = stuck.get(track) ?? [];
+      while (list.length > want) { drop(list.pop()!); count--; }
+      while (list.length < want && count < 48) { list.push(take(b)); count++; }
+      if (list.length) stuck.set(track, list);
     }
-    for (const [track, k] of stuck) {
-      const b = frame.get(track)!, z = within(k.prop, b)!, w = k.prop.home.w * z, h = k.prop.home.h * z;
-      k.s.cur = { x: b.x + (b.w - w) * k.rx, y: b.y + (b.h - h) * k.ry, w, h };
-      draw(k.s);
-      const want = tone(paper.dark, mono * grown);
-      if (k.s.tone !== want) { k.s.tone = want; k.s.el.style.setProperty("filter", want, "important"); }
+    const look = tone(paper.dark, mono * grown);
+    for (const [track, list] of stuck) {
+      const b = frame.get(track)!, { inner, cols, rows } = grid(b);
+      const cw = inner.w / cols, ch = inner.h / rows;
+      list.forEach((k, i) => {
+        const z = Math.min((cw * 0.9) / k.prop.home.w, (ch * 0.9) / k.prop.home.h), w = k.prop.home.w * z, h = k.prop.home.h * z;
+        const cx = inner.x + ((i % cols) + 0.5) * cw, cy = inner.y + (Math.floor(i / cols) + 0.5) * ch;
+        k.s.cur = { x: cx - w / 2, y: cy - h / 2, w, h };
+        draw(k.s);
+        if (k.s.tone !== look) { k.s.tone = look; k.s.el.style.setProperty("filter", look, "important"); }
+      });
     }
   };
 
