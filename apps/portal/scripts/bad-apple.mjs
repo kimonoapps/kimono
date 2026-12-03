@@ -33,9 +33,9 @@ const CAP = Number(flag("cap", "400"));
 const FPS = Number(flag("fps", "30"));
 const THRESHOLD = Number(flag("threshold", "128"));
 /* Longest side of a piece in cells, so no element is stretched over half the screen. */
-const MAX = Number(flag("max", "32"));
+const MAX = Number(flag("max", "48"));
 /* Pieces smaller than this many cells are left out: fewer copies for a speck of difference. */
-const MIN = Number(flag("min", "2"));
+const MIN = Number(flag("min", "4"));
 const audio = flag("audio", null);
 const out = flag("out", join(dirname(fileURLToPath(import.meta.url)), "../public/bad-apple"));
 const input = args[0];
