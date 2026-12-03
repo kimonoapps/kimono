@@ -3,7 +3,7 @@
    own history: for every release from 0.40.0 on, the names of the commits
    that went into it and who wrote each. The release workflow runs this before building the
    Portal image, so an image always carries the list up to its own tag. */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -44,6 +44,17 @@ async function githubOf(email, sha) {
   return login;
 }
 
+/* Whether a release came with a new phone app, or a new Kimono Watch: the
+   release workflow builds one only when these paths changed since the release
+   before (its "Reuse the last build" steps), and offers the earlier build
+   again otherwise. The same paths, so the two agree. */
+const phonePaths = ["apps/compose", ":!apps/compose/watchAndroid", ":!apps/compose/watchShared", ":!apps/compose/watchIos", ".github/workflows/release-cli.yml"];
+const watchPaths = ["apps/compose/watchAndroid", "apps/compose/watchIos", "apps/compose/watchShared", "apps/compose/gradle", "apps/compose/build.gradle.kts", "apps/compose/settings.gradle.kts", "apps/compose/gradle.properties", ".github/workflows/release-cli.yml"];
+function touched(previous, tag, paths) {
+  if (!previous) return true;
+  return spawnSync("git", ["diff", "--quiet", previous, tag, "--", ...paths], { cwd: root }).status === 1;
+}
+
 const releases = [];
 for (const [index, entry] of tags.entries()) {
   if (compare(entry.n, first) < 0) continue;
@@ -60,7 +71,14 @@ for (const [index, entry] of tags.entries()) {
     const address = /@users\.noreply\.github\.com$/i.test(email) ? null : email.trim().toLowerCase();
     changes.push({ text, author, ...(address ? { email: address } : {}), ...(github ? { github } : {}) });
   }
-  releases.push({ version: entry.n.join("."), date: git("log", "-1", "--format=%cs", entry.tag), changes });
+  const previous = index ? tags[index - 1].tag : null;
+  releases.push({
+    version: entry.n.join("."),
+    date: git("log", "-1", "--format=%cs", entry.tag),
+    ...(touched(previous, entry.tag, phonePaths) ? { phone: true } : {}),
+    ...(touched(previous, entry.tag, watchPaths) ? { watchApp: true } : {}),
+    changes,
+  });
 }
 
 releases.reverse();
