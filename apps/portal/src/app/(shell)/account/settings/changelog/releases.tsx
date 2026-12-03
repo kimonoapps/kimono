@@ -114,6 +114,8 @@ function By({ author }: { author?: ChangeAuthor }) {
   if (author.person) return <Crossing kind="kakejiku" className="wn-by" href={`/p/${encodeURIComponent(author.person.username)}`}>
     <Portrait name={author.person.name} username={author.person.username} picture={author.person.picture} size={18} frame={false} />{author.person.name}
   </Crossing>;
+  /* eslint-disable-next-line no-restricted-syntax -- their own Kimono opens beside this one, in a new tab; there is no crossing to make. */
+  if (author.profile) return <a className="wn-by" href={author.profile} target="_blank" rel="noreferrer">{author.name}</a>;
   /* eslint-disable-next-line no-restricted-syntax -- a GitHub profile opens beside Kimono, in a new tab; there is no crossing to make. */
   if (author.github) return <a className="wn-by" href={`https://github.com/${author.github}`} target="_blank" rel="noreferrer">{author.github}</a>;
   return <span className="wn-by">{author.name}</span>;
