@@ -21,18 +21,20 @@ type Written = { version: string; title?: string; date: string; phone?: boolean;
  * on another Kimono, or a name, with their GitHub when it's known.
  */
 export type ChangeAuthor = { name: string; github?: string; profile?: string; person?: { username: string; name: string; picture: string | null } };
+/** What's new, or what's fixed: a release says them apart. */
+export type ChangeKind = "new" | "fixes";
 /** A change as it reads: what it's about, then the rest of the sentence. */
 export type Change = { title: string; body: string; fix: boolean; by: number };
 /**
  * A release: whether it came with a new phone app or a new Kimono Watch, the
  * areas it touched (all of them, whichever tab is open) and how much changed,
- * then its changes, the ones in one area together.
+ * then its changes: what's new, then what's fixed, the ones in one area together.
  */
 export type ChangelogRelease = {
   version: string; title: string | null; date: string;
   phone: boolean; watchApp: boolean;
   areas: string[]; count: number; fixes: number;
-  groups: { area: string; changes: Change[] }[];
+  groups: { kind: ChangeKind; area: string; changes: Change[] }[];
 };
 /** `authors` is everyone on this page once; a change points at its author by place. */
 export type ChangelogPage = { releases: ChangelogRelease[]; authors: ChangeAuthor[]; next: number | null };
@@ -125,15 +127,16 @@ export async function changelogPage(from = 0, area?: string): Promise<ChangelogP
         places.set(key, authors.push({ name: change.author, github: change.github, ...(change.kimono ? { profile: change.kimono } : {}) }) - 1);
         emails.push(change.email);
       }
-      groups.set(change.area, [...groups.get(change.area) ?? [], { title: change.title, body: change.body, fix: change.fix, by: places.get(key)! }]);
+      const group = `${change.fix ? "fixes" : "new"}:${change.area}`;
+      groups.set(group, [...groups.get(group) ?? [], { title: change.title, body: change.body, fix: change.fix, by: places.get(key)! }]);
     }
     return {
       version: release.version, title: release.title ?? null,
       phone: Boolean(release.phone), watchApp: Boolean(release.watchApp),
       ...release.summary,
       date: Number.isNaN(at.getTime()) ? "" : day.format(at),
-      /* What's new before what's fixed, each in the order it was written. */
-      groups: order.filter((id) => groups.has(id)).map((id) => ({ area: id, changes: groups.get(id)!.sort((a, b) => Number(a.fix) - Number(b.fix)) })),
+      /* What's new, then what's fixed; within each, area by area, in the order it was written. */
+      groups: (["new", "fixes"] as const).flatMap((kind) => order.filter((id) => groups.has(`${kind}:${id}`)).map((id) => ({ kind, area: id, changes: groups.get(`${kind}:${id}`)! }))),
     };
   });
 
