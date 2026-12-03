@@ -13,7 +13,7 @@ import { peopleNamed } from "./people";
  * and the release workflow runs it before the image is built. Read a few
  * releases at a time: the list only ever grows.
  */
-type Written = { version: string; date: string; phone?: boolean; watchApp?: boolean; changes: { text: string; author: string; email?: string; github?: string }[] };
+type Written = { version: string; title?: string; date: string; phone?: boolean; watchApp?: boolean; changes: { text: string; author: string; email?: string; github?: string }[] };
 
 /** Who wrote a change: someone here (the commit's email is their account's, or their GitHub is linked), or a name, with their GitHub when it's known. */
 export type ChangeAuthor = { name: string; github?: string; person?: { username: string; name: string; picture: string | null } };
@@ -25,7 +25,7 @@ export type Change = { title: string; body: string; fix: boolean; by: number };
  * then its changes, the ones in one area together.
  */
 export type ChangelogRelease = {
-  version: string; date: string;
+  version: string; title: string | null; date: string;
   phone: boolean; watchApp: boolean;
   areas: string[]; count: number; fixes: number;
   groups: { area: string; changes: Change[] }[];
@@ -79,6 +79,9 @@ const releases = (written as Written[]).map((release) => {
 /** The newest release's version: what Home says is new. */
 export const newestRelease = (): string | null => releases[0]?.version ?? null;
 
+/** A release's title, when it was given one. */
+export const releaseTitle = (version: string | null): string | null => releases.find((one) => one.version === version)?.title ?? null;
+
 /**
  * What a phone's update prompt says came with a version: a few of that
  * release's changes (the newest release's when that version has none of its
@@ -121,7 +124,7 @@ export async function changelogPage(from = 0, area?: string): Promise<ChangelogP
       groups.set(change.area, [...groups.get(change.area) ?? [], { title: change.title, body: change.body, fix: change.fix, by: places.get(key)! }]);
     }
     return {
-      version: release.version,
+      version: release.version, title: release.title ?? null,
       phone: Boolean(release.phone), watchApp: Boolean(release.watchApp),
       ...release.summary,
       date: Number.isNaN(at.getTime()) ? "" : day.format(at),

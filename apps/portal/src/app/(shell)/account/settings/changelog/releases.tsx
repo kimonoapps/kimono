@@ -76,7 +76,7 @@ function Release({ release, areas, tab, latest }: { release: Shown; areas: Loade
   const amount = [release.count ? `${release.count} ${release.count === 1 ? "change" : "changes"}` : "", release.fixes ? `${release.fixes} ${release.fixes === 1 ? "fix" : "fixes"}` : ""].filter(Boolean).join(", ");
   const apps = [release.phone ? "phone app" : "", release.watchApp ? "Kimono Watch" : ""].filter(Boolean);
   return <section className="wn-release">
-    <h2>{release.version}</h2>
+    <h2>{release.version}{release.title ? <span className="wn-title">{release.title}</span> : null}</h2>
     <p className="wn-about">
       {[release.date, amount].filter(Boolean).join(" · ")}
       {writers.length === 1 ? <> · <By author={release.authors[writers[0]]} /></> : null}

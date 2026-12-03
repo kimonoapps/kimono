@@ -58,3 +58,16 @@ row compiles again` shows under **Watch**, marked Fix.
 The table lives in `apps/portal/src/lib/changelog-areas.ts`. Add the area
 there (its tab name, its scopes, its app's id) and add its row here. A tab
 appears once a release has a change filed under it.
+
+## Giving a release a title
+
+A release is its number unless you name it. Tag it with a message and that
+message is its title, in What's new, on Home and in the phone's update prompt:
+
+```bash
+git tag -a v0.41.0 -m "Watch together"
+```
+
+A plain `git tag v0.41.0` has no title. Renaming the GitHub release later also
+works; the next release picks the new name up.
+
