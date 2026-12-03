@@ -1,22 +1,31 @@
-/* What's new: a release is its number and day; under it, each area's changes together on one surface. */
+/* What's new: a release is its number and day; under it, each area's changes together, a line each. */
 .whats-new .wn-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; margin: 4px 0 6px; }
 .whats-new .wn-tabs a { flex: none; }
 
-.whats-new .wn-release { margin-top: 30px; content-visibility: auto; contain-intrinsic-size: auto 640px; }
-.whats-new .wn-release h2 { display: flex; align-items: baseline; gap: 12px; margin: 0 0 4px 20px; font-size: 26px; }
-.whats-new .wn-release h2 small { font: 500 13.5px var(--sans); color: var(--on-surface-variant); }
+.whats-new .wn-release { margin-top: 24px; content-visibility: auto; contain-intrinsic-size: auto 420px; }
+.whats-new .wn-release h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 2px 16px; font-size: 22px; }
+.whats-new .wn-release h2 small { font: 500 13px var(--sans); color: var(--on-surface-variant); }
 
-.whats-new .wn-group { margin-top: 14px; }
-.whats-new .wn-group h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px 20px; font: 700 14px/1.2 var(--sans); letter-spacing: .02em; color: var(--on-surface-variant); }
-.whats-new .wn-mark { width: 22px; height: 22px; flex: none; }
-.whats-new .wn-group ul { list-style: none; margin: 0; padding: 4px 20px; border-radius: 24px; background: var(--sc); }
-.whats-new .wn-group li { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 20px; flex-wrap: wrap; padding: 14px 0; }
-.whats-new .wn-group li + li { border-top: 1px solid color-mix(in srgb, var(--on-surface-variant) 14%, transparent); }
-.whats-new .wn-words { flex: 1 1 320px; min-width: 0; }
-.whats-new .wn-words b { font-weight: 600; font-size: 15.5px; line-height: 1.4; overflow-wrap: anywhere; }
-.whats-new .wn-words b i { margin-left: 8px; font: 700 11px/1 var(--sans); font-style: normal; letter-spacing: .05em; text-transform: uppercase; color: var(--on-surface-variant); }
-.whats-new .wn-words p { margin-top: 3px; font-size: 14px; line-height: 1.5; color: var(--on-surface-variant); overflow-wrap: anywhere; }
-.whats-new .wn-by { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--on-surface-variant); text-decoration: none; }
+.whats-new .wn-group { margin-top: 10px; }
+.whats-new .wn-group h3 { display: flex; align-items: center; gap: 7px; margin: 0 0 5px 16px; font: 700 12.5px/1.2 var(--sans); letter-spacing: .02em; color: var(--on-surface-variant); }
+.whats-new .wn-mark { width: 18px; height: 18px; flex: none; }
+.whats-new .wn-group ul { list-style: none; margin: 0; padding: 3px 0; border-radius: 16px; background: var(--sc); }
+.whats-new .wn-group li + li { border-top: 1px solid color-mix(in srgb, var(--on-surface-variant) 10%, transparent); }
+
+/* The line: what changed, cut short where it runs long, then who wrote it. */
+.whats-new .wn-line, .whats-new summary { display: flex; align-items: baseline; gap: 8px; min-height: 36px; padding: 8px 16px; font-size: 14px; line-height: 1.4; list-style: none; }
+.whats-new summary::-webkit-details-marker { display: none; }
+.whats-new summary { cursor: pointer; border-radius: 12px; }
+.whats-new summary:hover { background: color-mix(in srgb, var(--on-surface) 5%, transparent); }
+.whats-new .wn-line b, .whats-new summary b { flex: 0 1 auto; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+/* A line with more behind it is cut short until it's opened; one with nothing more is shown whole. */
+.whats-new summary b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.whats-new details[open] summary b { white-space: normal; font-weight: 600; }
+.whats-new .wn-chev { flex: none; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; rotate: 45deg; translate: 0 -3px; opacity: .45; }
+.whats-new details[open] .wn-chev { rotate: 225deg; translate: 0 1px; }
+.whats-new .wn-group i { flex: none; font: 700 10.5px/1 var(--sans); font-style: normal; letter-spacing: .05em; text-transform: uppercase; color: var(--on-surface-variant); }
+.whats-new details p { padding: 0 16px 10px; font-size: 13.5px; line-height: 1.5; color: var(--on-surface-variant); overflow-wrap: anywhere; }
+.whats-new .wn-by { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: color-mix(in srgb, var(--on-surface-variant) 80%, transparent); text-decoration: none; }
 .whats-new a.wn-by:hover { color: var(--on-surface); text-decoration: underline; }
 
-.whats-new .wn-more { display: grid; justify-items: center; margin-top: 32px; }
+.whats-new .wn-more { display: grid; justify-items: center; margin-top: 28px; }

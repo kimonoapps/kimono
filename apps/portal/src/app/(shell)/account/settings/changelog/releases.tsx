@@ -44,13 +44,13 @@ function Group({ face, changes, authors }: { face?: AreaFace; changes: Change[];
   return <div className="wn-group">
     {face ? <h3>{face.app ? <span className="wn-mark"><AppBloom identity={face.app} glyphHref={face.app.glyphHref} size="mark" /></span> : null}{face.name}</h3> : null}
     <ul>
-      {changes.map((change, index) => <li key={index}>
-        <div className="wn-words">
-          <b>{change.title}{change.fix ? <i>Fix</i> : null}</b>
-          {change.body ? <p>{change.body}</p> : null}
-        </div>
-        <By author={authors[change.by]} />
-      </li>)}
+      {changes.map((change, index) => {
+        const line = <><b>{change.title}</b>{change.body ? <span className="wn-chev" aria-hidden="true" /> : null}{change.fix ? <i>Fix</i> : null}<By author={authors[change.by]} /></>;
+        /* One line each; a change with more to say opens to say it. */
+        return <li key={index}>{change.body
+          ? <details><summary>{line}</summary><p>{change.body}</p></details>
+          : <div className="wn-line">{line}</div>}</li>;
+      })}
     </ul>
   </div>;
 }
