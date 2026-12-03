@@ -16,6 +16,8 @@ type Box = { x: number; y: number; w: number; h: number };
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
 /* How long the page has to come apart before the music. */
 const LEAD = 900;
+/* An element's one trip, from its place on the page to its first piece. */
+const FLY = 450;
 
 /** Calls `run` when the Konami code is typed (not while typing into a field). */
 export function onKonami(run: () => void): () => void {
@@ -255,23 +257,27 @@ export async function playBadApple(root: Element = document.querySelector("main"
   const cast = (track: number, at: Box, now: number) => {
     const aspect = Math.log(Math.max(at.w, 1) / Math.max(at.h, 1));
     const area = (at.w * at.h) / (innerWidth * innerHeight);
+    /* How far an element has to be resized to play it: an element near its size first. */
+    const stretch = (p: Piece) => Math.abs(Math.log(Math.max(at.w, 1) / p.home.w)) + Math.abs(Math.log(Math.max(at.h, 1) / p.home.h));
     let best: Piece | null = null, cost = Infinity;
     for (const p of pieces) {
       if (p.track >= 0) continue;
       /* Whatever suits this piece's shape right now: proportions first, then filling its box (a card, not a circle or a word), then standing out from the page. Where it was doesn't matter; nothing travels. */
-      const c = 0.5 * Math.abs(p.aspect - aspect) + (1 - p.fill) * (0.3 + 12 * area) + (1 - Math.min(1, p.seen * 2.5)) * (0.2 + 6 * area) - (p.real ? 0.1 : 0);
+      const c = 0.5 * Math.abs(p.aspect - aspect) + 0.3 * stretch(p) + (1 - p.fill) * (1.2 + 12 * area) + (1 - Math.min(1, p.seen * 2.5)) * (0.2 + 6 * area) - (p.real ? 0.1 : 0);
       if (c < cost) { cost = c; best = p; }
     }
     if (!best) {
       /* A copy of a rectangular element that stands out from the page; among those, the ones copied least, so it's the whole page. */
-      const suit = (p: Piece) => 0.6 * Math.abs(p.aspect - aspect) + (p.fill < 0.95 ? 10 : 0) + (p.seen < 0.3 ? 5 : 0) + 0.15 * (copies.get(p.el) ?? 0);
+      const suit = (p: Piece) => 0.6 * Math.abs(p.aspect - aspect) + (p.fill < 0.95 ? 10 : 0) + (p.seen < 0.3 ? 5 : 0) + 0.3 * stretch(p) + 0.15 * (copies.get(p.el) ?? 0);
       let like = pieces[0];
       for (const p of pieces) if (p.real && suit(p) < suit(like)) like = p;
       copies.set(like.el, (copies.get(like.el) ?? 0) + 1);
       best = copyOf(like, at);
       pieces.push(best);
     }
-    best.track = track; best.since = now; best.gone = false; best.waiting = false;
+    /* Leaving home for the first time, it travels there so you see the page come apart; after that it snaps. */
+    if (best.waiting) best.since = now; else best.since = -Infinity;
+    best.track = track; best.gone = false; best.waiting = false;
     byTrack.set(track, best);
   };
 
@@ -328,10 +334,12 @@ export async function playBadApple(root: Element = document.querySelector("main"
         for (const [track, box] of A) if (!byTrack.has(track)) cast(track, box, now);
       }
 
-      /* No motion: every piece is exactly where this frame has it, an element not in it stays home until first needed and is gone once used up, and at the end everything is home at once. */
+      /* No motion past an element's first trip: every piece is exactly where this frame has it, an element not in it stays home until first needed and is gone once used up, and at the end everything is home at once. */
       for (const p of pieces) {
         const box = ending ? (p.real ? p.home : null) : p.track >= 0 ? A.get(p.track)! : p.waiting ? p.home : null;
-        p.cur = box ? { ...box } : { x: 0, y: 0, w: 0, h: 0 };
+        const t = ending ? 1 : (now - p.since) / FLY;
+        if (box && t < 1) { const e = 1 - (1 - t) ** 3; p.cur = { x: p.home.x + (box.x - p.home.x) * e, y: p.home.y + (box.y - p.home.y) * e, w: p.home.w + (box.w - p.home.w) * e, h: p.home.h + (box.h - p.home.h) * e }; }
+        else p.cur = box ? { ...box } : { x: 0, y: 0, w: 0, h: 0 };
         draw(p);
       }
 
