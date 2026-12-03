@@ -167,12 +167,16 @@ fun YouScreen(session: Session, platform: Platform, me: AccountProfile?, friends
 fun SettingsScreen(session: Session, platform: Platform, me: AccountProfile?, open: (String) -> Unit, back: () -> Unit) {
     val scope = rememberCoroutineScope()
     val look by app.kimono.theme.Appearance.choice.collectAsState()
+    /* On or Off, once Kimono has said. */
+    var twoStep by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { twoStep = runCatching { session.decode(session.call(TWO_STEP), TwoStep.serializer()).methods.isNotEmpty() }.getOrNull()?.let { if (it) "On" else "Off" } }
     Scaffold(containerColor = MaterialTheme.colorScheme.surface, topBar = { KimonoTopBar("Settings", onBack = back) }) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
             GroupLabel("Sign-in")
             KimonoGroup(listOf(
                 GroupItem("Email", detail = me?.email?.ifBlank { null }, icon = "person") { open("details") },
                 GroupItem("Password", icon = "lock") { open("password") },
+                GroupItem("Two-step sign-in", detail = twoStep, icon = "device") { open("two-step") },
                 GroupItem("Signed-in devices", icon = "phone") { open("devices") },
             ))
             GroupLabel("Privacy")
