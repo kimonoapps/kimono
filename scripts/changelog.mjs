@@ -55,6 +55,26 @@ function touched(previous, tag, paths) {
   return spawnSync("git", ["diff", "--quiet", previous, tag, "--", ...paths], { cwd: root }).status === 1;
 }
 
+/* A release's title, when it has one beyond its number: an annotated tag's
+   message (git tag -a v0.41.0 -m "Watch together"), else the GitHub release's
+   name. A title that only says the version again ("Kimono v0.4.0") isn't one. */
+const named = (text) => {
+  const title = text?.trim();
+  return title && !/^(kimono |release )?v?\d+(\.\d+){1,3}$/i.test(title) ? title : null;
+};
+const tagTitles = new Map(git("for-each-ref", "refs/tags/v[0-9]*", "--format=%(refname:short)%1f%(objecttype)%1f%(contents:subject)")
+  .split("\n").map((line) => line.split("\x1f")).filter(([, type]) => type === "tag").map(([tag, , subject]) => [tag, named(subject)]));
+const releaseNames = new Map();
+if (repository && token) {
+  try {
+    const response = await fetch(`https://api.github.com/repos/${repository}/releases?per_page=100`, {
+      headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "User-Agent": "kimono-changelog" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (response.ok) for (const release of await response.json()) releaseNames.set(release.tag_name, named(release.name));
+  } catch { /* the tags' own titles, then */ }
+}
+
 const releases = [];
 for (const [index, entry] of tags.entries()) {
   if (compare(entry.n, first) < 0) continue;
@@ -72,8 +92,10 @@ for (const [index, entry] of tags.entries()) {
     changes.push({ text, author, ...(address ? { email: address } : {}), ...(github ? { github } : {}) });
   }
   const previous = index ? tags[index - 1].tag : null;
+  const title = tagTitles.get(entry.tag) ?? releaseNames.get(entry.tag);
   releases.push({
     version: entry.n.join("."),
+    ...(title ? { title } : {}),
     date: git("log", "-1", "--format=%cs", entry.tag),
     ...(touched(previous, entry.tag, phonePaths) ? { phone: true } : {}),
     ...(touched(previous, entry.tag, watchPaths) ? { watchApp: true } : {}),

@@ -89,7 +89,7 @@ private fun Changes(update: AppUpdate, color: Color, modifier: Modifier = Modifi
 }
 
 private fun what(update: AppUpdate, platform: Platform) =
-    listOfNotNull("Kimono ${update.version ?: ""}".trim(), update.size?.takeIf { platform.os == "android" }?.let { readableSize(it) }).joinToString(" · ")
+    listOfNotNull("Kimono ${update.version ?: ""}".trim(), update.title?.takeIf { it.isNotBlank() }, update.size?.takeIf { platform.os == "android" }?.let { readableSize(it) }).joinToString(" · ")
 
 /** A version that must be installed before Kimono can be used again. */
 @Composable
