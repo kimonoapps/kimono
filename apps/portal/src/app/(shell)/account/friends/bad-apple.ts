@@ -11,7 +11,7 @@
  */
 
 type Clip = { gw: number; gh: number; fps: number; frames: number; tracks: number; at: Uint32Array; view: DataView };
-type Box = { x: number; y: number; w: number; h: number };
+type Box = { x: number; y: number; w: number; h: number; round?: boolean; quiet?: boolean };
 
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
 /* How long the page has to come apart before the music. */
@@ -41,7 +41,7 @@ async function loadClip(dark: boolean): Promise<Clip> {
   if (String.fromCharCode(view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3)) !== "BAPL") throw new Error("not a clip");
   const frames = view.getUint32(14, true);
   const at = new Uint32Array(frames);
-  for (let f = 0, o = 20; f < frames; f++) { at[f] = o; o += 2 + view.getUint16(o, true) * 6; }
+  for (let f = 0, o = 20; f < frames; f++) { at[f] = o; o += 3 + view.getUint16(o + 1, true) * 6; }
   return { gw: view.getUint16(6, true), gh: view.getUint16(8, true), fps: view.getFloat32(10, true), frames, tracks: view.getUint16(18, true), at, view };
 }
 
@@ -56,7 +56,7 @@ function visible(el: Element, r: DOMRect): boolean {
 function boxed(el: Element): boolean {
   const cs = getComputedStyle(el);
   const bg = cs.backgroundColor;
-  return (bg !== "transparent" && !/rgba\(.*,\s*0\)$/.test(bg)) || cs.backgroundImage !== "none" || cs.boxShadow !== "none" || parseFloat(cs.borderTopWidth) > 0;
+  return (rgba(bg)?.[3] ?? 0) > 0.05 || cs.backgroundImage !== "none" || cs.boxShadow !== "none" || parseFloat(cs.borderTopWidth) > 0;
 }
 function piece(el: Element): boolean {
   if (Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent!.trim())) return true;
@@ -72,11 +72,18 @@ function fillOf(el: Element, w: number, h: number): number {
   const r = Math.min(raw.endsWith("%") ? (n / 100) * Math.min(w, h) : n, Math.min(w, h) / 2);
   return 1 - ((4 - Math.PI) * r * r) / (w * h);
 }
+/** A computed colour as [r, g, b] in 0–255 and alpha, whether the browser writes rgb(…) or color(srgb …) (0–1 channels). */
+function rgba(color: string): [number, number, number, number] | null {
+  const m = color.match(/-?[\d.]+/g);
+  if (!m || m.length < 3) return null;
+  const n = m.map(Number);
+  const unit = color.startsWith("color(") ? 255 : 1;
+  return [n[0] * unit, n[1] * unit, n[2] * unit, n[3] ?? 1];
+}
 const lum = (color: string): number | null => {
-  const m = color.match(/[\d.]+/g);
-  if (!m || (m[3] !== undefined && Number(m[3]) < 0.5)) return null;
-  const [r, g, b] = m.map(Number);
-  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  const c = rgba(color);
+  if (!c || c[3] < 0.5) return null;
+  return (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
 };
 /** How much an element stands out from the page (0 to 1): its own fill against the page's, or a middling guess for a picture or words. */
 function contrastOf(el: Element, page: number): number {
@@ -84,6 +91,9 @@ function contrastOf(el: Element, page: number): number {
   if (own !== null) return Math.abs(own - page);
   return /^(IMG|VIDEO|CANVAS|PICTURE)$/i.test(el.tagName) ? 0.5 : 0.3;
 }
+
+/** A circle or an oval (the portrait, a round button): it plays the round pieces. */
+const isRound = (fill: number) => fill > 0.7 && fill < 0.9;
 
 /**
  * The outermost things that read as one piece: a widget card moves whole, as do
@@ -144,10 +154,9 @@ function freeze(src: Element, rules: string[]): Element {
 function paperOf(root: Element): { color: string; dark: boolean } {
   for (let el: Element | null = root; el; el = el.parentElement) {
     const color = getComputedStyle(el).backgroundColor;
-    const m = color.match(/[\d.]+/g);
-    if (!m || (m[3] !== undefined && Number(m[3]) < 0.9)) continue;
-    const [r, g, b] = m.map(Number);
-    return { color, dark: 0.2126 * r + 0.7152 * g + 0.0722 * b < 128 };
+    const c = rgba(color);
+    if (!c || c[3] < 0.9) continue;
+    return { color, dark: 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] < 128 };
   }
   const dark = matchMedia("(prefers-color-scheme: dark)").matches;
   return { color: dark ? "#111" : "#fff", dark };
@@ -157,7 +166,7 @@ function paperOf(root: Element): { color: string; dark: boolean } {
 let playing: (() => void) | null = null;
 
 /* A piece is a real element of the page or, only when a frame needs more pieces than the page has, a copy of one. */
-type Piece = { el: HTMLElement; home: Box; aspect: number; fill: number; seen: number; real: boolean; cur: Box; track: number; since: number; gone: boolean; waiting: boolean };
+type Piece = { el: HTMLElement; home: Box; aspect: number; fill: number; round: boolean; seen: number; real: boolean; cur: Box; track: number; since: number; gone: boolean; waiting: boolean };
 
 /** Plays it on the page; resolves when it's over (the end, Escape, or a click). */
 export async function playBadApple(root: Element = document.querySelector("main") ?? document.body): Promise<void> {
@@ -166,11 +175,13 @@ export async function playBadApple(root: Element = document.querySelector("main"
   const pageLum = lum(paper.color) ?? (paper.dark ? 0.08 : 0.95);
   /* The page's own background is one colour of the MV; its elements, as they are, are the other. */
   const clipP = loadClip(!paper.dark);
+  /* The other way round, for scenes that are mostly the elements' colour: see `flipped`. */
+  const altP = loadClip(paper.dark);
   const audio = new Audio("/bad-apple/audio.m4a");
   audio.preload = "auto";
   const { picked: els, opened: boxes0 } = gather(root);
-  let clip: Clip;
-  try { clip = await clipP; } catch { return; }
+  let clip: Clip, alt: Clip;
+  try { [clip, alt] = await Promise.all([clipP, altP]); } catch { return; }
   if (!els.length) return;
 
   const restore: (() => void)[] = [];
@@ -203,7 +214,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
     /* Cards on top; round things and bare words under them and under the copies, so they don't take over. */
     set(el, "z-index", fillOf(el, r.width, r.height) >= 0.95 ? "2147483010" : "2147482990");
     set(el, "pointer-events", "none");
-    return { el, home, aspect: Math.log(home.w / home.h), fill: fillOf(el, home.w, home.h), seen: contrastOf(el, pageLum), real: true, cur: { ...home }, track: -1, since: 0, gone: false, waiting: true };
+    return { el, home, aspect: Math.log(home.w / home.h), fill: fillOf(el, home.w, home.h), round: isRound(fillOf(el, home.w, home.h)), seen: contrastOf(el, pageLum), real: true, cur: { ...home }, track: -1, since: 0, gone: false, waiting: true };
   });
 
   /* Copies live in their own layer, frozen so they look right anywhere. */
@@ -227,7 +238,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
     }
     const el = t.cloneNode(true) as HTMLElement;
     layer.appendChild(el);
-    return { el, home: src.home, aspect: src.aspect, fill: src.fill, seen: src.seen, real: false, cur: { x: at.x + at.w / 2, y: at.y + at.h / 2, w: 0, h: 0 }, track: -1, since: 0, gone: false, waiting: false };
+    return { el, home: src.home, aspect: src.aspect, fill: src.fill, round: src.round, seen: src.seen, real: false, cur: { x: at.x + at.w / 2, y: at.y + at.h / 2, w: 0, h: 0 }, track: -1, since: 0, gone: false, waiting: false };
   };
   const draw = (p: Piece) => {
     const c = p.cur, h = p.home;
@@ -237,22 +248,47 @@ export async function playBadApple(root: Element = document.querySelector("main"
 
   const scale = Math.min(innerWidth / clip.gw, innerHeight / clip.gh);
   const ox = (innerWidth - clip.gw * scale) / 2, oy = (innerHeight - clip.gh * scale) / 2;
+  /*
+   * A scene that's mostly the elements' colour (a wide field with a small figure in it) is drawn the other way
+   * round: one card stretched over the picture as a backdrop, and the figure on top of it in elements that match
+   * the page. Otherwise the figure would only be the gap between pieces, and small figures get lost. It needs
+   * both kinds of element on the page; it switches with a margin so a scene near half and half doesn't flicker.
+   */
+  const loud = pieces.filter((p) => p.seen >= 0.3 && p.fill >= 0.95).sort((a, b) => b.seen - a.seen)[0];
+  const canFlip = Boolean(loud) && pieces.some((p) => p.seen < 0.3 && p.fill >= 0.95);
+  const flipped = new Uint8Array(clip.frames);
+  for (let f = 0, on = 0; f < clip.frames; f++) {
+    const share = clip.view.getUint8(clip.at[f]) / 255;
+    on = canFlip && (on ? share > 0.45 : share > 0.55) ? 1 : 0;
+    flipped[f] = on;
+  }
+  const back = document.createElement("div");
+  back.setAttribute("aria-hidden", "true");
+  back.style.cssText = "position:fixed;inset:0;z-index:2147482980;pointer-events:none;overflow:hidden;contain:strict";
+  document.body.appendChild(back);
+  const backdrop = loud ? copyOf(loud, { x: 0, y: 0, w: 0, h: 0 }) : null;
+  if (backdrop) { back.appendChild(backdrop.el); backdrop.cur = { x: ox, y: oy, w: clip.gw * scale, h: clip.gh * scale }; draw(backdrop); backdrop.el.style.display = "none"; }
+
   const boxes = (f: number) => {
     const out = new Map<number, Box>();
-    const v = clip.view;
-    let o = clip.at[Math.min(Math.max(f, 0), clip.frames - 1)];
-    const count = v.getUint16(o, true); o += 2;
+    f = Math.min(Math.max(f, 0), clip.frames - 1);
+    const quiet = flipped[f] === 1, src = quiet ? alt : clip;
+    const v = src.view;
+    let o = src.at[f];
+    const count = v.getUint16(o + 1, true); o += 3;
     for (let i = 0; i < count; i++, o += 6) {
       const x0 = Math.round(ox + v.getUint8(o + 2) * scale), y0 = Math.round(oy + v.getUint8(o + 3) * scale);
       const x1 = Math.round(ox + (v.getUint8(o + 2) + v.getUint8(o + 4)) * scale), y1 = Math.round(oy + (v.getUint8(o + 3) + v.getUint8(o + 5)) * scale);
       /* A hair of overlap so neighbours don't show a seam. */
-      out.set(v.getUint16(o, true), { x: x0 - 0.5, y: y0 - 0.5, w: x1 - x0 + 1, h: y1 - y0 + 1 });
+      const raw = v.getUint16(o, true);
+      out.set((raw & 0x7fff) + (quiet ? 0x10000 : 0), { x: x0 - 0.5, y: y0 - 0.5, w: x1 - x0 + 1, h: y1 - y0 + 1, round: (raw & 0x8000) !== 0, quiet });
     }
     return out;
   };
 
   /* Who plays a track that just appeared: the free piece nearest to it and closest in shape, the page's own elements first; a copy only when none is free. */
   const byTrack = new Map<number, Piece>();
+  const kinds = pieces.some((p) => p.round) && pieces.some((p) => !p.round && p.fill >= 0.95);
   const copies = new Map<HTMLElement, number>();
   const cast = (track: number, at: Box, now: number) => {
     const aspect = Math.log(Math.max(at.w, 1) / Math.max(at.h, 1));
@@ -262,13 +298,15 @@ export async function playBadApple(root: Element = document.querySelector("main"
     let best: Piece | null = null, cost = Infinity;
     for (const p of pieces) {
       if (p.track >= 0) continue;
+      /* Round pieces to round elements, blocks to boxy ones (when the page has both kinds). */
+      if (kinds && p.round !== Boolean(at.round)) continue;
       /* Whatever suits this piece's shape right now: proportions first, then filling its box (a card, not a circle or a word), then standing out from the page. Where it was doesn't matter; nothing travels. */
-      const c = 0.5 * Math.abs(p.aspect - aspect) + 0.3 * stretch(p) + (1 - p.fill) * (1.2 + 12 * area) + (1 - Math.min(1, p.seen * 2.5)) * (0.2 + 6 * area) - (p.real ? 0.1 : 0);
+      const c = 0.5 * Math.abs(p.aspect - aspect) + 0.3 * stretch(p) + (at.round ? 0 : (1 - p.fill) * (1.2 + 12 * area)) + (at.quiet ? Math.min(1, p.seen * 2.5) : 1 - Math.min(1, p.seen * 2.5)) * (0.2 + 6 * area) - (p.real ? 0.1 : 0);
       if (c < cost) { cost = c; best = p; }
     }
     if (!best) {
       /* A copy of a rectangular element that stands out from the page; among those, the ones copied least, so it's the whole page. */
-      const suit = (p: Piece) => 0.6 * Math.abs(p.aspect - aspect) + (p.fill < 0.95 ? 10 : 0) + (p.seen < 0.3 ? 5 : 0) + 0.3 * stretch(p) + 0.15 * (copies.get(p.el) ?? 0);
+      const suit = (p: Piece) => 0.6 * Math.abs(p.aspect - aspect) + (at.round ? (p.round ? 0 : 10) : p.fill < 0.95 ? 10 : 0) + ((at.quiet ? p.seen >= 0.3 : p.seen < 0.3) ? 5 : 0) + 0.3 * stretch(p) + 0.15 * (copies.get(p.el) ?? 0);
       let like = pieces[0];
       for (const p of pieces) if (p.real && suit(p) < suit(like)) like = p;
       copies.set(like.el, (copies.get(like.el) ?? 0) + 1);
@@ -299,6 +337,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
       window.removeEventListener("touchmove", block);
       audio.pause();
       layer.remove();
+      back.remove();
       for (const p of pieces) if (p.real) p.el.style.removeProperty("transform");
       restore.reverse().forEach((r) => r());
       playing = null;
@@ -306,10 +345,12 @@ export async function playBadApple(root: Element = document.querySelector("main"
     };
 
     /* The music after a beat, so the page has a moment to come apart; its clock leads when there is music. */
-    let anchor = performance.now() + LEAD;
+    /* ?bad-apple=<seconds> on the page starts it there, to check one scene without the whole song. */
+    const from = Math.max(0, Number(new URLSearchParams(location.search).get("bad-apple")) || 0);
+    let anchor = performance.now() + LEAD - from * 1000;
     let music = false;
     audio.addEventListener("playing", () => { music = true; anchor = performance.now() - audio.currentTime * 1000; });
-    const cue = setTimeout(() => { if (!stop) audio.play().catch(() => { music = false; }); }, LEAD);
+    const cue = setTimeout(() => { if (stop) return; audio.currentTime = from; audio.play().catch(() => { music = false; }); }, LEAD);
 
     let fa = -1, A = new Map<number, Box>();
     const step = () => {
@@ -318,17 +359,18 @@ export async function playBadApple(root: Element = document.querySelector("main"
         const want = audio.currentTime * 1000, have = now - anchor;
         if (Math.abs(want - have) > 60) anchor = now - want;
       }
-      const ft = Math.max(0, ((now - anchor) / 1000) * clip.fps);
+      const ft = Math.max(from * clip.fps, ((now - anchor) / 1000) * clip.fps);
       const f = Math.floor(ft);
       if (!stop && f >= clip.frames) stop = true;
       if (stop && !ending) {
         ending = now; clearTimeout(cue); audio.pause();
+        if (backdrop) backdrop.el.style.display = "none";
         for (const p of pieces) { p.track = -1; p.since = now; }
         byTrack.clear();
       }
 
       if (!ending) {
-        if (f !== fa) { fa = f; A = boxes(f); }
+        if (f !== fa) { fa = f; A = boxes(f); if (backdrop) backdrop.el.style.display = flipped[Math.min(f, clip.frames - 1)] ? "" : "none"; }
         /* Tracks that ended free their pieces; new ones take the nearest free piece. Biggest first, so the page's own elements get the big shapes. */
         for (const [track, p] of byTrack) if (!A.has(track)) { p.track = -1; byTrack.delete(track); }
         for (const [track, box] of A) if (!byTrack.has(track)) cast(track, box, now);
