@@ -986,7 +986,7 @@ private fun Recap(year: WrappedYear, platform: Platform) {
                 }
             }
         }
-        Line("that's a wrap bestie. same time next year? 🌸", Modifier.arrive(1_200))
+        Line("that's a wrap. same time next year? 🌸", Modifier.arrive(1_200))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.arrive(1_400, scaleFrom = .6f)) {
             Pill("Share my year", "share", strong = true) { platform.share(year.share) }
         }
