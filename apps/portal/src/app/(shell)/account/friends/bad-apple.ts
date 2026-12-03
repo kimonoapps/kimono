@@ -3,11 +3,11 @@
  * piece of the page lifts off and becomes the MV, frame for frame.
  *
  * scripts/bad-apple.mjs tiles each frame of the MV exactly with rectangles and
- * gives each rectangle a track id that follows it from frame to frame. Here a
- * track is one element of the page (duplicated when there are more tracks than
- * elements), drawn by a frozen copy of it stretched over its rectangle. On a
- * light page the elements make the white of the MV over an ink stage; on a dark
- * page they make the shadows over a paper one.
+ * gives each rectangle a track id that follows it from frame to frame. Here the
+ * page's own elements play those rectangles: each new one takes the nearest free
+ * element and it flies there, so it's the page itself moving. A copy is made
+ * only when a frame needs more pieces than the page has. The page's background
+ * stays as one colour of the MV.
  */
 
 type Clip = { gw: number; gh: number; fps: number; frames: number; tracks: number; at: Uint32Array; view: DataView };
@@ -51,6 +51,7 @@ function visible(el: Element, r: DOMRect): boolean {
   return cs.visibility !== "hidden" && cs.display !== "none" && Number(cs.opacity) > 0.05;
 }
 function piece(el: Element): boolean {
+  if (Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent!.trim())) return true;
   if (/^(IMG|SVG|CANVAS|VIDEO|PICTURE|BUTTON|A|H1|H2|H3|P|INPUT|TEXTAREA|SELECT|LABEL|Q|NAV)$/i.test(el.tagName)) return true;
   const cs = getComputedStyle(el);
   const bg = cs.backgroundColor;
@@ -115,20 +116,19 @@ function paperOf(root: Element): { color: string; dark: boolean } {
   const dark = matchMedia("(prefers-color-scheme: dark)").matches;
   return { color: dark ? "#111" : "#fff", dark };
 }
-const solid = (color: string) => { const m = color.match(/[\d.]+/g); return Boolean(m) && (m![3] === undefined || Number(m![3]) >= 0.9); };
 
 const lerp = (a: Box, b: Box, t: number): Box => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, w: a.w + (b.w - a.w) * t, h: a.h + (b.h - a.h) * t });
 
 let playing: (() => void) | null = null;
 
 /* A piece is a real element of the page or, only when a frame needs more pieces than the page has, a copy of one. */
-type Piece = { el: HTMLElement; home: Box; aspect: number; real: boolean; cur: Box; track: number; since: number; gone: boolean };
+type Piece = { el: HTMLElement; home: Box; aspect: number; real: boolean; cur: Box; track: number; since: number; gone: boolean; waiting: boolean };
 
 /** Plays it on the page; resolves when it's over (the end, Escape, or a click). */
 export async function playBadApple(root: Element = document.querySelector("main") ?? document.body): Promise<void> {
   if (playing) { playing(); return; }
   const paper = paperOf(root);
-  /* The page's own background is one colour of the MV; its elements, turned over, are the other. */
+  /* The page's own background is one colour of the MV; its elements, as they are, are the other. */
   const clipP = loadClip(!paper.dark);
   const audio = new Audio("/bad-apple/audio.m4a");
   audio.preload = "auto";
@@ -137,7 +137,6 @@ export async function playBadApple(root: Element = document.querySelector("main"
   try { clip = await clipP; } catch { return; }
   if (!els.length) return;
 
-  const look = paper.dark ? "invert(1) hue-rotate(180deg) contrast(.4) brightness(1.4)" : "invert(1) hue-rotate(180deg) contrast(.4) brightness(.42)";
   const restore: (() => void)[] = [];
   const set = (el: HTMLElement, prop: string, value: string) => {
     const was = el.style.getPropertyValue(prop), pri = el.style.getPropertyPriority(prop);
@@ -154,26 +153,19 @@ export async function playBadApple(root: Element = document.querySelector("main"
     if (cs.clipPath !== "none") set(a, "clip-path", "none");
     if (cs.contain !== "none") set(a, "contain", "none");
   }
-  /* What isn't a piece steps out of the picture; the pieces stay. */
-  set(root as HTMLElement, "visibility", "hidden");
 
   const pieces: Piece[] = els.map((el) => {
     const r = el.getBoundingClientRect();
     const home = { x: r.left, y: r.top, w: r.width, h: r.height };
-    set(el, "visibility", "visible");
     set(el, "transform-origin", "0 0");
     set(el, "translate", "none"); set(el, "rotate", "none"); set(el, "scale", "none");
-    set(el, "transition", "filter .35s ease");
+    set(el, "transition", "none");
     set(el, "will-change", "transform");
     set(el, "position", getComputedStyle(el).position === "static" ? "relative" : getComputedStyle(el).position);
     set(el, "z-index", "2147483000");
     set(el, "pointer-events", "none");
-    /* Square and solid, so the pieces fill their rectangles exactly; what's inside keeps its shape. */
-    if (!solid(getComputedStyle(el).backgroundColor)) set(el, "background-color", paper.color);
-    set(el, "border-radius", "0"); set(el, "box-shadow", "none"); set(el, "overflow", "hidden");
-    return { el, home, aspect: Math.log(home.w / home.h), real: true, cur: { ...home }, track: -1, since: 0, gone: false };
+    return { el, home, aspect: Math.log(home.w / home.h), real: true, cur: { ...home }, track: -1, since: 0, gone: false, waiting: true };
   });
-  requestAnimationFrame(() => pieces.forEach((p) => set(p.el, "filter", look)));
 
   /* Copies live in their own layer, frozen so they look right anywhere. */
   const layer = document.createElement("div");
@@ -191,12 +183,12 @@ export async function playBadApple(root: Element = document.querySelector("main"
       t = freeze(src.el, rules) as HTMLElement;
       sheet.textContent = rules.join("\n");
       const st = t.style;
-      st.cssText += `;position:absolute;left:0;top:0;margin:0;box-sizing:border-box;width:${src.home.w}px;height:${src.home.h}px;max-width:none;max-height:none;transform-origin:0 0;will-change:transform;translate:none;rotate:none;scale:none;visibility:visible;filter:${look}`;
+      st.cssText += `;position:absolute;left:0;top:0;margin:0;box-sizing:border-box;width:${src.home.w}px;height:${src.home.h}px;max-width:none;max-height:none;transform-origin:0 0;will-change:transform;translate:none;rotate:none;scale:none;visibility:visible`;
       frozen.set(src.el, t);
     }
     const el = t.cloneNode(true) as HTMLElement;
     layer.appendChild(el);
-    return { el, home: src.home, aspect: src.aspect, real: false, cur: { x: at.x + at.w / 2, y: at.y + at.h / 2, w: 0, h: 0 }, track: -1, since: 0, gone: false };
+    return { el, home: src.home, aspect: src.aspect, real: false, cur: { x: at.x + at.w / 2, y: at.y + at.h / 2, w: 0, h: 0 }, track: -1, since: 0, gone: false, waiting: false };
   };
   const draw = (p: Piece) => {
     const c = p.cur, h = p.home;
@@ -238,7 +230,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
       best = copyOf(like, at);
       pieces.push(best);
     }
-    best.track = track; best.since = now; best.gone = false;
+    best.track = track; best.since = now; best.gone = false; best.waiting = false;
     byTrack.set(track, best);
   };
 
@@ -288,7 +280,6 @@ export async function playBadApple(root: Element = document.querySelector("main"
         ending = now; clearTimeout(cue); audio.pause();
         for (const p of pieces) { p.track = -1; p.since = now; }
         byTrack.clear();
-        pieces.forEach((p) => { if (p.real) p.el.style.setProperty("filter", "none", "important"); });
       }
 
       if (!ending) {
@@ -308,7 +299,9 @@ export async function playBadApple(root: Element = document.querySelector("main"
           target = next ? lerp(box, next, a) : box;
           /* Just cast: it travels there; once there it holds the frame tightly. */
           tau = 26 + 150 * Math.exp(-(now - p.since) / 170);
-        } else { target = { x: p.cur.x + p.cur.w / 2, y: p.cur.y + p.cur.h / 2, w: 0, h: 0 }; tau = 45; }
+        } else if (p.waiting) { target = p.home; tau = 1; }
+        /* Until the MV first needs it, an element stays where it lives on the page. */
+        else { target = { x: p.cur.x + p.cur.w / 2, y: p.cur.y + p.cur.h / 2, w: 0, h: 0 }; tau = 45; }
         const k = 1 - Math.exp(-dt / tau), c = p.cur;
         c.x += (target.x - c.x) * k; c.y += (target.y - c.y) * k; c.w += (target.w - c.w) * k; c.h += (target.h - c.h) * k;
         const off = Math.abs(target.x - c.x) + Math.abs(target.y - c.y) + Math.abs(target.w - c.w) + Math.abs(target.h - c.h);
