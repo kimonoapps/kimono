@@ -88,6 +88,7 @@ export default async function AdminPage() {
         {section("/admin/phone-app", "phone", "#a84d63", "Phone app", "Releases and TestFlight testers", null)}
         {screenRequests ? section("/admin/apps/kimono-watch?view=people", "laptop", "#4e2b37", "Kimono Watch", "Asking for more screens", <span className="k-ink-dot k-wants">{screenRequests} asking</span>) : null}
         {section("/admin/links", "link", "#8a7c77", "People and invites", "Invite someone, reset a password", null)}
+        {section("/admin/bad-apple", "music", "#4e2b37", "Bad Apple", "The music and the video", null)}
       </div>
     </div>
   </AppShell>;

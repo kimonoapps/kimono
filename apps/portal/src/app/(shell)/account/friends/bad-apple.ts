@@ -16,7 +16,7 @@ type Box = { x: number; y: number; w: number; h: number; round?: boolean };
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
 /* The page turning into the MV's opening frame, after the code and before the music. */
 const LEAD = 1600;
-const VIDEO = "/bad-apple/video.mp4";
+const VIDEO = "/bad-apple/media/video.mp4";
 
 /** Calls `run` when the Konami code is typed (not while typing into a field). */
 export function onKonami(run: () => void): () => void {
@@ -200,7 +200,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
   const pageLum = lum(paper.color) ?? (paper.dark ? 0.08 : 0.95);
   /* The page's own background is one colour of the MV; its elements, as they are, are the other. */
   const clipP = loadClip(!paper.dark);
-  const audio = new Audio("/bad-apple/audio.m4a");
+  const audio = new Audio("/bad-apple/media/audio.m4a");
   audio.preload = "auto";
   /* The real MV, to play beside it (b); only where the file is there, like the music. */
   const hasVideo = fetch(VIDEO, { method: "HEAD" }).then((r) => r.ok, () => false);
