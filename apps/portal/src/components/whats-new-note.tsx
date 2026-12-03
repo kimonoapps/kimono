@@ -20,17 +20,21 @@ function markSeen(version: string) {
   listeners.forEach((listener) => listener());
 }
 
-export function WhatsNewNote({ version }: { version: string | null }) {
+export function WhatsNewNote({ version, title, changes, more }: { version: string | null; title: string | null; changes: string[]; more: number }) {
   /* Nothing from the server: only this browser knows what it has seen. */
   const last = useSyncExternalStore(subscribe, seen, () => version);
   if (!version || last === version) return null;
   return <div className="home-new-row">
     <Crossing kind="kakejiku" className="home-new" href="/account/settings/changelog" onClick={() => markSeen(version)}>
       <span className="home-new-dot" aria-hidden="true" />
-      <span><b>Kimono {version}</b> · See what’s new</span>
+      <span><b>Kimono {version}{title ? `: ${title}` : ""}</b> · See what’s new</span>
       <i aria-hidden="true" />
     </Crossing>
     <button type="button" className="home-new-close" aria-label="Dismiss" onClick={() => markSeen(version)}>×</button>
+    {changes.length ? <ul className="home-new-changes">
+      {changes.map((change) => <li key={change}>{change}</li>)}
+      {more ? <li className="home-new-more">and {more} more</li> : null}
+    </ul> : null}
   </div>;
 }
 

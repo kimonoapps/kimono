@@ -58,3 +58,27 @@ row compiles again` shows under **Watch**, marked Fix.
 The table lives in `apps/portal/src/lib/changelog-areas.ts`. Add the area
 there (its tab name, its scopes, its app's id) and add its row here. A tab
 appears once a release has a change filed under it.
+
+## Giving a release a title
+
+A release is its number unless you name it. Tag it with a message and that
+message is its title, in What's new, on Home and in the phone's update prompt:
+
+```bash
+git tag -a v0.41.0 -m "Watch together"
+```
+
+A plain `git tag v0.41.0` has no title. Renaming the GitHub release later also
+works; the next release picks the new name up.
+
+## Who wrote it
+
+Each change names its author. It opens their Kimono profile when:
+
+- the commit's email is their account's email on the Kimono you're reading, or
+- their GitHub profile links to it: add `https://<your kimono>/p/<username>`
+  under "Social accounts" (or as the website) on GitHub. It works from any
+  Kimono, and the next release picks it up.
+
+Otherwise it opens their GitHub.
+

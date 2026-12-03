@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { InkBlot } from "@kimono/ui";
 import { listSessions } from "@/lib/account";
 import { signOutCompletely } from "@/lib/sign-out";
-import { githubOf } from "@/lib/github-links";
 import { runningVersion } from "@/lib/kimono-release";
 import { Crossing } from "@/components/crossing";
 import { LineIcon } from "@/components/line-icon";
@@ -17,7 +16,6 @@ export const metadata = { title: "Settings · You" };
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const { session, account } = await accountContext();
   const { saved } = await searchParams;
-  const github = await githubOf(session.user.username).catch(() => null);
   const signIns = await listSessions(session.user).then((list) => list.length, () => null);
 
   const row = (href: string, icon: Parameters<typeof LineIcon>[0]["name"], tint: string, title: string, detail?: string) =>
@@ -49,7 +47,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     <div className="label">Kimono</div>
     <div className="seg">
       {row("/account/settings/changelog", "clock", "#6f6a8a", "What’s new", runningVersion() ?? undefined)}
-      {row("/account/settings/github", "link", "#5a6672", "GitHub", github ?? "Link your account")}
     </div>
 
     <div className="seg you-signout">

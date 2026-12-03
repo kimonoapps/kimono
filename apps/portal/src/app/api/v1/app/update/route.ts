@@ -1,7 +1,7 @@
 import { portalOrigin } from "@/lib/account";
 import { companionAndroid, readReleases } from "@/lib/app-releases";
 import { updateFor } from "@/lib/app-updates";
-import { releaseNotes } from "@/lib/changelog";
+import { releaseNotes, releaseTitle } from "@/lib/changelog";
 import { syncTestflightIfDue } from "@/lib/testflight";
 
 /**
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
   return Response.json({
     ...update,
     /* What came with it, for the prompt to say: a few lines of What's new. */
-    ...(update.available ? releaseNotes(update.version) : {}),
+    ...(update.available ? { ...releaseNotes(update.version), title: releaseTitle(update.version) } : {}),
     /* Android installs the package itself; an iPhone goes to TestFlight. */
     url: !update.available ? null : platform === "android" ? `${origin}/api/v1/app/packages/${update.build}` : iosLink,
   }, { headers: { "Cache-Control": "no-store" } });

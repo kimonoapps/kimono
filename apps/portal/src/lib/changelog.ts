@@ -3,7 +3,7 @@ import "server-only";
 import written from "./changelog.json";
 import { changeAreas, upkeep, upkeepTypes, type ChangeArea } from "./changelog-areas";
 import { listAccounts } from "./directory";
-import { githubOwners } from "./github-links";
+import { portalOrigin } from "./account";
 import { peopleNamed } from "./people";
 
 /**
@@ -13,10 +13,14 @@ import { peopleNamed } from "./people";
  * and the release workflow runs it before the image is built. Read a few
  * releases at a time: the list only ever grows.
  */
-type Written = { version: string; date: string; phone?: boolean; watchApp?: boolean; changes: { text: string; author: string; email?: string; github?: string }[] };
+type Written = { version: string; title?: string; date: string; phone?: boolean; watchApp?: boolean; changes: { text: string; author: string; email?: string; github?: string; kimono?: string }[] };
 
-/** Who wrote a change: someone here (the commit's email is their account's, or their GitHub is linked), or a name, with their GitHub when it's known. */
-export type ChangeAuthor = { name: string; github?: string; person?: { username: string; name: string; picture: string | null } };
+/**
+ * Who wrote a change: someone here (the commit's email is their account's, or
+ * their GitHub profile links to their profile on this Kimono), their profile
+ * on another Kimono, or a name, with their GitHub when it's known.
+ */
+export type ChangeAuthor = { name: string; github?: string; profile?: string; person?: { username: string; name: string; picture: string | null } };
 /** A change as it reads: what it's about, then the rest of the sentence. */
 export type Change = { title: string; body: string; fix: boolean; by: number };
 /**
@@ -25,7 +29,7 @@ export type Change = { title: string; body: string; fix: boolean; by: number };
  * then its changes, the ones in one area together.
  */
 export type ChangelogRelease = {
-  version: string; date: string;
+  version: string; title: string | null; date: string;
   phone: boolean; watchApp: boolean;
   areas: string[]; count: number; fixes: number;
   groups: { area: string; changes: Change[] }[];
@@ -79,17 +83,20 @@ const releases = (written as Written[]).map((release) => {
 /** The newest release's version: what Home says is new. */
 export const newestRelease = (): string | null => releases[0]?.version ?? null;
 
+/** A release's title, when it was given one. */
+export const releaseTitle = (version: string | null): string | null => releases.find((one) => one.version === version)?.title ?? null;
+
 /**
  * What a phone's update prompt says came with a version: a few of that
  * release's changes (the newest release's when that version has none of its
  * own), the phone's first, what's new before what's fixed. `more` is how many
  * it left out.
  */
-export function releaseNotes(version: string | null, limit = 6): { changes: string[]; more: number } {
+export function releaseNotes(version: string | null, limit = 6, phoneFirst = true): { changes: string[]; more: number } {
   const release = releases.find((one) => one.version === version) ?? releases[0];
   if (!release) return { changes: [], more: 0 };
   const seen = release.changes.filter((change) => change.area !== upkeep.id);
-  const rank = (change: (typeof seen)[number]) => (change.area === "phone" ? 0 : 2) + Number(change.fix);
+  const rank = (change: (typeof seen)[number]) => (phoneFirst && change.area === "phone" ? 0 : 2) + Number(change.fix);
   const titles = [...new Set([...seen].sort((a, b) => rank(a) - rank(b)).map((change) => change.title))];
   return { changes: titles.slice(0, limit), more: Math.max(0, titles.length - limit) };
 }
@@ -115,13 +122,13 @@ export async function changelogPage(from = 0, area?: string): Promise<ChangelogP
     for (const change of release.changes) {
       const key = change.email ?? (change.github ? `@${change.github.toLowerCase()}` : change.author);
       if (!places.has(key)) {
-        places.set(key, authors.push({ name: change.author, github: change.github }) - 1);
+        places.set(key, authors.push({ name: change.author, github: change.github, ...(change.kimono ? { profile: change.kimono } : {}) }) - 1);
         emails.push(change.email);
       }
       groups.set(change.area, [...groups.get(change.area) ?? [], { title: change.title, body: change.body, fix: change.fix, by: places.get(key)! }]);
     }
     return {
-      version: release.version,
+      version: release.version, title: release.title ?? null,
       phone: Boolean(release.phone), watchApp: Boolean(release.watchApp),
       ...release.summary,
       date: Number.isNaN(at.getTime()) ? "" : day.format(at),
@@ -130,16 +137,16 @@ export async function changelogPage(from = 0, area?: string): Promise<ChangelogP
     };
   });
 
-  /* The authors who are people here: a commit written under an account's email
-     is that person's; failing that, a GitHub account linked in Settings. The
-     email itself stays on the server. */
+  /* The authors who are people here: a commit written under an account's
+     email is that person's; failing that, their GitHub profile's link to a
+     profile on this Kimono. The email itself stays on the server. */
   const byEmail = emails.some(Boolean) ? new Map((await listAccounts()).filter((account) => account.email).map((account) => [account.email.toLowerCase(), account.username])) : new Map<string, string>();
-  const owners = authors.some((author) => author.github) ? await githubOwners().catch(() => new Map<string, string>()) : new Map<string, string>();
-  const whose = authors.map((author, place) => byEmail.get(emails[place] ?? "") ?? owners.get(author.github?.toLowerCase() ?? ""));
+  const here = `${portalOrigin()}/p/`;
+  const whose = authors.map((author, place) => byEmail.get(emails[place] ?? "") ?? (author.profile?.startsWith(here) ? decodeURIComponent(author.profile.slice(here.length)) : undefined));
   const usernames = whose.flatMap((username) => username ?? []);
-  const here = usernames.length ? await peopleNamed(usernames).catch(() => []) : [];
+  const people = usernames.length ? await peopleNamed(usernames).catch(() => []) : [];
   authors.forEach((author, place) => {
-    const person = here.find((one) => one.username === whose[place]);
+    const person = people.find((one) => one.username === whose[place]);
     if (person) author.person = { username: person.username, name: person.name, picture: person.picture };
   });
   return { releases: page, authors, next: start + perPage < within.length ? start + perPage : null };

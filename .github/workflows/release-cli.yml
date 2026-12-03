@@ -100,7 +100,9 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" --clobber dist/kimono_linux_amd64 dist/kimono_linux_arm64 dist/SHA256SUMS dist/SHA256SUMS.sig
           else
-            gh release create "$TAG" --generate-notes dist/kimono_linux_amd64 dist/kimono_linux_arm64 dist/SHA256SUMS dist/SHA256SUMS.sig
+            # An annotated tag's message is the release's title (scripts/changelog.mjs reads the same).
+            TITLE="$(git for-each-ref "refs/tags/$TAG" --format='%(if:equals=tag)%(objecttype)%(then)%(contents:subject)%(end)')"
+            gh release create "$TAG" --title "${TITLE:-$TAG}" --generate-notes dist/kimono_linux_amd64 dist/kimono_linux_arm64 dist/SHA256SUMS dist/SHA256SUMS.sig
           fi
 
   # The Kimono app for Android, signed and attached to the release, numbered

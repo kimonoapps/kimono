@@ -76,7 +76,7 @@ function Release({ release, areas, tab, latest }: { release: Shown; areas: Loade
   const amount = [release.count ? `${release.count} ${release.count === 1 ? "change" : "changes"}` : "", release.fixes ? `${release.fixes} ${release.fixes === 1 ? "fix" : "fixes"}` : ""].filter(Boolean).join(", ");
   const apps = [release.phone ? "phone app" : "", release.watchApp ? "Kimono Watch" : ""].filter(Boolean);
   return <section className="wn-release">
-    <h2>{release.version}</h2>
+    <h2>{release.version}{release.title ? <span className="wn-title">{release.title}</span> : null}</h2>
     <p className="wn-about">
       {[release.date, amount].filter(Boolean).join(" · ")}
       {writers.length === 1 ? <> · <By author={release.authors[writers[0]]} /></> : null}
@@ -114,6 +114,8 @@ function By({ author }: { author?: ChangeAuthor }) {
   if (author.person) return <Crossing kind="kakejiku" className="wn-by" href={`/p/${encodeURIComponent(author.person.username)}`}>
     <Portrait name={author.person.name} username={author.person.username} picture={author.person.picture} size={18} frame={false} />{author.person.name}
   </Crossing>;
+  /* eslint-disable-next-line no-restricted-syntax -- their own Kimono opens beside this one, in a new tab; there is no crossing to make. */
+  if (author.profile) return <a className="wn-by" href={author.profile} target="_blank" rel="noreferrer">{author.name}</a>;
   /* eslint-disable-next-line no-restricted-syntax -- a GitHub profile opens beside Kimono, in a new tab; there is no crossing to make. */
   if (author.github) return <a className="wn-by" href={`https://github.com/${author.github}`} target="_blank" rel="noreferrer">{author.github}</a>;
   return <span className="wn-by">{author.name}</span>;

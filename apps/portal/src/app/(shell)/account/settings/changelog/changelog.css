@@ -9,6 +9,7 @@
 
 .whats-new .wn-release { margin-top: 40px; content-visibility: auto; contain-intrinsic-size: auto 720px; }
 .whats-new .wn-tabs + .wn-release, .whats-new .topbar + .wn-release { margin-top: 28px; }
+.whats-new .wn-title { margin-left: 12px; font-weight: 400; color: var(--on-surface-variant); }
 .whats-new .wn-release h2 { margin: 0 0 6px 20px; font-size: 24px; line-height: 1.15; letter-spacing: -.01em; font-variant-numeric: lining-nums; }
 /* When it came out, how much changed, who wrote it: one quiet line. */
 .whats-new .wn-about { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .35em; margin: 0 20px; font-size: 14px; line-height: 1.5; color: var(--on-surface-variant); }
