@@ -18,12 +18,20 @@ const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "Ar
 const LEAD = 1600;
 const VIDEO = "/bad-apple/media/video.mp4";
 
-/** Calls `run` when the Konami code is typed (not while typing into a field). */
+/**
+ * Calls `run` when the Konami code is typed, in one go: a pause of more than a couple of seconds, a key
+ * held down, a shortcut or anything typed into a field starts it over. (Before, keys typed into a field
+ * were passed over, so arrows pressed around a page now and a "b" and an "a" much later could set it off.)
+ */
 export function onKonami(run: () => void): () => void {
-  let at = 0;
+  let at = 0, last = 0;
   const key = (e: KeyboardEvent) => {
     const t = e.target as HTMLElement | null;
-    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    const typing = Boolean(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.closest?.("[role=textbox]")));
+    const skip = typing || e.repeat || e.metaKey || e.ctrlKey || e.altKey || typeof e.key !== "string";
+    if (skip || e.timeStamp - last > 2000) at = 0;
+    last = e.timeStamp;
+    if (skip) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     at = k === KONAMI[at] ? at + 1 : k === KONAMI[0] ? (at === 2 ? 2 : 1) : 0;
     if (at === KONAMI.length) { at = 0; run(); }
@@ -193,23 +201,44 @@ const tone = (white: boolean, level = mono, own = white ? 0.9 : 0.1) => {
 /* A piece is a real element of the page or, only when a frame needs more pieces than the page has, a copy of one. */
 type Piece = { tone?: string; el: HTMLElement; home: Box; aspect: number; fill: number; round: boolean; seen: number; lum: number; opaque: number; real: boolean; src: HTMLElement; cur: Box; track: number; since: number; gone: boolean; waiting: boolean };
 
-/** Plays it on the page; resolves when it's over (the end, Escape, or a click). */
+/* While one is getting ready (the frames take a moment to arrive), the code typed again doesn't start a second. */
+let starting = false;
+/* What a run has changed on the page so far, to put back if it breaks before it can end itself. */
+let undo: (() => void)[] | null = null;
+
+/** Plays it on the page; resolves when it's over (the end, Escape, or a click). The code again while it plays ends it. */
 export async function playBadApple(root: Element = document.querySelector("main") ?? document.body): Promise<void> {
   if (playing) { playing(); return; }
+  if (starting) return;
+  starting = true;
+  try { await perform(root); } catch (error) {
+    undo?.reverse().forEach((put) => { try { put(); } catch { /* the rest still go back */ } });
+    document.querySelectorAll("[data-bad-apple]").forEach((made) => made.remove());
+    playing = null;
+    console.error(error);
+  } finally { starting = false; undo = null; }
+}
+
+async function perform(root: Element): Promise<void> {
   const paper = paperOf(root);
   const pageLum = lum(paper.color) ?? (paper.dark ? 0.08 : 0.95);
   /* The page's own background is one colour of the MV; its elements, as they are, are the other. */
   const clipP = loadClip(!paper.dark);
   const audio = new Audio("/bad-apple/media/audio.m4a");
   audio.preload = "auto";
+  /* Started (silent) on the keypress itself, then held: some browsers only let a page play sound it asked for on a gesture, and by the time the music is due the keypress is long over. */
+  let priming = true;
+  audio.muted = true;
+  audio.play().then(() => { if (priming) audio.pause(); }, () => {});
   /* The real MV, to play beside it (b); only where the file is there, like the music. */
   const hasVideo = fetch(VIDEO, { method: "HEAD" }).then((r) => r.ok, () => false);
   const { picked: els, opened: boxes0 } = gather(root);
   let clip: Clip;
-  try { clip = await clipP; } catch { return; }
-  if (!els.length) return;
+  try { clip = await clipP; } catch { priming = false; audio.pause(); return; }
+  if (!els.length) { priming = false; audio.pause(); return; }
 
   const restore: (() => void)[] = [];
+  undo = restore;
   const set = (el: HTMLElement, prop: string, value: string) => {
     const was = el.style.getPropertyValue(prop), pri = el.style.getPropertyPriority(prop);
     el.style.setProperty(prop, value, "important");
@@ -335,7 +364,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
   const ground = document.createElement("div");
   ground.setAttribute("aria-hidden", "true");
   ground.style.cssText = `position:fixed;inset:0;z-index:2147482970;pointer-events:none;background:${paper.dark ? "#000" : "#fff"}`;
-  document.body.appendChild(ground);
+  ground.dataset.badApple = ""; document.body.appendChild(ground);
   /* A quiet line at the foot of the screen says what the wheel does and where it's at. */
   const hint = document.createElement("div");
   hint.setAttribute("aria-hidden", "true");
@@ -343,14 +372,14 @@ export async function playBadApple(root: Element = document.querySelector("main"
   const value = document.createElement("span");
   value.style.cssText = "font-variant-numeric:tabular-nums";
   hint.append("contrast: ", value, " (use scrollwheel)");
-  document.body.appendChild(hint);
+  hint.dataset.badApple = ""; document.body.appendChild(hint);
   /* The real MV in the right half, the same size as the animation in the left, muted and kept on its clock. */
   const video = (await hasVideo) ? document.createElement("video") : null;
   if (video) {
     video.muted = true; video.playsInline = true; video.preload = "auto"; video.src = VIDEO;
     video.setAttribute("aria-hidden", "true");
     video.style.cssText = `position:fixed;left:${innerWidth / 2}px;top:0;width:${innerWidth / 2}px;height:${innerHeight}px;object-fit:contain;background:#000;z-index:2147483005;pointer-events:none;display:none`;
-    document.body.appendChild(video);
+    video.dataset.badApple = ""; document.body.appendChild(video);
     hint.append(" · b for side by side");
   }
   let side = false;
@@ -441,7 +470,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
   const deco = document.createElement("div");
   deco.setAttribute("aria-hidden", "true");
   deco.style.cssText = "position:fixed;inset:0;z-index:2147483020;pointer-events:none;overflow:hidden;contain:strict";
-  document.body.appendChild(deco);
+  deco.dataset.badApple = ""; document.body.appendChild(deco);
   const pool = new Map<HTMLElement, Piece[]>();
   const idle = new Set<Piece>();
   let decoLook = "";
@@ -584,6 +613,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
       hint.remove();
       for (const p of pieces) if (p.real) p.el.style.removeProperty("transform");
       restore.reverse().forEach((r) => r());
+      undo = null;
       playing = null;
       resolve();
     };
@@ -603,8 +633,8 @@ export async function playBadApple(root: Element = document.querySelector("main"
     const gap = ((first - f0) / clip.fps) * 1000, lead = Math.max(0, LEAD - gap), span = lead + gap;
     let anchor = performance.now() + lead - from * 1000;
     let music = false;
-    audio.addEventListener("playing", () => { music = true; anchor = performance.now() - audio.currentTime * 1000; });
-    const play = () => { if (stop) return; audio.currentTime = from; audio.play().catch(() => { music = false; }); };
+    audio.addEventListener("playing", () => { if (priming) return; music = true; anchor = performance.now() - audio.currentTime * 1000; });
+    const play = () => { if (stop) return; priming = false; audio.muted = false; audio.currentTime = from; audio.play().catch(() => { music = false; }); };
     const cue = setTimeout(play, lead);
 
     let fa = -1, A = new Map<number, Box>();
