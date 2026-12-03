@@ -62,12 +62,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.luminance
@@ -82,6 +85,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kimono.data.Platform
@@ -186,11 +192,13 @@ fun WrappedScreen(year: WrappedYear, platform: Platform, back: () -> Unit) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp, vertical = 8.dp)) {
             /* The bars: one per slide, the one playing filling as it goes. */
             Row(Modifier.fillMaxWidth().height(3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                val bar = WrapPaper
                 slides.indices.forEach { i ->
-                    val fill = when { i < at -> 1f; i == at -> if (at == slides.lastIndex) 1f else played.value; else -> 0f }
-                    Box(Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(WrapPaper.copy(alpha = .3f))) {
-                        Box(Modifier.fillMaxHeight().fillMaxWidth(fill).background(WrapPaper))
-                    }
+                    /* The filling one reads the clock only while drawing, so playing never recomposes the screen. */
+                    Box(Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(bar.copy(alpha = .3f)).drawBehind {
+                        val fill = when { i < at -> 1f; i == at -> if (at == slides.lastIndex) 1f else played.value; else -> 0f }
+                        drawRect(bar, size = Size(size.width * fill, size.height))
+                    })
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -255,20 +263,69 @@ private fun shareOf(year: WrappedYear, s: WrappedSlide) = listOfNotNull(
 
 /* ── what moves behind the words ── */
 
+/*
+ * The petals are Kimono's inked ones (a wash, a pooled rim, a broken brush
+ * edge): far too much to draw dozens of times a frame. Each is painted once
+ * into a small picture, and the frames only move the pictures around.
+ */
+@Composable
+private fun petalSprites(): List<ImageBitmap> {
+    val density = LocalDensity.current
+    return remember(density) {
+        val px = with(density) { 40.dp.toPx() }.toInt().coerceAtLeast(8)
+        List(6) { k ->
+            val bitmap = ImageBitmap(px, px)
+            CanvasDrawScope().draw(density, LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(bitmap), Size(px.toFloat(), px.toFloat())) {
+                translate(px / 2f, px / 2f) { drawInkPetal(InkPetalMark(0x5a4 + k * 7919), px * .92f, 1f) }
+            }
+            bitmap
+        }
+    }
+}
+
+/** Seigaiha (the kimono wave pattern) painted once at this size and colour; it repeats every [period] px across. */
+private class Waves(val bitmap: ImageBitmap, val period: Float, val w: Int, val h: Int, val colour: Color)
+
+private fun wavesOf(w: Int, h: Int, colour: Color, density: androidx.compose.ui.unit.Density): Waves {
+    val r = w * .16f
+    val bitmap = ImageBitmap(w + (r * 4).toInt(), h)
+    CanvasDrawScope().draw(density, LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(bitmap), Size(bitmap.width.toFloat(), h.toFloat())) {
+        val stroke = Stroke(r * .07f)
+        var row = 0
+        var y = -r
+        while (y < h + r) {
+            var x = if (row % 2 == 0) 0f else r
+            while (x < bitmap.width + r) {
+                repeat(3) { k ->
+                    val rr = r * (1f - k * .3f)
+                    drawArc(colour, 180f, 180f, false, Offset(x - rr, y - rr), Size(rr * 2, rr * 2), style = stroke)
+                }
+                x += r * 2
+            }
+            y += r * .55f
+            row++
+        }
+    }
+    return Waves(bitmap, r * 2, w, h, colour)
+}
+
 /**
  * Behind every slide, never still and always Kimono: sakura petals drifting
- * down, seigaiha waves (the kimono pattern) rolling past, ripples on a pond, a
- * storm of petals, or a rising sun. A branch of blossom leans in on some.
+ * down, seigaiha waves rolling past, ripples on a pond, a storm of petals, or a
+ * rising sun. A branch of blossom leans in on some.
  */
 @Composable
 private fun Backdrop(at: Int, kind: String) {
     val fg = WrapPaper
     val accent = WrapAccent
     val light = LocalTone.current.light
+    val density = LocalDensity.current
+    val sprites = petalSprites()
+    val waves = remember { arrayOfNulls<Waves>(1) }
     val t = rememberInfiniteTransition(label = "backdrop")
-    val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(30_000, easing = LinearEasing)), label = "spin")
-    val breathe by t.animateFloat(0f, 1f, infiniteRepeatable(tween(4_000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe")
-    val flow by t.animateFloat(0f, 1f, infiniteRepeatable(tween(14_000, easing = LinearEasing)), label = "flow")
+    val spin = t.animateFloat(0f, 360f, infiniteRepeatable(tween(30_000, easing = LinearEasing)), label = "spin")
+    val breathe = t.animateFloat(0f, 1f, infiniteRepeatable(tween(4_000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe")
+    val flow = t.animateFloat(0f, 1f, infiniteRepeatable(tween(14_000, easing = LinearEasing)), label = "flow")
     val style = when (kind) {
         "spotlight" -> 4
         "intro", "badges", "persona", "recap" -> 3
@@ -276,58 +333,46 @@ private fun Backdrop(at: Int, kind: String) {
         "marquee", "clock" -> 1
         else -> listOf(0, 1, 0, 2, 0)[at % 5]
     }
-    val petals = remember { List(28) { InkPetalMark(0x5a4 + it * 7919) } }
     Box(Modifier.fillMaxSize()) {
+        /* Animated values are read only while drawing, so the frames never recompose anything. */
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
             val big = max(w, h)
-            /* Petals, each on its own fall: [count] of them, [speed] times the base, blown by [wind]. */
+            val f0 = flow.value
+            val turn = spin.value
             fun fall(count: Int, speed: Float, wind: Float, alpha: Float) = repeat(count) { i ->
                 val lane = (i * 37 % 100) / 100f
-                val f = (flow * speed + i * .173f) % 1f
+                val f = (f0 * speed + i * .173f) % 1f
                 val x = w * lane + wind * f * w * .5f + sin(((f * 2 + i * .3f) * PI).toFloat()) * 30f
                 val y = f * (h + 160f) - 80f
+                val px = (22 + i % 4 * 7).dp.toPx().toInt()
                 translate(x, y) {
-                    turned(spin * (if (i % 2 == 0) 2f else -1.5f) + i * 47f, Offset.Zero) {
-                        drawInkPetal(petals[i % petals.size], (22 + i % 4 * 7).dp.toPx(), alpha)
+                    turned(turn * (if (i % 2 == 0) 2f else -1.5f) + i * 47f, Offset.Zero) {
+                        drawImage(sprites[i % sprites.size], dstOffset = IntOffset(-px / 2, -px / 2), dstSize = IntSize(px, px), alpha = alpha)
                     }
                 }
             }
             when (style) {
-                0 -> fall(12, 1f, .2f, .9f)
+                0 -> fall(9, 1f, .2f, .9f)
                 1 -> {
-                    /* Seigaiha: rows of scales, each three arcs deep, the rows overlapping like waves, rolling sideways. */
-                    val r = w * .14f
-                    val stroke = Stroke(r * .07f)
-                    var row = 0
-                    var y = -r
-                    while (y < h + r) {
-                        val shift = (if (row % 2 == 0) 0f else r) + flow * r * 2
-                        var x = -r * 3 + shift % (r * 2)
-                        while (x < w + r * 2) {
-                            repeat(3) { k ->
-                                val rr = r * (1f - k * .3f)
-                                drawArc(fg.copy(alpha = .08f), 180f, 180f, false, Offset(x - rr, y - rr), Size(rr * 2, rr * 2), style = stroke)
-                            }
-                            x += r * 2
-                        }
-                        y += r * .55f
-                        row++
-                    }
+                    val colour = fg.copy(alpha = .08f)
+                    val cached = waves[0]
+                    val pattern = if (cached != null && cached.w == w.toInt() && cached.h == h.toInt() && cached.colour == colour) cached
+                        else wavesOf(w.toInt(), h.toInt(), colour, density).also { waves[0] = it }
+                    drawImage(pattern.bitmap, Offset(-pattern.period * 2 + (f0 * pattern.period * 2) % pattern.period, 0f))
                 }
                 2 -> {
                     repeat(6) { k ->
-                        val rr = ((k + flow * 3 % 1f) / 6f) * big * .75f
+                        val rr = ((k + f0 * 3 % 1f) / 6f) * big * .75f
                         drawCircle(fg.copy(alpha = (.14f * (1f - rr / (big * .75f))).coerceAtLeast(0f)), rr, Offset(w * .5f, h * .45f), style = Stroke(w * .012f))
                     }
-                    fall(5, .7f, 0f, .8f)
+                    fall(4, .7f, 0f, .8f)
                 }
-                3 -> fall(28, 2.2f, .9f, .95f)
+                3 -> fall(16, 2.2f, .9f, .95f)
                 else -> {
-                    /* A rising sun in suō, turning rays around it. */
                     val c = Offset(w / 2, h * .36f)
-                    turned(spin, c) {
+                    turned(turn, c) {
                         val rays = 16
                         repeat(rays) { k ->
                             if (k % 2 == 0) {
@@ -343,18 +388,18 @@ private fun Backdrop(at: Int, kind: String) {
                             }
                         }
                     }
-                    drawCircle((if (light) Kata.suo else Kata.sakura).copy(alpha = .35f), w * (.34f + .03f * breathe), c)
-                    fall(6, .8f, .3f, .85f)
+                    drawCircle((if (light) Kata.suo else Kata.sakura).copy(alpha = .35f), w * (.34f + .03f * breathe.value), c)
+                    fall(5, .8f, .3f, .85f)
                 }
             }
         }
-        /* A branch of blossom leaning in from a corner, swaying. */
+        /* A branch of blossom leaning in from a corner, swaying (in its layer, without recomposing). */
         if (style == 0 || style == 2 || style == 4) {
-            val sway = (breathe - .5f) * 6f
+            val right = at % 2 == 0
             KimonoBranch(
                 220.dp, tint = (if (light) Kata.suoDeep else accent).copy(alpha = .22f),
-                modifier = Modifier.align(if (at % 2 == 0) Alignment.BottomEnd else Alignment.BottomStart).offset(x = if (at % 2 == 0) 50.dp else (-50).dp, y = 40.dp)
-                    .rotate(sway + if (at % 2 == 0) -20f else 200f),
+                modifier = Modifier.align(if (right) Alignment.BottomEnd else Alignment.BottomStart).offset(x = if (right) 50.dp else (-50).dp, y = 40.dp)
+                    .graphicsLayer { rotationZ = (breathe.value - .5f) * 6f + if (right) -20f else 200f },
             )
         }
     }
@@ -365,12 +410,12 @@ private fun Backdrop(at: Int, kind: String) {
 private fun Burst(size: Dp, color: Color = WrapPaper, points: Int = 5, content: @Composable () -> Unit) {
     val heart = WrapAccent
     val t = rememberInfiniteTransition(label = "hana")
-    val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(24_000, easing = LinearEasing)), label = "hanaSpin")
+    val spin = t.animateFloat(0f, 360f, infiniteRepeatable(tween(24_000, easing = LinearEasing)), label = "hanaSpin")
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val c = Offset(this.size.width / 2, this.size.height / 2)
             val r = this.size.minDimension / 2
-            turned(spin, c) {
+            turned(spin.value, c) {
                 repeat(5) { k ->
                     val a = (k * 72f / 180f * PI).toFloat()
                     fun at(x: Float, y: Float) = Offset(c.x + (x * cos(a) - y * sin(a)) * r, c.y + (x * sin(a) + y * cos(a)) * r)
@@ -472,7 +517,7 @@ private fun Line(text: String, modifier: Modifier = Modifier, align: TextAlign =
 @Composable
 private fun Intro(s: WrappedSlide) {
     val t = rememberInfiniteTransition(label = "intro")
-    val wobble by t.animateFloat(-4f, 4f, infiniteRepeatable(tween(1_800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "wobble")
+    val wobble = t.animateFloat(-4f, 4f, infiniteRepeatable(tween(1_800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "wobble")
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Kicker(s.kicker, Modifier.arrive(0))
         Row {
@@ -480,7 +525,7 @@ private fun Intro(s: WrappedSlide) {
                 Text(
                     c.toString(), fontSize = 110.sp, fontWeight = FontWeight.Bold, color = WrapPaper,
                     style = MaterialTheme.typography.displayLarge.copy(fontFamily = WrapDisplay),
-                    modifier = Modifier.arrive(200 + i * 160, dy = -260f, scaleFrom = .4f, tilt = if (i % 2 == 0) -30f else 30f).rotate(if (i % 2 == 0) wobble else -wobble),
+                    modifier = Modifier.arrive(200 + i * 160, dy = -260f, scaleFrom = .4f, tilt = if (i % 2 == 0) -30f else 30f).graphicsLayer { rotationZ = if (i % 2 == 0) wobble.value else -wobble.value },
                 )
             }
         }
@@ -535,7 +580,7 @@ private fun ItemRow(item: WrappedItem, modifier: Modifier = Modifier) {
 @Composable
 private fun Marquee(s: WrappedSlide) {
     val t = rememberInfiniteTransition(label = "marquee")
-    val run by t.animateFloat(0f, 1f, infiniteRepeatable(tween(9_000, easing = LinearEasing)), label = "run")
+    val run = t.animateFloat(0f, 1f, infiniteRepeatable(tween(9_000, easing = LinearEasing)), label = "run")
     val word = (s.unit?.substringBefore(" ·")?.uppercase() ?: s.kicker.uppercase())
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(Modifier.fillMaxSize().clipToBounds(), verticalArrangement = Arrangement.SpaceEvenly) {
@@ -544,7 +589,7 @@ private fun Marquee(s: WrappedSlide) {
                 Text(
                     List(8) { word }.joinToString("  ✦  "), maxLines = 1, softWrap = false, fontSize = 44.sp, fontWeight = FontWeight.Bold,
                     color = WrapPaper.copy(alpha = if (row == 2) .0f else .1f), style = MaterialTheme.typography.displaySmall.copy(fontFamily = WrapDisplay),
-                    modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true).graphicsLayer { translationX = dir * run * 1_400f - if (dir > 0) 1_400f else 0f },
+                    modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true).graphicsLayer { translationX = dir * run.value * 1_400f - if (dir > 0) 1_400f else 0f },
                 )
             }
         }
@@ -773,10 +818,10 @@ private fun Chat(s: WrappedSlide) {
 @Composable
 private fun Spotlight(s: WrappedSlide) {
     val t = rememberInfiniteTransition(label = "spot")
-    val bob by t.animateFloat(-10f, 10f, infiniteRepeatable(tween(2_200, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "bob")
+    val bob = t.animateFloat(-10f, 10f, infiniteRepeatable(tween(2_200, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "bob")
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Kicker(s.kicker, Modifier.arrive(0))
-        Box(Modifier.arrive(200, scaleFrom = .3f, tilt = 25f).graphicsLayer { translationY = bob }, contentAlignment = Alignment.Center) {
+        Box(Modifier.arrive(200, scaleFrom = .3f, tilt = 25f).graphicsLayer { translationY = bob.value }, contentAlignment = Alignment.Center) {
             val image = s.image
             if (image != null) Cover(image, 210.dp, round = false)
             else Box(Modifier.size(210.dp).rotate(-6f).clip(RoundedCornerShape(36.dp)).background(WrapPaper), contentAlignment = Alignment.Center) {
@@ -796,13 +841,13 @@ private fun inkFor(s: WrappedSlide) = inkHex(s.color)
 @Composable
 private fun Countdown(s: WrappedSlide) {
     val t = rememberInfiniteTransition(label = "vinyl")
-    val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(4_000, easing = LinearEasing)), label = "vinylSpin")
+    val spin = t.animateFloat(0f, 360f, infiniteRepeatable(tween(4_000, easing = LinearEasing)), label = "vinylSpin")
     val items = s.items.take(5)
     val step = 700
     val landed = after(400 + items.size * step)
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Kicker(s.kicker, Modifier.arrive(0))
-        Box(Modifier.size(150.dp).arrive(100, scaleFrom = .4f).rotate(spin), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(150.dp).arrive(100, scaleFrom = .4f).graphicsLayer { rotationZ = spin.value }, contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 drawCircle(Color(0xFF111111))
                 repeat(6) { k -> drawCircle(Color.White.copy(alpha = .06f), size.minDimension / 2 * (.5f + k * .08f), style = Stroke(1.5f)) }
@@ -839,7 +884,7 @@ private fun Countdown(s: WrappedSlide) {
 @Composable
 private fun Graveyard(s: WrappedSlide) {
     val t = rememberInfiniteTransition(label = "graves")
-    val sway by t.animateFloat(-2f, 2f, infiniteRepeatable(tween(2_600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "sway")
+    val sway = t.animateFloat(-2f, 2f, infiniteRepeatable(tween(2_600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "sway")
     val stones = s.items.take(6)
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Kicker(s.kicker, Modifier.arrive(0))
@@ -852,7 +897,7 @@ private fun Graveyard(s: WrappedSlide) {
                 three.forEachIndexed { k, item ->
                     val i = row * 3 + k
                     Column(
-                        Modifier.width(98.dp).height(if (i % 2 == 0) 128.dp else 116.dp).arrive(600 + i * 380, dy = 260f).rotate(if (i % 2 == 0) sway else -sway)
+                        Modifier.width(98.dp).height(if (i % 2 == 0) 128.dp else 116.dp).arrive(600 + i * 380, dy = 260f).graphicsLayer { rotationZ = if (i % 2 == 0) sway.value else -sway.value }
                             .clip(RoundedCornerShape(topStart = 49.dp, topEnd = 49.dp, bottomStart = 4.dp, bottomEnd = 4.dp)).background(WrapPaper.copy(alpha = .88f)).padding(8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                     ) {
