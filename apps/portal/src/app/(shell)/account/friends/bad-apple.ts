@@ -228,6 +228,12 @@ export async function playBadApple(root: Element = document.querySelector("main"
 
   /* The page holds still underneath: every element's place is measured once, and the wheel is the contrast's. */
   set(document.documentElement, "overflow", "hidden");
+  set(document.documentElement, "overscroll-behavior", "none");
+  set(document.body, "overscroll-behavior", "none");
+  const sx = scrollX, sy = scrollY;
+  const hold = () => { if (scrollX !== sx || scrollY !== sy) scrollTo(sx, sy); };
+  addEventListener("scroll", hold);
+  restore.push(() => removeEventListener("scroll", hold));
   /* A box opened up into its pieces leaves no card behind. */
   for (const el of boxes0) { set(el, "background", "none"); set(el, "border-color", "transparent"); set(el, "box-shadow", "none"); }
   const pieces: Piece[] = els.map((el) => {
@@ -308,7 +314,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
   /* A quiet line at the foot of the screen says what the wheel does and where it's at. */
   const hint = document.createElement("div");
   hint.setAttribute("aria-hidden", "true");
-  hint.style.cssText = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;color:#fff;mix-blend-mode:difference;font:500 13px/1 system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap;opacity:.85";
+  hint.style.cssText = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;color:#fff;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:6px;font:500 13px/1 system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap";
   const value = document.createElement("span");
   value.style.cssText = "font-variant-numeric:tabular-nums";
   hint.append("contrast: ", value, " (use scrollwheel)");
@@ -367,31 +373,33 @@ export async function playBadApple(root: Element = document.querySelector("main"
   const cast = (track: number, at: Box) => {
     const aspect = Math.log(Math.max(at.w, 1) / Math.max(at.h, 1));
     const area = (at.w * at.h) / (innerWidth * innerHeight);
-    /* How far an element has to be resized to play it: an element near its size first. */
+    /* How much a piece is the figure's body rather than an edge: the body takes turns across the page, edges take the best fit. */
     const mix = Math.min(1, area * 60);
-    const stretch = (p: Piece) => Math.abs(Math.log(Math.max(at.w, 1) / p.home.w)) + Math.abs(Math.log(Math.max(at.h, 1) / p.home.h));
-    let best: Piece | null = null, cost = Infinity;
+    /* How far an element has to be resized to play it: an element near its size first (the body minds less). */
+    const stretch = (p: Piece) => (Math.abs(Math.log(Math.max(at.w, 1) / p.home.w)) + Math.abs(Math.log(Math.max(at.h, 1) / p.home.h))) * (1 - 0.7 * mix);
     /* Solid and standing out from the page, whatever the wheel says, so turning it back down never leaves a dark card as a hole. */
     const fit = (p: Piece, seen: number) => p.opaque >= 0.5 && p.seen >= seen;
+    /* Whatever suits this piece's shape right now: proportions first, then filling its box (a card, not a circle or a word), then standing out from the page, then (for the body) an element that isn't already everywhere. Where it was doesn't matter; nothing travels. */
+    const costOf = (p: Piece) => 0.5 * Math.abs(p.aspect - aspect) + 0.3 * stretch(p) + (at.round ? 0 : (1 - p.fill) * (1.2 + 12 * area)) + (1 - Math.min(1, p.seen * 2.5)) * (0.2 + 6 * area) + (1 - p.opaque) * (1.5 + 12 * area) + mix * (live.get(p.src) ?? 0);
+    let best: Piece | null = null, cost = Infinity;
     for (const p of pieces) {
       if (p.track >= 0) continue;
       /* Round pieces to round elements, blocks to boxy ones (when the page has both kinds). */
       if (kinds && p.round !== Boolean(at.round)) continue;
       /* Nothing see-through or nearly the page's own colour: it reads as a hole in the figure, not part of it. */
       if (!fit(p, 0.15)) continue;
-      /* Whatever suits this piece's shape right now: proportions first, then filling its box (a card, not a circle or a word), then standing out from the page. Where it was doesn't matter; nothing travels. */
-      const c = 0.5 * Math.abs(p.aspect - aspect) + 0.3 * stretch(p) + (at.round ? 0 : (1 - p.fill) * (1.2 + 12 * area)) + (1 - Math.min(1, p.seen * 2.5)) * (0.2 + 6 * area) + (1 - p.opaque) * (1.5 + 12 * area) + 0.6 * mix * (live.get(p.src) ?? 0) - (p.real ? 0.1 : 0);
+      const c = costOf(p) - (p.real ? 0.1 : 0);
       if (c < cost) { cost = c; best = p; }
     }
-    if (!best) {
-      /*
-       * A copy of a solid element that stands out from the page (never a dark or see-through one, however often the
-       * others have been copied); among those, the ones copied least, so it's the whole page.
-       */
-      const good = (p: Piece) => p.real && fit(p, 0.3);
-      const suit = (p: Piece) => 0.6 * Math.abs(p.aspect - aspect) + (at.round ? (p.round ? 0 : 10) : p.fill < 0.95 ? 1.5 : 0) + (good(p) ? 0 : 100) + 0.3 * stretch(p) + 0.15 * (copies.get(p.el) ?? 0) + mix * (live.get(p.el) ?? 0);
-      let like = pieces[0], score = Infinity;
-      for (const p of pieces) if (p.real && suit(p) < score) { like = p; score = suit(p); }
+    /*
+     * A copy of a solid element that stands out from the page (never a dark or see-through one); among those, the
+     * ones playing least right now. Made when nothing's free, or for the body when what's free is already everywhere.
+     */
+    const good = (p: Piece) => p.real && fit(p, 0.3);
+    const suit = (p: Piece) => 0.6 * Math.abs(p.aspect - aspect) + (at.round ? (p.round ? 0 : 10) : p.fill < 0.95 ? 1.5 : 0) + (good(p) ? 0 : 100) + 0.3 * stretch(p) + 0.15 * (copies.get(p.el) ?? 0) + mix * (live.get(p.el) ?? 0);
+    let like = pieces[0], score = Infinity;
+    for (const p of pieces) if (p.real && suit(p) < score) { like = p; score = suit(p); }
+    if (!best || (mix > 0.25 && good(like) && costOf(like) + 0.2 < cost)) {
       copies.set(like.el, (copies.get(like.el) ?? 0) + 1);
       best = copyOf(like, at);
       pieces.push(best);
