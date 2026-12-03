@@ -46,6 +46,10 @@ const BUDGET = Number(flag("budget", "30"));
 const SPILL = Number(flag("spill", "0.06"));
 /* How much of a block carried over from the last frame may fall outside before it has to move: a little, so it holds still. */
 const KEEP_SPILL = Number(flag("keep-spill", "0.05"));
+/* ...and never more than this many cells, however big the piece: a field-sized block's 5% would swallow a whole small figure. */
+const SPILL_CELLS = Number(flag("spill-cells", "4"));
+/* A frame with more than this share of the elements' colour keeps its small bits too, however many pieces it has (0: every frame, so edges stay sharp on either background). */
+const DENSE = Number(flag("dense", "0"));
 const audio = flag("audio", null);
 const out = flag("out", join(dirname(fileURLToPath(import.meta.url)), "../public/bad-apple"));
 const input = args[0];
@@ -112,7 +116,7 @@ function ellipse(ink, all) {
     if (bx < 0 || by < 0 || bx + bw > GW || by + bh > GH) return false;
     let out = 0, area = 0;
     for (let y = by; y < by + bh; y++) for (let x = bx; x < bx + bw; x++) if (inEllipse(x, y, bx, by, bw, bh)) { area++; if (!all[y * GW + x]) out++; }
-    return out <= area * SPILL;
+    return out <= Math.min(area * SPILL, SPILL_CELLS);
   };
   for (let grew = true; grew;) {
     grew = false;
@@ -133,6 +137,7 @@ function tile(gray, dark, prev) {
   let left = 0;
   for (let i = 0; i < all.length; i++) if ((gray[i] < THRESHOLD) === dark) { all[i] = 1; left++; }
   const ink = all.slice();
+  const dense = left > all.length * DENSE;
   const rects = [];
   const full = (x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (!all[y * GW + x]) return false; return true; };
   const cover = (r) => {
@@ -151,11 +156,11 @@ function tile(gray, dark, prev) {
     if (r.x < 0 || r.y < 0 || r.w < 2 || r.h < 2 || r.x + r.w > GW || r.y + r.h > GH) return false;
     if (!r.round) {
       const n = holes[(r.y + r.h) * (GW + 1) + r.x + r.w] - holes[r.y * (GW + 1) + r.x + r.w] - holes[(r.y + r.h) * (GW + 1) + r.x] + holes[r.y * (GW + 1) + r.x];
-      return n <= r.w * r.h * KEEP_SPILL;
+      return n <= Math.min(r.w * r.h * KEEP_SPILL, SPILL_CELLS);
     }
     let out = 0, area = 0;
     for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (inEllipse(x, y, r.x, r.y, r.w, r.h)) { area++; if (!all[y * GW + x]) out++; }
-    return out <= area * SPILL;
+    return out <= Math.min(area * SPILL, SPILL_CELLS);
   };
   for (const p of [...prev].sort((a, b) => b.w * b.h - a.w * a.h)) {
     let r = null;
@@ -185,7 +190,7 @@ function tile(gray, dark, prev) {
 
   while (left > 0 && rects.length < CAP) {
     let r = largest(ink);
-    if (!r || r.w * r.h < (rects.length < BUDGET ? FINE : MIN)) break;
+    if (!r || r.w * r.h < (rects.length < BUDGET || dense ? FINE : MIN)) break;
     /* Grow it over what's already covered as far as the shape allows: overlapping pieces, fewer of them. */
     for (let grew = true; grew;) {
       grew = false;
