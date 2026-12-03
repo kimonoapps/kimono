@@ -47,4 +47,7 @@ data class AppUpdate(
     val size: Long? = null,
     val sha256: String? = null,
     val url: String? = null,
+    /** What came with it, from What's new: a few changes, and how many more there were. */
+    val changes: List<String> = emptyList(),
+    val more: Int = 0,
 )
