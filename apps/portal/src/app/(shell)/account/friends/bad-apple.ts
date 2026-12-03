@@ -283,7 +283,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
   /* The page's solid light cards that aren't notes (the banner, a pill) tile in with them, stretched to their spot. */
   const tiles = new Set<HTMLElement>();
   for (const p of pieces) {
-    if (!p.real || p.opaque < 0.5 || p.seen < 0.3 || p.round || (p.el.textContent ?? "").trim().length > 20) continue;
+    if (!p.real || p.opaque < 0.5 || p.seen < 0.3 || p.round || (p.el.textContent ?? "").trim().length > 8) continue;
     tiles.add(p.el);
     props.push({ ...p, real: false, track: -2, cur: p.home });
   }
@@ -439,26 +439,20 @@ export async function playBadApple(root: Element = document.querySelector("main"
   const pool = new Map<HTMLElement, Piece[]>();
   const shown = new Map<HTMLElement, number>(), used = new Map<HTMLElement, number>();
   /*
-   * The inside of the figure is a mosaic of the page's other things: a fixed lattice over the picture, and every
-   * cell that's wholly inside the figure (with a cell of margin) gets one, a little bigger than the cell so they
-   * overlap and nothing shows through. Whatever plays the edges and the fine detail shows only there. A cell keeps
-   * its tile for as long as it stays inside.
+   * The page's other things lie on top of the figure, as big as they'll go without leaving it: the biggest circle
+   * that fits inside gets one, then the biggest that fits in what's left (overlapping a little, the bigger one on
+   * top), down to small ones. So what plays the shape underneath only shows at the edges and in the thin parts.
+   * Each keeps its spot for as long as it still fits there.
    */
-  const L = 4;
-  const inside = new Uint8Array(clip.gw * clip.gh);
-  const stuck = new Map<number, { s: Piece; prop: Piece }>();
-  const drop = (cell: number) => {
-    const k = stuck.get(cell)!;
-    k.s.cur = { x: 0, y: 0, w: 0, h: 0 }; draw(k.s);
-    pool.get(k.prop.el)!.push(k.s);
-    shown.set(k.prop.el, (shown.get(k.prop.el) ?? 1) - 1);
-    stuck.delete(cell);
-  };
-  const take = (cell: number) => {
+  type Disc = { x: number; y: number; r: number; s: Piece; prop: Piece };
+  const MINR = 2, MAXR = 12, LAP = 0.55;
+  const gw = clip.gw, gh = clip.gh;
+  const depth = new Float32Array(gw * gh), room = new Float32Array(gw * gh);
+  let discs: Disc[] = [];
+  const pick = (cell: number) => {
     const h = (cell * 2654435761) >>> 0;
-    const rank = (p: Piece, i: number) => (shown.get(p.el) ?? 0) * 4 + (used.get(p.el) ?? 0) * 0.05 + (((h >>> (i % 24)) & 7) / 8);
     let prop = props[0], best = Infinity;
-    props.forEach((p, i) => { const r = rank(p, i); if (r < best) { best = r; prop = p; } });
+    props.forEach((q, i) => { const r = (shown.get(q.el) ?? 0) * 4 + (used.get(q.el) ?? 0) * 0.05 + (((h >>> (i % 24)) & 7) / 8); if (r < best) { best = r; prop = q; } });
     let s = pool.get(prop.el)?.pop();
     if (!s) {
       s = copyOf(prop, { x: 0, y: 0, w: 0, h: 0 }); deco.appendChild(s.el);
@@ -469,48 +463,72 @@ export async function playBadApple(root: Element = document.querySelector("main"
     if (!pool.has(prop.el)) pool.set(prop.el, []);
     shown.set(prop.el, (shown.get(prop.el) ?? 0) + 1);
     used.set(prop.el, (used.get(prop.el) ?? 0) + 1);
-    stuck.set(cell, { s, prop });
+    return { s, prop };
+  };
+  const drop = (d: Disc) => {
+    d.s.cur = { x: 0, y: 0, w: 0, h: 0 }; draw(d.s);
+    pool.get(d.prop.el)!.push(d.s);
+    shown.set(d.prop.el, (shown.get(d.prop.el) ?? 1) - 1);
+  };
+  /* Once one is down, the next can only be so big this near it. */
+  const claim = (d: Disc) => {
+    const reach = Math.ceil(d.r * 3) + 2;
+    for (let y = Math.max(0, Math.floor(d.y - reach)); y < Math.min(gh, d.y + reach); y++) for (let x = Math.max(0, Math.floor(d.x - reach)); x < Math.min(gw, d.x + reach); x++) {
+      const lim = Math.hypot(x + 0.5 - d.x, y + 0.5 - d.y) / LAP - d.r;
+      if (lim < room[y * gw + x]) room[y * gw + x] = lim;
+    }
   };
   const decorate = (frame: Map<number, Box>) => {
     if (!props.length) return;
-    /* The figure on the grid, from this frame's pieces. */
-    inside.fill(0);
-    const gw = clip.gw, gh = clip.gh;
+    /* How deep inside the figure each grid cell is, from this frame's pieces. */
+    depth.fill(0);
     for (const b of frame.values()) {
       const x0 = Math.max(0, Math.round((b.x - ox) / scale)), y0 = Math.max(0, Math.round((b.y - oy) / scale));
       const x1 = Math.min(gw, Math.round((b.x + b.w - ox) / scale)), y1 = Math.min(gh, Math.round((b.y + b.h - oy) / scale));
       for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
         if (b.round) { const dx = (x + 0.5 - (x0 + x1) / 2) / ((x1 - x0) / 2), dy = (y + 0.5 - (y0 + y1) / 2) / ((y1 - y0) / 2); if (dx * dx + dy * dy > 1) continue; }
-        inside[y * gw + x] = 1;
+        depth[y * gw + x] = 1e3;
       }
     }
-    const full = (x0: number, y0: number, x1: number, y1: number) => {
-      if (x0 < 0 || y0 < 0 || x1 > gw || y1 > gh) return false;
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (!inside[y * gw + x]) return false;
-      return true;
-    };
+    const D = Math.SQRT2;
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+      const i = y * gw + x; if (!depth[i]) continue;
+      const u = y ? depth[i - gw] : 0, l = x ? depth[i - 1] : 0, ul = y && x ? depth[i - gw - 1] : 0, ur = y && x < gw - 1 ? depth[i - gw + 1] : 0;
+      depth[i] = Math.min(depth[i], u + 1, l + 1, ul + D, ur + D);
+    }
+    for (let y = gh - 1; y >= 0; y--) for (let x = gw - 1; x >= 0; x--) {
+      const i = y * gw + x; if (!depth[i]) continue;
+      const d = y < gh - 1 ? depth[i + gw] : 0, r = x < gw - 1 ? depth[i + 1] : 0, dr = y < gh - 1 && x < gw - 1 ? depth[i + gw + 1] : 0, dl = y < gh - 1 && x ? depth[i + gw - 1] : 0;
+      depth[i] = Math.min(depth[i], d + 1, r + 1, dr + D, dl + D);
+    }
+    room.fill(1e3);
+    const fits = (x: number, y: number) => { const i = Math.floor(y) * gw + Math.floor(x); return Math.min(depth[i] - 0.5, room[i], MAXR); };
+    /* The ones already down stay where they are if they still fit, biggest first. */
+    const kept: Disc[] = [];
+    for (const d of discs.sort((p, q) => q.r - p.r)) {
+      const r = fits(d.x, d.y);
+      if (r < MINR || r < d.r * 0.75) { drop(d); continue; }
+      d.r = r > d.r * 1.3 ? r : Math.min(r, d.r);
+      claim(d); kept.push(d);
+    }
+    discs = kept;
+    while (discs.length < 90) {
+      let best = MINR, at = -1;
+      for (let i = 0; i < depth.length; i++) { const r = Math.min(depth[i] - 0.5, room[i], MAXR); if (r > best) { best = r; at = i; } }
+      if (at < 0) break;
+      const d: Disc = { x: (at % gw) + 0.5, y: Math.floor(at / gw) + 0.5, r: best, ...pick(at) };
+      claim(d); discs.push(d);
+    }
     const look = tone(paper.dark, mono * grown);
-    const cols = Math.ceil(gw / L) + 1, rows = Math.ceil(gh / L);
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-      const cell = j * cols + i;
-      /* Rows offset by half a cell, like bricks, so the gaps between round things don't line up. */
-      const gx = i * L - (j % 2 ? L / 2 : 0), gy = j * L;
-      const ok = full(Math.floor(gx), gy, Math.ceil(gx + L), gy + L);
-      if (!ok) { if (stuck.has(cell)) drop(cell); continue; }
-      if (!stuck.has(cell)) take(cell);
-      const k = stuck.get(cell)!;
-      const cx = ox + (gx + L / 2) * scale, cy = oy + (gy + L / 2) * scale, side = L * scale;
-      if (tiles.has(k.prop.el)) {
-        k.s.cur = { x: cx - side / 2, y: cy - side / 2, w: side, h: side };
-      } else {
-        /* Big enough to cover the whole cell, then cut square to it, so they sit shoulder to shoulder with nothing between. */
-        const z = (side * (rounds.has(k.prop.el) ? 1.5 : 1.8)) / Math.min(k.prop.home.w, k.prop.home.h), w = k.prop.home.w * z, h = k.prop.home.h * z;
-        k.s.cur = { x: cx - w / 2, y: cy - h / 2, w, h };
-        const cut = `inset(${(((h - side) / 2 / h) * 100).toFixed(2)}% ${(((w - side) / 2 / w) * 100).toFixed(2)}%)`;
-        if (k.s.el.style.clipPath !== cut) k.s.el.style.setProperty("clip-path", cut, "important");
-      }
-      draw(k.s);
-      if (k.s.tone !== look) { k.s.tone = look; k.s.el.style.setProperty("filter", look, "important"); }
+    for (const d of discs) {
+      const cx = ox + d.x * scale, cy = oy + d.y * scale, R = d.r * scale, hm = d.prop.home;
+      /* A circle fills its spot; a square thing sits inside it; an emoji runs a little over, its corners being empty. */
+      const span = rounds.has(d.prop.el) ? 2 * R : tiles.has(d.prop.el) ? R * Math.SQRT2 : 2 * R;
+      const z = span / Math.max(hm.w, hm.h), w = tiles.has(d.prop.el) ? span : hm.w * z, h = tiles.has(d.prop.el) ? span : hm.h * z;
+      d.s.cur = { x: cx - w / 2, y: cy - h / 2, w, h };
+      draw(d.s);
+      d.s.el.style.zIndex = String(Math.round(d.r * 10));
+      if (d.s.tone !== look) { d.s.tone = look; d.s.el.style.setProperty("filter", look, "important"); }
     }
   };
 
