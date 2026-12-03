@@ -14,10 +14,8 @@ type Clip = { gw: number; gh: number; fps: number; frames: number; tracks: numbe
 type Box = { x: number; y: number; w: number; h: number; round?: boolean; quiet?: boolean };
 
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
-/* How long the page has to come apart before the music. */
-const LEAD = 900;
-/* An element's one trip, from its place on the page to its first piece. */
-const FLY = 450;
+/* The page turning into the MV's opening frame, after the code and before the music. */
+const LEAD = 1600;
 
 /** Calls `run` when the Konami code is typed (not while typing into a field). */
 export function onKonami(run: () => void): () => void {
@@ -167,11 +165,11 @@ let playing: (() => void) | null = null;
 /* How black-and-white it is, 0 (the elements as they are) to 1 (only the MV's white and black); the scroll wheel sets it, and it's kept for next time. */
 let mono = 0.7;
 /** A filter that takes an element toward pure white or pure black as `mono` goes to 1: greyed, flattened to mid grey, then pushed to one end. */
-const tone = (white: boolean) => {
-  if (mono <= 0) return "none";
+const tone = (white: boolean, level = mono) => {
+  if (level <= 0) return "none";
   /* Grey comes first; the push to pure white or black only takes over near the end of the wheel. */
-  const t = mono * mono;
-  return `grayscale(${mono}) contrast(${1 - t}) brightness(${white ? 1 + t : 1 - t})`;
+  const t = level * level;
+  return `grayscale(${level}) contrast(${1 - t}) brightness(${white ? 1 + t : 1 - t})`;
 };
 
 /* A piece is a real element of the page or, only when a frame needs more pieces than the page has, a copy of one. */
@@ -290,10 +288,13 @@ export async function playBadApple(root: Element = document.querySelector("main"
   value.style.cssText = "font-variant-numeric:tabular-nums";
   hint.append("contrast: ", value, " (use scrollwheel)");
   document.body.appendChild(hint);
-  const retone = () => { ground.style.opacity = String(mono); back.style.filter = tone(paper.dark); value.textContent = String(Math.round(mono * 100) / 100); };
+  /* `grown` is how far into the intro it is: the black-and-white comes in with the page turning into the MV. */
+  let grown = 0;
+  const retone = () => { ground.style.opacity = String(mono * grown); back.style.filter = tone(paper.dark, mono * grown); value.textContent = String(Math.round(mono * 100) / 100); };
   retone();
   document.body.appendChild(back);
   back.style.display = "none";
+  const tiles: { tile: Piece; cell: Box }[] = [];
   if (canFlip) {
     /* Tiles about the size of the cards themselves, square-cornered so their meeting corners don't read as specks. */
     const W = clip.gw * scale, H = clip.gh * scale;
@@ -306,7 +307,9 @@ export async function playBadApple(root: Element = document.querySelector("main"
       tile.el.style.setProperty("box-shadow", "none");
       tile.el.style.setProperty("overflow", "hidden");
       const x0 = Math.round(ox + (i * W) / cols), x1 = Math.round(ox + ((i + 1) * W) / cols), y0 = Math.round(oy + (j * H) / rows), y1 = Math.round(oy + ((j + 1) * H) / rows);
-      tile.cur = { x: x0 - 0.5, y: y0 - 0.5, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+      const cell = { x: x0 - 0.5, y: y0 - 0.5, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+      tile.cur = { x: cell.x + cell.w / 2, y: cell.y + cell.h / 2, w: 0, h: 0 };
+      tiles.push({ tile, cell });
       draw(tile);
     }
   }
@@ -332,7 +335,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
   const byTrack = new Map<number, Piece>();
   const kinds = pieces.some((p) => p.round) && pieces.some((p) => !p.round && p.fill >= 0.95);
   const copies = new Map<HTMLElement, number>();
-  const cast = (track: number, at: Box, now: number) => {
+  const cast = (track: number, at: Box) => {
     const aspect = Math.log(Math.max(at.w, 1) / Math.max(at.h, 1));
     const area = (at.w * at.h) / (innerWidth * innerHeight);
     /* How far an element has to be resized to play it: an element near its size first. */
@@ -355,8 +358,6 @@ export async function playBadApple(root: Element = document.querySelector("main"
       best = copyOf(like, at);
       pieces.push(best);
     }
-    /* Leaving home for the first time, it travels there so you see the page come apart; after that it snaps. */
-    if (best.waiting) best.since = now; else best.since = -Infinity;
     best.track = track; best.gone = false; best.waiting = false;
     byTrack.set(track, best);
   };
@@ -404,6 +405,10 @@ export async function playBadApple(root: Element = document.querySelector("main"
     const cue = setTimeout(() => { if (stop) return; audio.currentTime = from; audio.play().catch(() => { music = false; }); }, LEAD);
 
     let fa = -1, A = new Map<number, Box>();
+    const started = performance.now();
+    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+    const lerp = (a: Box, b: Box, t: number): Box => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, w: a.w + (b.w - a.w) * t, h: a.h + (b.h - a.h) * t });
+    const dot = (b: Box): Box => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, w: 0, h: 0 });
     const step = () => {
       const now = performance.now();
       if (music && !audio.paused) {
@@ -424,18 +429,30 @@ export async function playBadApple(root: Element = document.querySelector("main"
         if (f !== fa) { fa = f; A = boxes(f); back.style.display = flipped[Math.min(f, clip.frames - 1)] ? "" : "none"; }
         /* Tracks that ended free their pieces; new ones take the nearest free piece. Biggest first, so the page's own elements get the big shapes. */
         for (const [track, p] of byTrack) if (!A.has(track)) { p.track = -1; byTrack.delete(track); }
-        for (const [track, box] of A) if (!byTrack.has(track)) cast(track, box, now);
+        for (const [track, box] of A) if (!byTrack.has(track)) cast(track, box);
       }
 
-      /* No motion past an element's first trip: every piece is exactly where this frame has it, an element not in it stays home until first needed and is gone once used up, and at the end everything is home at once. */
+      /*
+       * Right after the code, the page turns into the opening frame: every element eases from its place into its
+       * piece, the ones the frame doesn't need fold into their middles, copies grow where they go. From the music
+       * on, every piece is exactly where its frame has it; at the end everything is home at once.
+       */
+      const intro = ending ? 1 : Math.min(1, (now - started) / LEAD);
+      /* The backdrop and the black-and-white come in with the intro too. */
+      if (grown < 1) {
+        grown = ease(intro);
+        retone();
+        for (const { tile, cell } of tiles) { tile.cur = lerp(dot(cell), cell, grown); draw(tile); }
+      }
       for (const p of pieces) {
-        const box = ending ? (p.real ? p.home : null) : p.track >= 0 ? A.get(p.track)! : p.waiting ? p.home : null;
-        const t = ending ? 1 : (now - p.since) / FLY;
-        if (box && t < 1) { const e = 1 - (1 - t) ** 3; p.cur = { x: p.home.x + (box.x - p.home.x) * e, y: p.home.y + (box.y - p.home.y) * e, w: p.home.w + (box.w - p.home.w) * e, h: p.home.h + (box.h - p.home.h) * e }; }
-        else p.cur = box ? { ...box } : { x: 0, y: 0, w: 0, h: 0 };
+        const box = ending ? (p.real ? p.home : null) : p.track >= 0 ? A.get(p.track)! : null;
+        if (intro < 1) {
+          const e = ease(intro);
+          p.cur = box ? lerp(p.real ? p.home : dot(box), box, e) : p.real ? lerp(p.home, dot(p.home), e) : dot(p.cur);
+        } else p.cur = box ? { ...box } : { x: 0, y: 0, w: 0, h: 0 };
         /* A piece of the MV's white goes white, of its black goes black; an element still at home stays itself. */
         const playing = !ending && p.track >= 0 ? A.get(p.track) : null;
-        const want = playing ? tone(paper.dark !== Boolean(playing.quiet)) : "none";
+        const want = playing ? tone(paper.dark !== Boolean(playing.quiet), mono * grown) : "none";
         if (p.tone !== want) {
           p.tone = want;
           p.el.style.setProperty("filter", want, "important");
