@@ -9,11 +9,15 @@ import kotlinx.serialization.json.Json
  * The Portal counts it and writes the words (lib/wrapped.ts); the phone draws the slides.
  */
 
-@Serializable data class WrappedItem(val title: String, val subtitle: String? = null, val image: String? = null, val count: String? = null)
+@Serializable data class WrappedItem(
+    val title: String, val subtitle: String? = null, val image: String? = null, val count: String? = null,
+    val value: Double? = null, val hit: Boolean = false,
+)
 
 @Serializable data class WrappedSlide(
     val kind: String, val color: String, val kicker: String, val big: String? = null, val unit: String? = null,
     val line: String, val items: List<WrappedItem> = emptyList(), val image: String? = null,
+    val from: Double? = null, val grid: List<Int> = emptyList(), val question: String? = null,
 )
 
 @Serializable data class WrappedRecap(val label: String, val value: String)

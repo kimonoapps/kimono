@@ -144,6 +144,24 @@ async function readKept(): Promise<{ invited: Invited; requests: Requests; apple
 }
 
 /**
+ * For Kimono Wrapped: when someone asked for the iPhone app, if they then never
+ * became a tester (the invite sat there, or lapsed). Null when they never asked,
+ * were turned down, or are in.
+ */
+export async function askedButNeverJoined(username: string): Promise<{ at: number } | null> {
+  try {
+    const parsed = JSON.parse(await readFile(configPath, "utf8")) as { requests?: Requests; requested?: Record<string, number>; statuses?: TesterStatus[] };
+    const key = username.toLowerCase();
+    const asked = requestsFrom(parsed)[key]?.[mainApp];
+    if (!asked || asked.state === "declined") return null;
+    const row = Array.isArray(parsed.statuses) ? parsed.statuses.find((s) => s.username.toLowerCase() === key) : undefined;
+    return row?.status === "tester" ? null : { at: asked.at };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Notes that someone asked for one iPhone app: Kimono is theirs as soon as
  * they ask, and so is any other app once they have Kimono.
  */
