@@ -54,7 +54,11 @@ for (const [index, entry] of tags.entries()) {
     const text = subject?.replace(/\s*\(#\d+\)$/, "").trim();
     if (!text) continue;
     const github = await githubOf(email, sha);
-    changes.push({ text, author, ...(github ? { github } : {}) });
+    /* The address a commit was written under finds its author's account on a
+       Kimono (the Portal matches it to an account's email and never shows it);
+       a GitHub no-reply address is nobody's email, so it's left out. */
+    const address = /@users\.noreply\.github\.com$/i.test(email) ? null : email.trim().toLowerCase();
+    changes.push({ text, author, ...(address ? { email: address } : {}), ...(github ? { github } : {}) });
   }
   releases.push({ version: entry.n.join("."), date: git("log", "-1", "--format=%cs", entry.tag), changes });
 }
