@@ -445,6 +445,7 @@ export async function playBadApple(root: Element = document.querySelector("main"
   const pool = new Map<HTMLElement, Piece[]>();
   const idle = new Set<Piece>();
   let decoLook = "";
+  let layerLook = "";
   const shown = new Map<HTMLElement, number>(), used = new Map<HTMLElement, number>();
   /*
    * The page's other things lie on top of the figure, as big as they'll go without leaving it: the biggest circle
@@ -659,6 +660,8 @@ export async function playBadApple(root: Element = document.querySelector("main"
         grown = ease(intro);
         retone();
       }
+      const shared = ending ? "none" : tone(paper.dark, mono * grown);
+      if (layerLook !== shared) { layerLook = shared; layer.style.filter = shared; }
       for (const p of pieces) {
         const box = ending ? (p.real ? p.home : null) : p.track >= 0 ? A.get(p.track)! : null;
         if (intro < 1) {
@@ -667,8 +670,11 @@ export async function playBadApple(root: Element = document.querySelector("main"
         } else p.cur = box ? { ...box } : { x: 0, y: 0, w: 0, h: 0 };
         /* A piece of the MV's white goes white, of its black goes black; an element still at home stays itself. */
         const playing = !ending && p.track >= 0 ? A.get(p.track) : null;
-        const want = playing ? tone(paper.dark, mono * grown, p.lum) : "none";
-        if (p.tone !== want) {
+        /* The copies share one filter, on their layer: one each was halving the frame rate. */
+        const want = !p.real ? (shared === "none" ? "none" : "shared") : playing ? tone(paper.dark, mono * grown, p.lum) : "none";
+        if (!p.real) {
+          if (p.tone !== want) { p.tone = want; if (want !== "none") p.el.style.setProperty("box-shadow", "none", "important"); }
+        } else if (p.tone !== want) {
           p.tone = want;
           p.el.style.setProperty("filter", want, "important");
           /* A drop shadow would turn into a grey halo round the piece. */
