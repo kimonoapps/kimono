@@ -268,6 +268,13 @@ export async function playBadApple(root: Element = document.querySelector("main"
     const home = { x: r.left, y: r.top, w: r.width, h: r.height };
     props.push({ el, home, aspect: Math.log(r.width / r.height), fill: 1, round: false, seen: 1, lum: 0.5, opaque: 1, real: false, src: el, cur: home, track: -2, since: 0, gone: false, waiting: false });
   }
+  /* The page's solid light cards that aren't notes (the banner, a pill) tile in with them, stretched to their spot. */
+  const tiles = new Set<HTMLElement>();
+  for (const p of pieces) {
+    if (!p.real || p.opaque < 0.5 || p.seen < 0.3 || p.round || (p.el.textContent ?? "").trim().length > 20) continue;
+    tiles.add(p.el);
+    props.push({ ...p, real: false, track: -2, cur: p.home });
+  }
 
   /* Copies live in their own layer, frozen so they look right anywhere. */
   const layer = document.createElement("div");
@@ -419,67 +426,77 @@ export async function playBadApple(root: Element = document.querySelector("main"
   document.body.appendChild(deco);
   const pool = new Map<HTMLElement, Piece[]>();
   const shown = new Map<HTMLElement, number>(), used = new Map<HTMLElement, number>();
-  /* Each big piece's stickers: its inside filled with a grid of them, the margin left to the piece so its edges stay the outline. */
-  const stuck = new Map<number, { s: Piece; prop: Piece }[]>();
-  const drop = (k: { s: Piece; prop: Piece }) => {
+  /*
+   * The inside of the figure is a mosaic of the page's other things: a fixed lattice over the picture, and every
+   * cell that's wholly inside the figure (with a cell of margin) gets one, a little bigger than the cell so they
+   * overlap and nothing shows through. Whatever plays the edges and the fine detail shows only there. A cell keeps
+   * its tile for as long as it stays inside.
+   */
+  const L = 5;
+  const inside = new Uint8Array(clip.gw * clip.gh);
+  const stuck = new Map<number, { s: Piece; prop: Piece }>();
+  const drop = (cell: number) => {
+    const k = stuck.get(cell)!;
     k.s.cur = { x: 0, y: 0, w: 0, h: 0 }; draw(k.s);
     pool.get(k.prop.el)!.push(k.s);
     shown.set(k.prop.el, (shown.get(k.prop.el) ?? 1) - 1);
+    stuck.delete(cell);
   };
-  const take = (b: Box) => {
-    let prop = props[0];
-    const rank = (p: Piece) => (shown.get(p.el) ?? 0) * 100 + (used.get(p.el) ?? 0);
-    for (const p of props) if (rank(p) < rank(prop)) prop = p;
+  const take = (cell: number) => {
+    const h = (cell * 2654435761) >>> 0;
+    const rank = (p: Piece, i: number) => (shown.get(p.el) ?? 0) * 4 + (used.get(p.el) ?? 0) * 0.05 + (((h >>> (i % 24)) & 7) / 8);
+    let prop = props[0], best = Infinity;
+    props.forEach((p, i) => { const r = rank(p, i); if (r < best) { best = r; prop = p; } });
     let s = pool.get(prop.el)?.pop();
     if (!s) {
-      s = copyOf(prop, b); deco.appendChild(s.el);
+      s = copyOf(prop, { x: 0, y: 0, w: 0, h: 0 }); deco.appendChild(s.el);
       /* Crisp when it's scaled up: drawn at its new size, not stretched from a snapshot. */
       s.el.style.setProperty("will-change", "auto");
+      if (tiles.has(prop.el)) { s.el.style.setProperty("border-radius", "0", "important"); s.el.style.setProperty("box-shadow", "none", "important"); }
     }
     if (!pool.has(prop.el)) pool.set(prop.el, []);
     shown.set(prop.el, (shown.get(prop.el) ?? 0) + 1);
     used.set(prop.el, (used.get(prop.el) ?? 0) + 1);
-    return { s, prop };
-  };
-  /* How the inside of a box is split: a cell a side of about its short side, a round piece one in the middle. */
-  const grid = (b: Box) => {
-    const m = Math.min(b.w, b.h) * 0.08;
-    const inner = { x: b.x + m, y: b.y + m, w: b.w - 2 * m, h: b.h - 2 * m };
-    if (b.round) return { inner, cols: 1, rows: 1 };
-    const side = Math.min(inner.w, inner.h);
-    return { inner, cols: Math.max(1, Math.round(inner.w / side)), rows: Math.max(1, Math.round(inner.h / side)) };
+    stuck.set(cell, { s, prop });
   };
   const decorate = (frame: Map<number, Box>) => {
     if (!props.length) return;
-    let count = 0;
-    for (const [track, list] of stuck) {
-      const b = frame.get(track);
-      if (!b || Math.min(b.w, b.h) < 40) { list.forEach(drop); stuck.delete(track); } else count += list.length;
+    /* The figure on the grid, from this frame's pieces. */
+    inside.fill(0);
+    const gw = clip.gw, gh = clip.gh;
+    for (const b of frame.values()) {
+      const x0 = Math.max(0, Math.round((b.x - ox) / scale)), y0 = Math.max(0, Math.round((b.y - oy) / scale));
+      const x1 = Math.min(gw, Math.round((b.x + b.w - ox) / scale)), y1 = Math.min(gh, Math.round((b.y + b.h - oy) / scale));
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+        if (b.round) { const dx = (x + 0.5 - (x0 + x1) / 2) / ((x1 - x0) / 2), dy = (y + 0.5 - (y0 + y1) / 2) / ((y1 - y0) / 2); if (dx * dx + dy * dy > 1) continue; }
+        inside[y * gw + x] = 1;
+      }
     }
-    /* The biggest pieces first, up to a few dozen stickers in all. */
-    for (const [track, b] of [...frame].filter(([, b]) => Math.min(b.w, b.h) >= 40).sort((a, b) => b[1].w * b[1].h - a[1].w * a[1].h)) {
-      const { cols, rows } = grid(b), want = cols * rows;
-      const list = stuck.get(track) ?? [];
-      while (list.length > want) { drop(list.pop()!); count--; }
-      while (list.length < want && count < 90) { list.push(take(b)); count++; }
-      if (list.length) stuck.set(track, list);
-    }
+    const full = (x0: number, y0: number, x1: number, y1: number) => {
+      if (x0 < 0 || y0 < 0 || x1 > gw || y1 > gh) return false;
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (!inside[y * gw + x]) return false;
+      return true;
+    };
     const look = tone(paper.dark, mono * grown);
-    /* Biggest first; one that would sit mostly on top of another already placed sits this frame out, so they spread instead of piling up. */
-    const placed: Box[] = [];
-    const covered = (r: Box) => placed.some((q) => Math.max(0, Math.min(r.x + r.w, q.x + q.w) - Math.max(r.x, q.x)) * Math.max(0, Math.min(r.y + r.h, q.y + q.h) - Math.max(r.y, q.y)) > 0.35 * Math.min(r.w * r.h, q.w * q.h));
-    for (const [track, list] of [...stuck].sort((a, b) => frame.get(b[0])!.w * frame.get(b[0])!.h - frame.get(a[0])!.w * frame.get(a[0])!.h)) {
-      const b = frame.get(track)!, { inner, cols, rows } = grid(b);
-      const cw = inner.w / cols, ch = inner.h / rows;
-      list.forEach((k, i) => {
-        const z = Math.min((cw * 0.96) / k.prop.home.w, (ch * 0.96) / k.prop.home.h), w = k.prop.home.w * z, h = k.prop.home.h * z;
-        const cx = inner.x + ((i % cols) + 0.5) * cw, cy = inner.y + (Math.floor(i / cols) + 0.5) * ch;
-        const r = { x: cx - w / 2, y: cy - h / 2, w, h };
-        if (covered(r)) k.s.cur = { x: cx, y: cy, w: 0, h: 0 };
-        else { k.s.cur = r; placed.push(r); }
-        draw(k.s);
-        if (k.s.tone !== look) { k.s.tone = look; k.s.el.style.setProperty("filter", look, "important"); }
-      });
+    const cols = Math.ceil(gw / L) + 1, rows = Math.ceil(gh / L);
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const cell = j * cols + i;
+      /* Rows offset by half a cell, like bricks, so the gaps between round things don't line up. */
+      const gx = i * L - (j % 2 ? L / 2 : 0), gy = j * L;
+      const ok = full(Math.floor(gx), gy, Math.ceil(gx + L), gy + L);
+      if (!ok) { if (stuck.has(cell)) drop(cell); continue; }
+      if (!stuck.has(cell)) take(cell);
+      const k = stuck.get(cell)!;
+      const cx = ox + (gx + L / 2) * scale, cy = oy + (gy + L / 2) * scale, side = L * scale;
+      if (tiles.has(k.prop.el)) {
+        const w = side * 1.1, h = side * 1.1;
+        k.s.cur = { x: cx - w / 2, y: cy - h / 2, w, h };
+      } else {
+        const z = (side * 1.6) / Math.max(k.prop.home.w, k.prop.home.h), w = k.prop.home.w * z, h = k.prop.home.h * z;
+        k.s.cur = { x: cx - w / 2, y: cy - h / 2, w, h };
+      }
+      draw(k.s);
+      if (k.s.tone !== look) { k.s.tone = look; k.s.el.style.setProperty("filter", look, "important"); }
     }
   };
 
