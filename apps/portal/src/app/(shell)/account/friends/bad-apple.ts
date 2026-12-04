@@ -10,7 +10,8 @@
  * stays as one colour of the MV.
  */
 
-type Clip = { gw: number; gh: number; fps: number; frames: number; tracks: number; at: Uint32Array; view: DataView };
+/* `ready` is how many frames have arrived so far: it plays while the rest are still coming in. */
+type Clip = { gw: number; gh: number; fps: number; frames: number; tracks: number; at: Uint32Array; view: DataView; ready: number };
 type Box = { x: number; y: number; w: number; h: number; round?: boolean };
 
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
@@ -44,16 +45,53 @@ export function onKonami(run: () => void): () => void {
   return () => window.removeEventListener("keydown", key);
 }
 
-async function loadClip(dark: boolean): Promise<Clip> {
+/*
+ * The frames are read as they arrive, and it's handed over as soon as the ones up to `until` seconds are there
+ * (the opening frame is in the first hundredth of the file), so the page starts building it almost at once;
+ * the rest fill in behind while it plays.
+ */
+async function loadClip(dark: boolean, until: number): Promise<Clip> {
   const res = await fetch(`/bad-apple/frames-${dark ? "dark" : "light"}.bin.gz`);
   if (!res.ok || !res.body) throw new Error(`frames ${res.status}`);
-  const buf = await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-  const view = new DataView(buf);
-  if (String.fromCharCode(view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3)) !== "BAPL") throw new Error("not a clip");
-  const frames = view.getUint32(14, true);
-  const at = new Uint32Array(frames);
-  for (let f = 0, o = 20; f < frames; f++) { at[f] = o; o += 3 + view.getUint16(o + 1, true) * 6; }
-  return { gw: view.getUint16(6, true), gh: view.getUint16(8, true), fps: view.getFloat32(10, true), frames, tracks: view.getUint16(18, true), at, view };
+  const reader = res.body.pipeThrough(new DecompressionStream("gzip")).getReader();
+  let bytes = new Uint8Array(1 << 20), size = 0, next = 20;
+  let clip: Clip | null = null;
+  const take = (chunk: Uint8Array) => {
+    if (size + chunk.length > bytes.length) {
+      const more = new Uint8Array(Math.max(bytes.length * 2, size + chunk.length));
+      more.set(bytes.subarray(0, size)); bytes = more;
+      if (clip) clip.view = new DataView(bytes.buffer);
+    }
+    bytes.set(chunk, size); size += chunk.length;
+    if (!clip) {
+      if (size < 20) return;
+      const view = new DataView(bytes.buffer);
+      if (String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== "BAPL") throw new Error("not a clip");
+      const frames = view.getUint32(14, true);
+      clip = { gw: view.getUint16(6, true), gh: view.getUint16(8, true), fps: view.getFloat32(10, true), frames, tracks: view.getUint16(18, true), at: new Uint32Array(frames), view, ready: 0 };
+    }
+    const c = clip;
+    while (c.ready < c.frames && next + 3 <= size) {
+      const end = next + 3 + c.view.getUint16(next + 1, true) * 6;
+      if (end > size) break;
+      c.at[c.ready++] = next; next = end;
+    }
+  };
+  const enough = () => clip !== null && clip.ready >= Math.min(clip.frames, Math.ceil(until * clip.fps));
+  let over = false;
+  while (!over && !enough()) {
+    const { done, value } = await reader.read();
+    if (done) over = true; else take(value);
+  }
+  const got = clip as Clip | null;
+  if (!got || !got.ready) throw new Error("no frames");
+  /* The rest, behind it. If the line drops, it ends where the frames do. */
+  if (over) got.frames = got.ready;
+  else void (async () => {
+    try { for (;;) { const { done, value } = await reader.read(); if (done) break; take(value); } } catch { /* ends early */ }
+    got.frames = got.ready;
+  })();
+  return got;
 }
 
 /* ── Which elements dance ───────────────────────────────────────────── */
@@ -258,7 +296,9 @@ async function perform(root: Element): Promise<void> {
   const paper = paperOf(root);
   const pageLum = lum(paper.color) ?? (paper.dark ? 0.08 : 0.95);
   /* The page's own background is one colour of the MV; its elements, as they are, are the other. */
-  const clipP = loadClip(!paper.dark);
+  /* ?bad-apple=<seconds> on the page starts it there, to check one scene without the whole song. */
+  const asked = Math.max(0, Number(new URLSearchParams(location.search).get("bad-apple")) || START);
+  const clipP = loadClip(!paper.dark, asked + 1);
   const audio = new Audio("/bad-apple/media/audio.m4a");
   audio.preload = "auto";
   /* Started (silent) on the keypress itself, then held: some browsers only let a page play sound it asked for on a gesture, and by the time the music is due the keypress is long over. */
@@ -718,15 +758,13 @@ async function perform(root: Element): Promise<void> {
     };
 
     /* The music after a beat, so the page has a moment to come apart; its clock leads when there is music. */
-    /* ?bad-apple=<seconds> on the page starts it there, to check one scene without the whole song. */
-    const asked = Math.max(0, Number(new URLSearchParams(location.search).get("bad-apple")) || START);
     /*
      * The page builds the frame it starts on, and the MV and the music start there. Not the very start: the MV
      * opens on a still black and then a sliver of her at the edge; at START she's there, already moving.
      */
-    const f0 = Math.min(Math.floor(asked * clip.fps), clip.frames - 1);
+    const f0 = Math.min(Math.floor(asked * clip.fps), clip.ready - 1);
     let first = f0;
-    while (first < Math.min(clip.frames - 1, f0 + clip.fps * 10) && drawn(first) < 0.1 * clip.gw * clip.gh) first++;
+    while (first < Math.min(clip.ready - 1, f0 + clip.fps * 10) && drawn(first) < 0.1 * clip.gw * clip.gh) first++;
     if (drawn(first) < 0.1 * clip.gw * clip.gh) first = f0;
     const from = first / clip.fps, lead = LEAD, span = LEAD;
     let anchor = performance.now() + lead - from * 1000;
@@ -805,7 +843,8 @@ async function perform(root: Element): Promise<void> {
       if (!ending) {
         if (f !== fa) {
           fa = f;
-          const g = Math.min(Math.max(f, 0), clip.frames - 1);
+          /* Ahead of the frames on a slow line, it holds on the last one that's arrived. */
+          const g = Math.min(Math.max(f, 0), clip.ready - 1);
           A = boxes(g);
         }
         /* Tracks that ended free their pieces; new ones take the nearest free piece. Biggest first, so the page's own elements get the big shapes. */
