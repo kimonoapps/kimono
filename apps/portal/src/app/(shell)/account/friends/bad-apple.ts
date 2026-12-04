@@ -649,7 +649,8 @@ async function perform(root: Element): Promise<void> {
       if (lim < room[y * gw + x]) room[y * gw + x] = lim;
     }
   };
-  const decorate = (frame: Map<number, Box>) => {
+  /* `enter`, during the intro, says where one is on its way from the thing it's a copy of to its spot. */
+  const decorate = (frame: Map<number, Box>, enter?: (d: Disc, to: Box) => Box) => {
     if (!props.length) return;
     /* How deep inside the figure each grid cell is, from this frame's pieces. */
     depth.fill(0);
@@ -696,7 +697,8 @@ async function perform(root: Element): Promise<void> {
       /* A circle fills its spot; a square thing sits inside it; an emoji runs a little over, its corners being empty. */
       const span = rounds.has(d.prop.el) ? 2 * R : tiles.has(d.prop.el) ? R * Math.SQRT2 : 2 * R;
       const z = span / Math.max(hm.w, hm.h), w = tiles.has(d.prop.el) ? span : hm.w * z, h = tiles.has(d.prop.el) ? span : hm.h * z;
-      d.s.cur = { x: cx - w / 2, y: cy - h / 2, w, h };
+      const to = { x: cx - w / 2, y: cy - h / 2, w, h };
+      d.s.cur = enter ? enter(d, to) : to;
       draw(d.s);
       d.s.el.style.zIndex = String(Math.round(d.r * 10));
     }
@@ -896,7 +898,18 @@ async function perform(root: Element): Promise<void> {
         if (!p.real && intro >= 1 && idle.has(p) !== !box) { if (box) idle.delete(p); else idle.add(p); p.el.style.display = box ? "" : "none"; }
       }
       /* The stickers come on once the page has turned into the MV. */
-      if (!ending && intro >= 1) decorate(A);
+      /*
+       * The little things are part of the build too: each copy springs out of the apple, portrait or picture it's
+       * a copy of and onto the figure, top to bottom with the rest, with its own note.
+       */
+      if (!ending) decorate(A, intro >= 1 ? undefined : (d, to) => {
+        const l = SPAN * Math.min(1, Math.max(0, (to.y + to.h / 2) / innerHeight)), k = Math.min(1, Math.max(0, (intro - l) / MOVE));
+        if (k > 0 && !popped.has(d.s)) {
+          popped.add(d.s);
+          if (now - heardAt > 28) { heardAt = now; sound.pop(notes++, ((to.x + to.w / 2) / innerWidth) * 2 - 1); }
+        }
+        return lerp(d.prop.home, to, back(k));
+      });
 
       if (ending) { finish(); return; }
       requestAnimationFrame(step);
