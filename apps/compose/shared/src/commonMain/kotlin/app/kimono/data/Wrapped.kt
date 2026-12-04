@@ -18,6 +18,7 @@ import kotlinx.serialization.json.Json
     val kind: String, val color: String, val kicker: String, val big: String? = null, val unit: String? = null,
     val line: String, val items: List<WrappedItem> = emptyList(), val image: String? = null,
     val from: Double? = null, val grid: List<Int> = emptyList(), val question: String? = null,
+    val choices: List<WrappedItem> = emptyList(),
 )
 
 @Serializable data class WrappedRecap(val label: String, val value: String)

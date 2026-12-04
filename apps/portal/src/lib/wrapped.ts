@@ -45,8 +45,10 @@ export type WrappedSlide = {
   from?: number;
   /** calendar: the days of the year you showed up, 0 for the 1st of January. */
   grid?: number[];
-  /** quiz: what it asks before the answer shows. */
+  /** What it asks before the answer shows: a quiz asks with its items; any other kind asks with [choices] first. */
   question?: string;
+  /** The answers to pick from, the right one marked hit: the slide waits for a guess, then plays. */
+  choices?: WrappedItem[];
 };
 export type WrappedRecap = { label: string; value: string };
 export type Wrapped = {
@@ -366,7 +368,7 @@ type Facts = {
 type Scenario = { name: string; line: string; badge: string; strength: (f: Facts) => number };
 const SCENARIOS: Scenario[] = [
   { name: "Commitment Issues", badge: "📺", line: "one episode and you never texted back. classic situationship", strength: (f) => (f.watch?.pilots.length ?? 0) / 3 },
-  { name: "3am Gremlin", badge: "🦉", line: "most of your kimono happened after midnight. your sleep schedule is in shambles", strength: (f) => f.night / 0.25 },
+  { name: "Broken Sleep Schedule", badge: "🦉", line: "most of your kimono happened after midnight. your sleep schedule is in shambles", strength: (f) => f.night / 0.25 },
   { name: "Certified Yapper", badge: "🗣️", line: "you and kimono ai talked all year. it knows your whole life story at this point", strength: (f) => (f.ai?.messages ?? 0) / 300 },
   { name: "Stop Button Speedrunner", badge: "🛑", line: "you cut kimono ai off mid-sentence so many times. let it finish!", strength: (f) => (f.ai?.stopped ?? 0) / 15 },
   { name: "In Your Hater Era", badge: "👎", line: "more thumbs down than up. kimono ai is trying its best, okay?", strength: (f) => f.ai && f.ai.down > f.ai.up ? f.ai.down / 5 : 0 },
@@ -378,7 +380,7 @@ const SCENARIOS: Scenario[] = [
   { name: "Broken Record", badge: "🔁", line: "one song lived rent free in your head all year. your neighbours know it too", strength: (f) => f.music && f.music.plays >= 30 && f.music.top[0] ? (f.music.top[0].plays / f.music.plays) / 0.15 : 0 },
   { name: "Chaos Multitasker", badge: "🤹", line: "music on, kimono ai working, you doing six things at once. productivity, allegedly", strength: (f) => f.whileAi / 20 },
   { name: "Bookworm", badge: "📚", line: "you read actual books this year. main character behaviour", strength: (f) => (f.books?.read.length ?? 0) / 5 },
-  { name: "Digital Hoarder", badge: "🗄️", line: "you saved every file \"just in case\". drive needs a nap", strength: (f) => (f.drive?.uploads ?? 0) / 200 },
+  { name: "Server Filler", badge: "🗄️", line: "you saved every file \"just in case\". the server is full and it's your fault", strength: (f) => (f.drive?.uploads ?? 0) / 200 },
   { name: "Kimono Explorer", badge: "🧭", line: "ai, shows, books, files. you've been everywhere", strength: (f) => f.apps >= 4 ? f.apps / 4 : 0 },
   { name: "Chronically Online", badge: "📅", line: "you showed up more days than not. go outside for a bit, we'll wait 🌱", strength: (f) => f.days / 180 },
   { name: "Kimono OG", badge: "🏛️", line: "you were here before it was cool, and you'll make sure everyone knows", strength: (f) => f.member && f.member.number <= 3 && f.member.of > 3 ? 1.2 : 0 },
@@ -428,7 +430,10 @@ export async function wrappedFor(username: string, tz = 0, now = new Date()): Pr
   if (member) {
     const joined = member.joined ? new Date(member.joined) : null;
     const share = member.number / Math.max(1, member.of);
-    slides.push({ kind: "rank", color: INK.blush, kicker: "Member number", big: `#${member.number}`, from: member.of, unit: `of ${one(member.of, "person", "people")} on this Kimono${joined ? ` · since ${joined.toLocaleString("en-US", { month: "long", year: "numeric" })}` : ""}`,
+    const others = [1, 2, Math.ceil(member.of / 2), member.of, member.number + 3].filter((k, i, all) => k !== member.number && k >= 1 && all.indexOf(k) === i).slice(0, 2);
+    const numbers = [member.number, ...others].sort((a, b) => ((a * 7 + seed) % 5) - ((b * 7 + seed) % 5));
+    slides.push({ kind: "rank", color: INK.blush, kicker: "Member number", big: `#${member.number}`, from: member.of,
+      ...(member.of >= 3 ? { question: "guess which member number you were", choices: numbers.map((k) => ({ title: `#${k}`, hit: k === member.number })) } : {}), unit: `of ${one(member.of, "person", "people")} on this Kimono${joined ? ` · since ${joined.toLocaleString("en-US", { month: "long", year: "numeric" })}` : ""}`,
       line: member.number === 1 ? "number one. you didn't join kimono, kimono joined you" : member.number <= 3 ? `${ordinal(member.number)} through the door. founding member energy` : share <= 0.5 ? "early enough to say you were here before it was cool" : "fashionably late, but you made it. welcome in" });
     recap.push({ label: "Member", value: `#${member.number} of ${member.of}` });
   }
@@ -438,7 +443,9 @@ export async function wrappedFor(username: string, tz = 0, now = new Date()): Pr
     const grid = [...new Set(moments.map((t) => Math.floor((t + tz * 60_000 - jan1) / DAY)))].filter((d) => d >= 0 && d < 366).sort((a, b) => a - b);
     slides.push({ kind: "calendar", color: INK.moss, kicker: "Showing up", big: n(days), grid, unit: `days with Kimono · longest streak ${one(streak, "day")}`,
       line: days > 250 ? "most of the year. you're basically part of the furniture" : days > 100 ? "a regular. kimono would save you a seat if it had chairs" : days > 20 ? "a casual drop-in kind of thing. it's working" : "rare appearances, like a comet. a very busy comet ☄️" });
-    if (peak !== null) slides.push({ kind: "clock", color: INK.urushi, kicker: "Your hour", big: hourWord(peak), items: hours.map((c, h) => ({ title: hourWord(h), value: c, hit: h === peak })), unit: night > 0.15 ? `${Math.round(night * 100)}% of it between midnight and 5am` : "when you were most active", line: hourLine(peak) });
+    if (peak !== null) slides.push({ kind: "clock", color: INK.urushi, kicker: "Your hour", big: hourWord(peak),
+      question: "when do you think you were most active?",
+      choices: [{ title: "mornings ☀️", hit: peak >= 5 && peak < 12 }, { title: "afternoons", hit: peak >= 12 && peak < 18 }, { title: "evenings", hit: peak >= 18 }, { title: "after midnight 🌙", hit: peak < 5 }], items: hours.map((c, h) => ({ title: hourWord(h), value: c, hit: h === peak })), unit: night > 0.15 ? `${Math.round(night * 100)}% of it between midnight and 5am` : "when you were most active", line: hourLine(peak) });
     recap.push({ label: "Days on Kimono", value: n(days) });
   }
 
@@ -455,6 +462,7 @@ export async function wrappedFor(username: string, tz = 0, now = new Date()): Pr
     if (ai.up || ai.down) {
       const total = ai.up + ai.down;
       slides.push({ kind: "split", color: ai.down > ai.up ? INK.deep : INK.wood, kicker: "Your verdicts", big: `${n(ai.up)} 👍  ${n(ai.down)} 👎`,
+        question: "did you give kimono ai more thumbs up or thumbs down?", choices: [{ title: "👍 more thumbs up", hit: ai.up >= ai.down }, { title: "👎 more thumbs down", hit: ai.down > ai.up }],
         items: [{ title: "👍", count: n(ai.up), value: ai.up, subtitle: "thumbs up", hit: ai.up >= ai.down }, { title: "👎", count: n(ai.down), value: ai.down, subtitle: "thumbs down", hit: ai.down > ai.up }], unit: `answers rated · ${Math.round((ai.up / total) * 100)}% thumbs up`,
         line: ai.down === 0 ? "not one thumbs down. either kimono ai nailed it every time or you're just nice" : ai.up === 0 ? "only thumbs down? kimono ai is in therapy now" : ai.down > ai.up ? "tough crowd. kimono ai has been taking notes. nervously." : "mostly thumbs up. kimono ai is framing those" });
       recap.push({ label: "Thumbs", value: `${ai.up} up · ${ai.down} down` });
@@ -511,7 +519,9 @@ export async function wrappedFor(username: string, tz = 0, now = new Date()): Pr
     recap.push({ label: "Minutes of music", value: n(music.minutes) });
     if (music.top.length) {
       const first = music.top[0];
+      const three = music.top.slice(0, 3);
       slides.push({ kind: "countdown", color: INK.urushi, kicker: "Your top song", big: first.title, unit: first.artist, image: first.cover,
+        ...(three.length >= 2 ? { question: "which one do you think was your #1?", choices: three.map((t, i) => ({ title: t.title, subtitle: t.artist, hit: i === 0 })).sort((a, b) => ((a.title.length + seed) % 3) - ((b.title.length + seed) % 3)) } : {}),
         line: first.plays >= 50 ? `you played it ${one(first.plays, "time")}. it's not a phase, it's a personality` : `${one(first.plays, "play")}. on repeat, but tastefully`,
         items: music.top.map((s, i) => ({ title: `${i + 1}. ${s.title}`, subtitle: s.artist, image: s.cover, count: one(s.plays, "play") })) });
       recap.push({ label: "Top song", value: first.title });
@@ -526,6 +536,7 @@ export async function wrappedFor(username: string, tz = 0, now = new Date()): Pr
       recap.push({ label: "Top album", value: music.album.title });
     }
     if (music.skips >= 20) slides.push({ kind: "split", color: INK.paper, kicker: "Skipped", big: n(music.skips),
+      question: "did you skip more songs than you actually listened to?", choices: [{ title: "yeah, probably 😭", hit: music.skips > music.plays }, { title: "no way", hit: music.skips <= music.plays }],
       items: [{ title: "🎶", count: n(music.plays), value: music.plays, subtitle: "songs you let play", hit: music.plays >= music.skips }, { title: "⏭️", count: n(music.skips), value: music.skips, subtitle: "skipped in under 30s", hit: music.skips > music.plays }], unit: `songs bailed on in under 30 seconds · ${Math.round((music.skips / (music.plays + music.skips)) * 100)}% of everything`,
       line: music.skips > music.plays ? "you skipped more than you listened. the shuffle button is scared of you" : "picky. your ears have standards" });
   }

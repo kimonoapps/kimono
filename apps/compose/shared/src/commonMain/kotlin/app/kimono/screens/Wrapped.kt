@@ -55,6 +55,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -157,10 +158,12 @@ fun WrappedScreen(year: WrappedYear, platform: Platform, back: () -> Unit) {
     var at by remember { mutableIntStateOf(0) }
     var held by remember { mutableStateOf(false) }
     val played = remember { Animatable(0f) }
+    /* Your guesses, by slide: a slide that asks waits for one before it plays on. */
+    val answered = remember { mutableStateMapOf<Int, Int>() }
     fun go(to: Int) { if (to < 0) at = 0 else if (to >= slides.size) back() else at = to }
     /* Each slide plays for its seconds, then the next; the last stays until you leave. Held, it waits where it is. */
-    LaunchedEffect(at, held) {
-        if (at != slides.lastIndex && !held) {
+    LaunchedEffect(at, held, answered[at]) {
+        if (at != slides.lastIndex && !held && (!asks(slides[at]) || answered[at] != null)) {
             played.animateTo(1f, tween(((1f - played.value) * msOf(slides[at].kind)).toInt().coerceAtLeast(1), easing = LinearEasing))
             if (played.value >= 1f) go(at + 1)
         }
@@ -219,13 +222,15 @@ fun WrappedScreen(year: WrappedYear, platform: Platform, back: () -> Unit) {
                 enter togetherWith fadeOut(tween(180))
             }, label = "slide") { i ->
                 val s = slides[i]
+                val pick = answered[i]
+                val choose: (Int) -> Unit = { c -> if (answered[i] == null) answered[i] = c }
                 CompositionLocalProvider(LocalTone provides toneOf(inkHex(s.color))) {
                 Box(Modifier.fillMaxSize().padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
                     /* The slide's word in Japanese, tall and faint down the right edge. */
                     Column(Modifier.align(Alignment.TopEnd).padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         kanjiOf(s.kind).forEach { c -> Text(c.toString(), fontSize = 54.sp, lineHeight = 58.sp, color = WrapPaper.copy(alpha = .1f), style = MaterialTheme.typography.displayLarge) }
                     }
-                    when (s.kind) {
+                    Guessing(s, pick, choose) { when (s.kind) {
                         "recap" -> Recap(year, platform)
                         "intro" -> Intro(s)
                         "persona" -> Persona(s)
@@ -233,7 +238,7 @@ fun WrappedScreen(year: WrappedYear, platform: Platform, back: () -> Unit) {
                         "rank" -> Rank(s)
                         "calendar" -> Calendar(s)
                         "clock" -> Clock(s)
-                        "quiz" -> Quiz(s)
+                        "quiz" -> Quiz(s, pick, choose)
                         "split" -> Split(s)
                         "stack" -> Stack(s)
                         "chat" -> Chat(s)
@@ -244,7 +249,7 @@ fun WrappedScreen(year: WrappedYear, platform: Platform, back: () -> Unit) {
                         "badges" -> Badges(s)
                         "top" -> Top(s)
                         else -> Stat(s, poster = i % 2 == 1)
-                    }
+                    } }
                 }
                 }
             }
@@ -690,41 +695,83 @@ private fun Clock(s: WrappedSlide) {
     }
 }
 
-/** A guess first: three answers, then the real one lights up and the others fall away. */
+/** Whether a slide asks you something before it plays on. */
+private fun asks(s: WrappedSlide) = s.question != null && (s.kind == "quiz" || s.choices.isNotEmpty())
+
+private fun verdict(s: WrappedSlide, right: Boolean): String {
+    val k = (s.question ?: "").length
+    return if (right) listOf("called it 👀", "ok you know yourself", "correct, sadly")[k % 3]
+    else listOf("nope 💀", "not even close", "wrong, but we love the confidence")[k % 3]
+}
+
+/** One answer to tap: lights up if it's right once you've picked, fades (and tips over) if it isn't. */
 @Composable
-private fun Quiz(s: WrappedSlide) {
-    val shown = after(3_200)
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+private fun Answer(item: WrappedItem, i: Int, pick: Int?, choose: (Int) -> Unit, size: androidx.compose.ui.unit.TextUnit = 24.sp) {
+    val shown = pick != null
+    val gone = remember { Animatable(0f) }
+    LaunchedEffect(shown) { if (shown) gone.animateTo(1f, tween(600, easing = FastOutSlowInEasing)) }
+    val right = item.hit
+    val mine = pick == i
+    Box(
+        Modifier.fillMaxWidth().arrive(400 + i * 250, dy = 0f, scaleFrom = .7f)
+            .graphicsLayer {
+                val g = gone.value
+                if (shown && !right) { alpha = 1f - .7f * g; translationY = g * 30f; rotationZ = g * (if (i % 2 == 0) -5f else 5f) }
+                if (shown && right) { val k = 1f + .06f * g; scaleX = k; scaleY = k }
+            }
+            .clip(CircleShape)
+            .background(if (shown && right) WrapPaper else WrapPaper.copy(alpha = .12f))
+            .border(if (mine) 3.dp else 1.5.dp, WrapPaper.copy(alpha = if (mine) .9f else .45f), CircleShape)
+            .pointerInput(pick) { detectTapGestures { if (pick == null) choose(i) } }
+            .padding(vertical = 14.dp, horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                (if (shown && right) "✓  " else if (shown && mine) "✗  " else "") + item.title, fontSize = size, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.headlineSmall.copy(fontFamily = WrapDisplay), color = if (shown && right) WrapInk else WrapPaper, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+            item.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (shown && right) WrapInk.copy(alpha = .7f) else WrapDim) }
+        }
+    }
+}
+
+/**
+ * A slide that asks first: the question and its answers, then (once you tap
+ * one, and a beat to see if you were right) the slide itself. Back on a slide
+ * you've answered, it goes straight to the slide.
+ */
+@Composable
+private fun Guessing(s: WrappedSlide, pick: Int?, choose: (Int) -> Unit, content: @Composable () -> Unit) {
+    if (s.kind == "quiz" || s.question == null || s.choices.isEmpty()) { content(); return }
+    var past by remember { mutableStateOf(pick != null) }
+    LaunchedEffect(pick) { if (pick != null && !past) { delay(1_600); past = true } }
+    if (past) { content(); return }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Kicker(s.kicker, Modifier.arrive(0))
+        Text(s.question, style = MaterialTheme.typography.headlineMedium.copy(fontFamily = WrapDisplay, fontWeight = FontWeight.Bold), color = WrapPaper, textAlign = TextAlign.Center, modifier = Modifier.arrive(150))
+        Spacer(Modifier.height(6.dp))
+        s.choices.forEachIndexed { i, item -> Answer(item, i, pick, choose, 22.sp) }
+        Spacer(Modifier.height(6.dp))
+        if (pick == null) Text("tap your guess", style = MaterialTheme.typography.labelLarge, color = WrapDim, modifier = Modifier.arrive(900))
+        else Line(verdict(s, s.choices.getOrNull(pick)?.hit == true), Modifier.arrive(0, scaleFrom = 1.6f))
+    }
+}
+
+/** A guess first: three answers, you tap one, the real one lights up and the others fall away. */
+@Composable
+private fun Quiz(s: WrappedSlide, pick: Int?, choose: (Int) -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Kicker(s.kicker, Modifier.arrive(0))
         Text(s.question ?: s.kicker, style = MaterialTheme.typography.headlineMedium.copy(fontFamily = WrapDisplay, fontWeight = FontWeight.Bold), color = WrapPaper, textAlign = TextAlign.Center, modifier = Modifier.arrive(150))
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            s.items.forEachIndexed { i, item ->
-                val right = item.hit
-                val gone = progress(700, 3_200)
-                val fade = if (!shown || right) 1f else 1f - .75f * gone
-                Box(
-                    Modifier.fillMaxWidth().arrive(600 + i * 350, dy = 0f, scaleFrom = .7f)
-                        .graphicsLayer {
-                            alpha = fade
-                            if (shown && !right) { translationY = gone * 40f; rotationZ = gone * (if (i % 2 == 0) -6f else 6f) }
-                            if (shown && right) { val k = 1f + .08f * gone; scaleX = k; scaleY = k }
-                        }
-                        .clip(CircleShape)
-                        .background(if (shown && right) WrapPaper else WrapPaper.copy(alpha = .14f))
-                        .border(2.dp, WrapPaper.copy(alpha = .5f), CircleShape)
-                        .padding(vertical = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        (if (shown && right) "✓  " else "") + item.title, fontSize = 30.sp, fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.headlineLarge.copy(fontFamily = WrapDisplay), color = if (shown && right) WrapInk else WrapPaper,
-                    )
-                }
-            }
+            s.items.forEachIndexed { i, item -> Answer(item, i, pick, choose, 30.sp) }
         }
-        if (shown) {
-            s.unit?.let { Under(it, Modifier.arrive(400)) }
-            Line(s.line, Modifier.arrive(800))
+        if (pick == null) Text("tap your guess", style = MaterialTheme.typography.labelLarge, color = WrapDim, modifier = Modifier.arrive(1_200))
+        else {
+            Line(verdict(s, s.items.getOrNull(pick)?.hit == true), Modifier.arrive(0, scaleFrom = 1.6f))
+            s.unit?.let { Under(it, Modifier.arrive(500)) }
+            Line(s.line, Modifier.arrive(900))
         }
     }
 }
