@@ -207,3 +207,54 @@ func meshKeyShape(output string) string {
 	}
 	return strings.Join(shapes, ", ")
 }
+
+// headscaleTag is the Headscale release this appliance definition ships with.
+const headscaleTag = "0.29.8"
+
+// raiseHeadscaleTag moves an installed Headscale pin up to headscaleTag. Older
+// pins stop newer Tailscale clients from connecting, and Headscale refuses to
+// run backwards, so a newer or unparseable pin is left alone.
+func (m *Manager) raiseHeadscaleTag() error {
+	contents, err := os.ReadFile(m.envPath())
+	if err != nil {
+		return err
+	}
+	lines := strings.Split(string(contents), "\n")
+	for index, line := range lines {
+		key, value, found := strings.Cut(line, "=")
+		if !found || strings.TrimSpace(key) != "HEADSCALE_TAG" {
+			continue
+		}
+		current := strings.TrimSpace(value)
+		if !versionOlder(current, headscaleTag) {
+			return nil
+		}
+		lines[index] = "HEADSCALE_TAG=" + headscaleTag
+		if err := os.WriteFile(m.envPath(), []byte(strings.Join(lines, "\n")), 0600); err != nil {
+			return err
+		}
+		_, _ = fmt.Fprintf(m.Runner.Stdout, "Headscale %s -> %s\n", current, headscaleTag)
+		return nil
+	}
+	// No pin means Compose's own default, which already tracks headscaleTag.
+	return nil
+}
+
+var plainVersion = regexp.MustCompile(`^v?([0-9]+)\.([0-9]+)\.([0-9]+)$`)
+
+// versionOlder reports whether a is a plain x.y.z release older than b.
+func versionOlder(a, b string) bool {
+	pa, pb := plainVersion.FindStringSubmatch(a), plainVersion.FindStringSubmatch(b)
+	if pa == nil || pb == nil {
+		return false
+	}
+	for i := 1; i <= 3; i++ {
+		var x, y int
+		fmt.Sscan(pa[i], &x)
+		fmt.Sscan(pb[i], &y)
+		if x != y {
+			return x < y
+		}
+	}
+	return false
+}
