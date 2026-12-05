@@ -34,7 +34,7 @@ jobs:
       - name: Test
         run: go test ./...
       - name: Validate Headscale isolation policy
-        run: docker run --rm -v "$PWD/infra/compose/server/headscale/policy.hujson:/policy.hujson:ro" docker.io/headscale/headscale:0.28.0 policy check --file /policy.hujson
+        run: infra/compose/server/scripts/check-headscale-policy.sh
       # The CLI and installer refuse checksums this key didn't sign: the
       # checksums alone come from the same place as the binaries, so they
       # prove nothing against whoever could replace both. The secret is the

@@ -95,7 +95,7 @@ services:
       - headscale_config:/output
 
   headscale:
-    image: docker.io/headscale/headscale:${HEADSCALE_TAG:-0.28.0}
+    image: docker.io/headscale/headscale:${HEADSCALE_TAG:-0.29.8}
     command: serve
     restart: unless-stopped
     read_only: true
