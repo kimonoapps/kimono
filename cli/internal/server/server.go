@@ -198,7 +198,7 @@ MAGIC_DNS_DOMAIN=%s
 ACME_EMAIL=%s
 
 AUTHENTIK_TAG=2026.5.6
-HEADSCALE_TAG=0.29.8
+HEADSCALE_TAG=%s
 CADDY_TAG=2.10.2-alpine
 
 PG_DB=authentik
@@ -221,7 +221,7 @@ KIMONO_PORTAL_TAG=%s
 KIMONO_RECONCILER_TAG=%s
 
 KIMONO_BRAND_ASSET_PATH=%s
-`, *identityDomain, *domain, *meshDomain, *portalDomain, *magicDNS, *email, pgPass, authSecret, oidcSecret, *meshDomain, *identityDomain, portalOIDCSecret, *portalDomain, portalSessionSecret,
+`, *identityDomain, *domain, *meshDomain, *portalDomain, *magicDNS, *email, headscaleTag, pgPass, authSecret, oidcSecret, *meshDomain, *identityDomain, portalOIDCSecret, *portalDomain, portalSessionSecret,
 		releaseImageTag(sandbox.Version), releaseImageTag(sandbox.Version),
 		filepath.Join(m.serverDir(), "assets"))
 	if err := os.WriteFile(m.envPath(), []byte(env), 0600); err != nil {
@@ -478,6 +478,9 @@ func (m *Manager) update() error {
 		return err
 	}
 	if err := m.pinReleaseImages(); err != nil {
+		return err
+	}
+	if err := m.raiseHeadscaleTag(); err != nil {
 		return err
 	}
 	if _, err := os.Stat(m.cloudflareConfigPath()); err == nil {
