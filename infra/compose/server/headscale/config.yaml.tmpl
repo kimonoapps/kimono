@@ -32,7 +32,10 @@ derp:
   update_frequency: 3h
 
 disable_check_updates: false
-ephemeral_node_inactivity_timeout: 30m
+node:
+  expiry: __NODE_EXPIRY__
+  ephemeral:
+    inactivity_timeout: 30m
 
 database:
   type: sqlite
@@ -86,7 +89,6 @@ oidc:
   only_start_if_oidc_is_available: true
   issuer: __OIDC_ISSUER__
   client_id: __OIDC_CLIENT_ID__
-  expiry: __NODE_EXPIRY__
   use_expiry_from_token: false
   scope: [openid, profile, email]
   email_verified_required: true
