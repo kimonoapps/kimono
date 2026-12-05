@@ -70,3 +70,30 @@ func TestBaseDomainOf(t *testing.T) {
 		}
 	}
 }
+
+func TestRaiseHeadscaleTag(t *testing.T) {
+	cases := map[string]string{
+		"0.28.0":     headscaleTag,
+		headscaleTag: headscaleTag,
+		"0.30.0":     "0.30.0",
+		"custom-pin": "custom-pin",
+	}
+	for before, want := range cases {
+		home := t.TempDir()
+		path := filepath.Join(home, "server.env")
+		if err := os.WriteFile(path, []byte("MESH_DOMAIN=mesh.example.com\nHEADSCALE_TAG="+before+"\nPG_PASS=x\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		manager := &Manager{Home: home, Runner: system.NewRunner()}
+		if err := manager.raiseHeadscaleTag(); err != nil {
+			t.Fatal(err)
+		}
+		values, err := readServerEnvironment(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if values["HEADSCALE_TAG"] != want || values["PG_PASS"] != "x" {
+			t.Fatalf("%s: got %q, want %q", before, values["HEADSCALE_TAG"], want)
+		}
+	}
+}
