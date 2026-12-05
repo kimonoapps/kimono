@@ -477,12 +477,12 @@ export async function wrappedFor(username: string, tz = 0, now = new Date()): Pr
     slides.push({ kind: "marquee", color: INK.plum, kicker: "Kimono Watch", big: n(watch.minutes), unit: "minutes watched", line: watchLine(watch.minutes) });
     recap.push({ label: "Minutes watched", value: n(watch.minutes) });
     if (watch.shows || watch.movies) {
-      const tiles: WrappedItem[] = [
+      const tiles = ([
         watch.episodes ? { title: n(watch.episodes), subtitle: watch.episodes === 1 ? "episode" : "episodes" } : null,
         watch.shows ? { title: n(watch.shows), subtitle: watch.shows === 1 ? "show" : "shows" } : null,
         watch.movies ? { title: n(watch.movies), subtitle: watch.movies === 1 ? "movie" : "movies" } : null,
         { title: `${n(watch.minutes / 60)}h`, subtitle: "on the couch" },
-      ].filter((i): i is WrappedItem => Boolean(i));
+      ] as (WrappedItem | null)[]).filter((i): i is WrappedItem => i !== null);
       slides.push({ kind: "bento", color: INK.wood, kicker: "Shows & movies", big: n(watch.shows + watch.movies),
         items: [...tiles, { title: watch.genre ? `mostly ${watch.genre.toLowerCase()}` : "zero regrets", hit: true }],
         unit: [watch.shows ? one(watch.shows, "show") : null, watch.episodes ? one(watch.episodes, "episode") : null, watch.movies ? one(watch.movies, "movie") : null].filter(Boolean).join(" · "),
