@@ -28,11 +28,12 @@ export type WrappedItem = { title: string; subtitle?: string; image?: string | n
  * (calendar), the hours as bars (clock), a guess before the answer (quiz), two
  * numbers fighting for the screen (split), lines landing one at a time (stack),
  * a chat (chat), a cover under a spotlight (spotlight), a top five counted down
- * (countdown), tombstones (graveyard), book spines (shelf), stickers (badges).
+ * (countdown), tombstones (graveyard), book spines (shelf), stickers (badges),
+ * or a few numbers as tiles in a grid, the hit item the punchline (bento).
  * A phone that doesn't know a kind draws it as a stat.
  */
 export type WrappedSlide = {
-  kind: "intro" | "stat" | "top" | "persona" | "recap" | "marquee" | "rank" | "calendar" | "clock" | "quiz" | "split" | "stack" | "chat" | "spotlight" | "countdown" | "graveyard" | "shelf" | "badges";
+  kind: "intro" | "stat" | "top" | "persona" | "recap" | "marquee" | "rank" | "calendar" | "clock" | "quiz" | "split" | "stack" | "chat" | "spotlight" | "countdown" | "graveyard" | "shelf" | "badges" | "bento";
   /** The slide's ink: a hex colour the phone paints the whole story page with. */
   color: string;
   kicker: string;
@@ -476,8 +477,15 @@ export async function wrappedFor(username: string, tz = 0, now = new Date()): Pr
     slides.push({ kind: "marquee", color: INK.plum, kicker: "Kimono Watch", big: n(watch.minutes), unit: "minutes watched", line: watchLine(watch.minutes) });
     recap.push({ label: "Minutes watched", value: n(watch.minutes) });
     if (watch.shows || watch.movies) {
-      slides.push({ kind: "stack", color: INK.wood, kicker: "Shows & movies", big: n(watch.shows + watch.movies),
-        items: [watch.shows ? { title: one(watch.shows, "show") } : null, watch.episodes ? { title: one(watch.episodes, "episode") } : null, watch.movies ? { title: one(watch.movies, "movie") } : null, { title: watch.genre ? `mostly ${watch.genre.toLowerCase()}. noted.` : "zero regrets.", hit: true }].filter((i): i is WrappedItem => Boolean(i)), unit: [watch.shows ? one(watch.shows, "show") : null, watch.episodes ? one(watch.episodes, "episode") : null, watch.movies ? one(watch.movies, "movie") : null].filter(Boolean).join(" · "),
+      const tiles: WrappedItem[] = [
+        watch.episodes ? { title: n(watch.episodes), subtitle: watch.episodes === 1 ? "episode" : "episodes" } : null,
+        watch.shows ? { title: n(watch.shows), subtitle: watch.shows === 1 ? "show" : "shows" } : null,
+        watch.movies ? { title: n(watch.movies), subtitle: watch.movies === 1 ? "movie" : "movies" } : null,
+        { title: `${n(watch.minutes / 60)}h`, subtitle: "on the couch" },
+      ].filter((i): i is WrappedItem => Boolean(i));
+      slides.push({ kind: "bento", color: INK.wood, kicker: "Shows & movies", big: n(watch.shows + watch.movies),
+        items: [...tiles, { title: watch.genre ? `mostly ${watch.genre.toLowerCase()}` : "zero regrets", hit: true }],
+        unit: [watch.shows ? one(watch.shows, "show") : null, watch.episodes ? one(watch.episodes, "episode") : null, watch.movies ? one(watch.movies, "movie") : null].filter(Boolean).join(" · "),
         line: watch.episodes > 100 ? "\"just one more episode\", said a hundred times. we counted" : watch.genre ? `a ${watch.genre.toLowerCase()} fan, clearly. we see you` : "quality over quantity. respect" });
       recap.push({ label: "Shows watched", value: n(watch.shows) });
     }
@@ -494,11 +502,14 @@ export async function wrappedFor(username: string, tz = 0, now = new Date()): Pr
   }
 
   if (drive && (drive.uploads || drive.downloads)) {
-    slides.push({ kind: "stat", color: INK.suo, kicker: "Kimono Drive", big: n(drive.uploads), unit: `files uploaded · ${bytes(drive.uploadBytes)}`,
+    slides.push({ kind: "bento", color: INK.suo, kicker: "Kimono Drive", big: n(drive.uploads), unit: `files uploaded · ${bytes(drive.uploadBytes)}`,
       line: drive.uploads > 1_000 ? "marie kondo would like a word" : drive.uploads > 100 ? "a healthy little digital pantry. nothing expired. probably." : "selective. only the best files make it in",
       items: [
-        ...(drive.downloads ? [{ title: `${n(drive.downloads)} downloaded`, subtitle: `${bytes(drive.downloadBytes)}, since we started counting`, count: "⬇️" }] : []),
-        ...(drive.biggest ? [{ title: drive.biggest.name, subtitle: `your biggest upload, ${bytes(drive.biggest.size)}. what's in there?`, count: "🏋️" }] : []),
+        { title: n(drive.uploads), subtitle: drive.uploads === 1 ? "file uploaded" : "files uploaded" },
+        { title: bytes(drive.uploadBytes), subtitle: "of stuff" },
+        ...(drive.downloads ? [{ title: n(drive.downloads), subtitle: "downloaded" }] : []),
+        ...(drive.biggest ? [{ title: bytes(drive.biggest.size), subtitle: `biggest: ${drive.biggest.name}` }] : []),
+        ...(drive.biggest ? [{ title: "what's in there?", hit: true }] : []),
       ] });
     recap.push({ label: "Files uploaded", value: n(drive.uploads) });
     if (drive.downloads) recap.push({ label: "Files downloaded", value: n(drive.downloads) });
