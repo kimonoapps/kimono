@@ -13,6 +13,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import app.kimono.watch.resources.Res
+import app.kimono.watch.resources.watch_bloom
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -84,9 +88,15 @@ fun Skeleton(modifier: Modifier, shape: androidx.compose.ui.graphics.Shape = Rou
     })
 }
 
-/** Watch's bloom: Kimono's flower with the play glyph, in Watch's colour, as on the website and the launcher. */
+/**
+ * Watch's bloom, exactly as the website draws it: watch_bloom.png is the
+ * website's bloomSvg (packages/ui), brush filters and all, rendered by Chrome.
+ * Compose can't run SVG's turbulence filters, so InkBloom's redrawing loses the
+ * hand; the launcher icons are the same render.
+ */
 @Composable
-fun WatchBloom(size: Dp, modifier: Modifier = Modifier) = InkBloom(WATCH_ID, WATCH_ACCENT, "play", size, modifier)
+fun WatchBloom(size: Dp, modifier: Modifier = Modifier) =
+    Image(painterResource(Res.drawable.watch_bloom), contentDescription = null, modifier = modifier.size(size))
 
 /** The house lockup every app wears: its bloom, "kimono", then "watch" in Watch's colour (the web's AppLockup). */
 @Composable

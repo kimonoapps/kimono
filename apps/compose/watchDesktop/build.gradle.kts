@@ -45,3 +45,11 @@ compose.desktop {
         }
     }
 }
+
+/* Steam's artwork (cover, capsule, hero, logo, icon), drawn by the app's own Compose into packaging/steam/. */
+tasks.register<JavaExec>("steamArt") {
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("app.kimono.watch.desktop.SteamArtKt")
+    args(layout.projectDirectory.dir("packaging/steam").asFile.absolutePath)
+    systemProperty("java.awt.headless", "true")
+}
