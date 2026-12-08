@@ -16,8 +16,8 @@ import kotlin.time.Clock
 
 /*
  * What the shared screens need from the device they run on. Android fills
- * it with ExoPlayer, Media3 downloads and its TV screens; the iPhone app will
- * fill it with its own player the same way.
+ * it with ExoPlayer and Media3 downloads; the iPhone and desktop apps fill it
+ * with libmpv the same way.
  */
 
 /** How far a download has got: 0–1, or done. */
@@ -151,7 +151,7 @@ class WatchServices(
     val api: WatchApi,
     val toasts: Toasts,
     val downloads: WatchDownloads,
-    val tv: Boolean,
+    tv: Boolean,
     val preview: PreviewPlayer,
     /** This install's id, as the server keeps quality per device. */
     val deviceId: String,
@@ -166,6 +166,11 @@ class WatchServices(
     /** A QR code's modules, row by row (true is dark), or null where the device can't make one. */
     val qr: (String) -> List<BooleanArray>? = { null },
 ) {
+    private val tvMode = androidx.compose.runtime.mutableStateOf(tv)
+    /** The TV's 10-foot screens, driven by focus: always on a TV; on a desktop while a controller drives it. */
+    val tv: Boolean get() = tvMode.value
+    fun setTv(on: Boolean) { tvMode.value = on }
+
     /** The person's preferences, read once signed in and kept as they change them. */
     val prefs = app.kimono.watch.ui.PrefsStore(api)
 }

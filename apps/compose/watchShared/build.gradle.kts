@@ -11,8 +11,9 @@ plugins {
 /*
  * Kimono Watch's shared half, in Compose Multiplatform: the Watch API client,
  * signing in, the view models, the theme and ink, and the phone screens with
- * the player's controls. The Android app adds TV screens, ExoPlayer and the
- * device's capabilities; the iPhone app will add its own player the same way.
+ * the player's controls, and the TV's 10-foot screens. The Android app adds
+ * ExoPlayer and the device's capabilities; the iPhone and desktop apps add
+ * libmpv the same way.
  */
 kotlin {
     android {
@@ -35,6 +36,9 @@ kotlin {
         }
     }
 
+    /* Kimono Watch on a desktop (Linux first): watchDesktop/ adds the window, libmpv and controllers. */
+    jvm("desktop")
+
     sourceSets {
         commonMain.dependencies {
             api(libs.compose.runtime)
@@ -56,6 +60,12 @@ kotlin {
         }
         iosMain.dependencies {
             implementation(libs.ktor.darwin)
+        }
+        val desktopMain by getting {
+            dependencies {
+                implementation(libs.ktor.okhttp)
+                api("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0")
+            }
         }
     }
 }

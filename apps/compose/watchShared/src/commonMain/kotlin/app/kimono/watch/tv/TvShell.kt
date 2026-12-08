@@ -58,10 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
+import androidx.compose.material3.Text
 import app.kimono.watch.Entry
 import app.kimono.watch.LocalWatch
 import app.kimono.watch.TvShellSlot
@@ -90,7 +87,6 @@ import app.kimono.watch.ui.Ic
 import app.kimono.watch.ui.Img
 import app.kimono.watch.ui.ListViewModel
 import app.kimono.watch.ui.Logo
-import app.kimono.watch.ui.PreviewVideo
 import app.kimono.watch.ui.reducedMotion
 import app.kimono.watch.ui.ProgressLine
 import app.kimono.watch.ui.Ribbon
@@ -105,9 +101,10 @@ private val gutter = 48.dp
 /**
  * Watch on a TV: the demo's wide layout (top nav, a full-bleed hero that
  * turns into a muted preview, rows of 16:9 cards) with D-pad focus on
- * androidx.tv surfaces: a focused card grows and takes the blush outline.
+ * its focusable surfaces: a focused card grows and takes the blush outline.
+ * The same screens are Android TV's and a desktop's under a controller.
  */
-object AndroidTvShell : TvShellSlot {
+object WatchTvShell : TvShellSlot {
     @Composable
     override fun Show(profile: Profile, home: HomeViewModel, hot: HotViewModel, list: ListViewModel, top: Entry?, go: Go, onSearch: () -> Unit, onProfiles: () -> Unit, onSettings: () -> Unit, onBack: () -> Unit) =
         TvShell(profile, home, hot, list, top, go, onSearch, onProfiles, onSettings, onBack)
@@ -212,7 +209,7 @@ private fun TvHero(featured: Card?, rows: List<WatchRow>, go: Go, active: Boolea
     BoxWithConstraints(Modifier.fillMaxWidth().height(440.dp)) {
         if (featured != null) {
             Img(featured.backdropLarge ?: featured.backdrop, Modifier.fillMaxSize())
-            PreviewVideo(featured.id, featured.fresh?.season ?: if (featured.isFilm) 0 else 1, featured.fresh?.episode ?: if (featured.isFilm) 0 else 1, true, active, { playing = it }, Modifier.requiredWidth(maxOf(maxWidth, maxHeight * 16f / 9f)).fillMaxHeight().align(Alignment.Center))
+            LocalWatch.current.preview.Show(featured.id, featured.fresh?.season ?: if (featured.isFilm) 0 else 1, featured.fresh?.episode ?: if (featured.isFilm) 0 else 1, true, active, { playing = it }, Modifier.requiredWidth(maxOf(maxWidth, maxHeight * 16f / 9f)).fillMaxHeight().align(Alignment.Center))
         }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x8C110C0A), 0.22f to Color.Transparent, 0.45f to Color.Transparent, 0.82f to Color(0xD9110C0A), 1f to Night.bg)))
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color(0xB3110C0A), 0.55f to Color.Transparent)))

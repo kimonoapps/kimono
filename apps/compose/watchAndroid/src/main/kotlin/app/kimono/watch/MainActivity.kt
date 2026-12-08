@@ -10,7 +10,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import app.kimono.watch.player.PlayerActivity
 import app.kimono.watch.theme.WatchTheme
-import app.kimono.watch.tv.AndroidTvShell
+import app.kimono.watch.tv.WatchTvShell
 
 /** Browsing: Who's watching, Home, title pages, search. Playing opens [PlayerActivity]. */
 class MainActivity : ComponentActivity() {
@@ -24,7 +24,7 @@ class MainActivity : ComponentActivity() {
         connect.value = connectServer(intent)
         setContent {
             WatchTheme {
-                WatchRoot(watch.services, resumed.intValue, connect.value, if (watch.tv) AndroidTvShell else null, launcher)
+                WatchRoot(watch.services, resumed.intValue, connect.value, if (watch.tv) WatchTvShell else null, launcher)
                 if (watch.tv) app.kimono.watch.tv.TvUpdatePrompt()
             }
         }
