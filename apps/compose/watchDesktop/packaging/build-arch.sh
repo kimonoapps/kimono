@@ -9,7 +9,7 @@ version="${1:-0.1.0}"
 if [ -z "${JAVA_HOME:-}" ]; then
   for j in /usr/lib/jvm/java-21-openjdk /usr/lib/jvm/default; do [ -x "$j/bin/java" ] && export JAVA_HOME="$j" && break; done
 fi
-(cd "$compose" && ./gradlew --no-configuration-cache :watchDesktop:createDistributable -PkimonoVersion="$version")
+(cd "$compose" && ./gradlew --no-configuration-cache -PdesktopOnly :watchDesktop:createDistributable -PkimonoVersion="$version")
 work="$(mktemp -d)"
 cp "$here/arch/PKGBUILD" "$work/"
 (cd "$work" && KIMONO_VERSION="$version" KIMONO_APP_DIR="$compose/watchDesktop/build/compose/binaries/main/app/kimono-watch" KIMONO_PACKAGING_DIR="$here" makepkg -f --nodeps)
