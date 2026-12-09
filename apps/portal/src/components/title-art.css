@@ -15,7 +15,7 @@
 .ta-named b { font: var(--k-weight-headline) 18px/1.15 var(--k-face-headline); color: var(--k-on-surface); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .ta-s .ta-named { padding: 4px; align-content: center; justify-items: center; }
 .ta-s .ta-named b { display: none; }
-.ta-bar { position: absolute; left: 8px; right: 8px; bottom: 8px; width: auto; height: 10px; color: #f3e7e2; filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--k-scrim) 70%, transparent)); }
+.ta-bar { position: absolute; left: 8px; right: 8px; bottom: 8px; width: auto; height: 10px; color: var(--k-urushi-text); filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--k-scrim) 70%, transparent)); }
 
 /* Music: a square sleeve, its record peeking out to the right. */
 .ta-music { padding-right: 14%; }

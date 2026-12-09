@@ -5,7 +5,7 @@
  */
 @property --b-shade{syntax:"<number>";inherits:true;initial-value:0}
 .kb-book{--b-page:#FBF6EA;--b-page-ink:#3A3A30;--b-shadow:40 30 28;--b-spring:cubic-bezier(.3,1.25,.5,1);
---b-ribbon:#A8475F;--b-mark:var(--k-app-accent);--b-on-mark:var(--k-on-accent)}
+--b-ribbon:var(--k-suo);--b-mark:var(--k-app-accent);--b-on-mark:var(--k-on-accent)}
 .kb-book *,.kb-book *::before,.kb-book *::after{box-sizing:border-box}
 .kb-book img{display:block;max-width:none}
 .kb-book{--w:132px;--h:calc(var(--w) * 1.5);--d:20px;--turn:28deg;--lift:0px;--open:0deg;
@@ -53,4 +53,4 @@
   background:var(--b-ribbon);clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 6px),0 100%);box-shadow:0 1px 2px rgb(0 0 0 / .2)}
 /* A corner mark: rank or shelf state. */
 .kb-badge{position:absolute;left:-8px;top:-8px;z-index:2}
-.kb-rank{display:grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border-radius:15px 15px 15px 6px;background:var(--b-mark);color:var(--b-on-mark);font-family:var(--k-face-headline);font-weight:var(--k-weight-headline);font-size:15px;box-shadow:0 2px 6px rgb(var(--b-shadow) / .25)}
+.kb-rank{display:grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border-radius:15px 15px 15px 6px;background:var(--b-mark);color:var(--b-on-mark);font-family:var(--k-face-headline);font-weight:var(--k-weight-headline);font-size:15px;box-shadow:var(--k-shadow-rest)}
