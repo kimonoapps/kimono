@@ -28,7 +28,7 @@ def flower(rot,vary=.08,seed=7,tip=5,tseed=2,sc=.46,c=(83,41)):
     polys.append(Polygon([(c[0]+13*sc*math.cos(k/32*6.283),c[1]+13*sc*math.sin(k/32*6.283)) for k in range(32)]))
     return unary_union(polys)
 def S(c,w0,w1,rnd,wob,tip=.3,floor=3,press=0): return Polygon(stroke(c,w0,w1,rnd,wob=wob,press=(press,1),tip=tip,floor=floor,n=120)).buffer(0)
-def logo(rot=36,top="short",fillet=2.2,low="bud",fc=(83,41),fs=.46):
+def logo(rot=36,top="short",fillet=2.2,low="bud",fc=(83,41),fs=.46,bw=0):
     rnd=random.Random(4);wob=.035
     dx=fc[0]-80
     STEM=((5,112),(34,101),(54+dx*.5,80),(80+dx,44+fc[1]-41))
@@ -55,6 +55,7 @@ def logo(rot=36,top="short",fillet=2.2,low="bud",fc=(83,41),fs=.46):
     br=unary_union(parts+lows)
     br=br.buffer(fillet,resolution=24).buffer(-fillet,resolution=24)
     br=br.buffer(-.5,resolution=24).buffer(.5,resolution=24)
+    if bw: br=br.buffer(bw,resolution=24)
     whole=unary_union([br,flower(rot,vary=.035,tip=0,c=fc,sc=fs)])
     return whole.simplify(.03)
 def path(g):
@@ -66,16 +67,21 @@ def path(g):
             d+="M"+" L".join(f"{x:.2f} {y:.2f}" for x,y in c)+"Z"
     return d
 
-fc=(69.5,42)
-V=[("C (flower as before)",.46),("1 · flower a bit bigger",.50),("2 · bigger",.54)]
-out={};rows=""
-g=lambda d,f,sz,vb="-6 -2 130 130":f'<svg viewBox="{vb}" width="{sz}" height="{sz}"><path fill="{f}" fill-rule="evenodd" d="{d}"/></svg>'
-t="0 8 112 112"
-for n,fs in V:
-    d=path(logo(10,'tall',low='short',fc=fc,fs=fs)); out[str(fs)]={"c":d,"c_bud":path(logo(10,'tall',low='shortbud',fc=fc,fs=fs))}
-    rows+=f'''<div class="r"><h3>{n}</h3><div class="big">{g(d,"#4e2b37",240)}</div>
-<div class="tabs"><div class="lt">{g(d,"#c04d68",16,t)}{g(d,"#c04d68",32,t)}</div><div class="dk">{g(d,"#c04d68",16,t)}{g(d,"#c04d68",32,t)}</div></div>
-<div class="eng">{g(d,"#b9a58f",150)}</div></div>'''
-json.dump(out,open('size.json','w'))
-css=open('sheet4.html').read().split('</style>')[0].replace('repeat(4,1fr)','repeat(3,1fr)')
-open('sheet19.html','w').write(css+'</style>'+rows)
+import re
+def canon(bw):
+    d=path(logo(10,'tall',low='short',fc=(69.5,42),fs=.5,bw=bw).simplify(.02))
+    assert d.count('M')==1
+    n=[float(x) for x in re.findall(r'-?\d+\.?\d*',d)];xs=n[0::2];ys=n[1::2]
+    x0,x1,y0,y1=min(xs),max(xs),min(ys),max(ys)
+    k=min(109/(x1-x0),104/(y1-y0));ox=1+(111-(x1-x0)*k)/2-x0*k;oy=12+(106-(y1-y0)*k)/2-y0*k
+    out=[];last=None
+    for x,y in zip(xs,ys):
+        q=(round(x*k+ox,1),round(y*k+oy,1))
+        if q!=last: out.append(q);last=q
+    f=lambda v:("%.1f"%v).rstrip('0').rstrip('.')
+    return "M"+" L".join(f"{f(x)} {f(y)}" for x,y in out)+"Z"
+C={"fine":canon(0),"small":canon(1.2),"tiny":canon(2.4)}
+json.dump(C,open('canon.json','w'))
+g=lambda p,w,h:f'<svg viewBox="1 12 111 106" width="{w}" height="{h}" fill="#f1e3da"><path d="{p}"/></svg>'
+open('rail2.html','w').write('<body style="margin:0;background:#1c1414;color:#f1e3da;font:12px system-ui;display:flex;gap:30px;padding:24px">'+"".join(f'<div>{g(p,17,16)}<br>{g(p,34,32)}<br>{g(p,102,96)}<br>{n}</div>' for n,p in C.items()))
+print({k:len(v) for k,v in C.items()})

@@ -3,7 +3,7 @@
 import { Crossing } from "@/components/crossing";
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { AppBloom, cx, KIMONO_BRANCH_PATH, type GlyphName } from "@kimono/ui";
+import { AppBloom, cx, KIMONO_BRANCH_SMALL, type GlyphName } from "@kimono/ui";
 import { noteUse, usePins } from "@/components/pins";
 import { AppTiles } from "@/components/app-card";
 import { LineIcon, type LineIconName } from "@/components/line-icon";
@@ -238,5 +238,5 @@ function PinMenu({ x, y, label, onClose, children }: { x: number; y: number; lab
 
 /** Kimono's ink branch, small, for the top of the rail. */
 function Branch() {
-  return <svg viewBox="1 12 111 106" aria-hidden="true"><path fill="currentColor" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" d={KIMONO_BRANCH_PATH}/></svg>;
+  return <svg viewBox="1 12 111 106" aria-hidden="true"><path fill="currentColor" d={KIMONO_BRANCH_SMALL}/></svg>;
 }
