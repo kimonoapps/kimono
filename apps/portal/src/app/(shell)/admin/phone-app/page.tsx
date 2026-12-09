@@ -1,4 +1,4 @@
-import { InkPortraitFrame } from "@kimono/ui";
+import { InkPortraitFrame, PageHeader, BackGlyph } from "@kimono/ui";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/app-shell";
 import { Crossing } from "@/components/crossing";
@@ -131,18 +131,15 @@ export default async function PhoneAppPage({ searchParams }: { searchParams: Pro
    */
   return <AppShell user={session.user} brandColors={settings.brand.colors} active="admin">
     <div className="page phone-app-page">
-      <div className="topbar">
-        <Crossing kind="kakejiku" className="back" href="/admin" aria-label="Back to Admin"><LineIcon name="back" /></Crossing>
-        <span><h1>Phone app</h1><p className="sub">Phones offer each release when opened. Phones older than the minimum must update first.</p></span>
-      </div>
+      <PageHeader back={<Crossing kind="kakejiku" className="k-back" href="/admin" aria-label="Back to Admin"><BackGlyph /></Crossing>} title="Phone app" description="Phones offer each release when opened. Phones older than the minimum must update first." />
       {query.error ? <p role="alert" className="app-notice is-error">{query.error}</p> : null}
       {query.done && !query.error ? <p role="status" className="app-notice">{query.done}</p> : null}
 
       <div className="cols">
         {platforms.map(({ platform, label }, index) => {
           const release = releases.find((r) => r.platform === platform);
-          const tone = index === 0 ? { background: "var(--tertiary-container)", color: "var(--on-tertiary-container)" } : { background: "var(--secondary-container)" };
-          if (!release) return <div className="card release-card" key={platform} style={{ background: "var(--sc)" }}><span className="eyebrow">{label}</span><span className="release-version is-none">Not built</span><small>No {label} app was built for this release.</small></div>;
+          const tone = index === 0 ? { background: "var(--k-tertiary-container)", color: "var(--k-on-tertiary-container)" } : { background: "var(--k-secondary-container)" };
+          if (!release) return <div className="card release-card" key={platform} style={{ background: "var(--k-container)" }}><span className="eyebrow">{label}</span><span className="release-version is-none">Not built</span><small>No {label} app was built for this release.</small></div>;
           /* Every build offered so far, up to this one; the minimum is one of them. */
           const builds = seen.filter((s) => s.platform === platform && s.build <= release.build);
           const set = minimum[platform];
@@ -167,13 +164,13 @@ export default async function PhoneAppPage({ searchParams }: { searchParams: Pro
       {testflight ? <>
         {testflight.pending.length ? <>
           <div className="testers-head"><div className="label">Asking for the iPhone apps</div></div>
-          <div className="seg">
+          <div className="k-list">
             {testflight.pending.map((request) => {
               const row = testflight.statuses.find((s) => s.username.toLowerCase() === request.username.toLowerCase());
               const name = row?.name ?? request.username;
-              return <div className="row" key={`${request.username}:${request.bundleId}`}>
+              return <div className="k-list-row" key={`${request.username}:${request.bundleId}`}>
                 <Portrait name={name} username={request.username} picture={pictures.get(request.username)} size={36} />
-                <span className="text"><b>{name}</b><small>@{request.username} · wants {request.app} · asked {checked(request.at)}</small></span>
+                <span className="k-list-text"><b>{name}</b><small>@{request.username} · wants {request.app} · asked {checked(request.at)}</small></span>
                 <form action={decide} className="request-decide">
                   <input type="hidden" name="username" value={request.username} />
                   <input type="hidden" name="app" value={request.bundleId} />
@@ -197,10 +194,10 @@ export default async function PhoneAppPage({ searchParams }: { searchParams: Pro
           <form action={syncNow}><PendingButton className="txt" pending="Syncing…"><LineIcon name="restore" />Sync now</PendingButton></form>
         </div>
         {testflight.lastSync && !testflight.lastSync.ok ? <p role="alert" className="app-notice is-error">{testflight.lastSync.message}</p> : null}
-        {testflight.statuses.length ? <div className="seg">
-          {testflight.statuses.map((row) => <div className="row" key={row.username}>
+        {testflight.statuses.length ? <div className="k-list">
+          {testflight.statuses.map((row) => <div className="k-list-row" key={row.username}>
             <Portrait name={row.name} username={row.username} picture={pictures.get(row.username)} size={36} />
-            <span className="text"><b>{row.name}</b><small>@{row.username} · {testerLine(row.status, row.email)}{Object.entries(row.also ?? {}).map(([app, status]) => ` · ${app}: ${status}`).join("")}</small>
+            <span className="k-list-text"><b>{row.name}</b><small>@{row.username} · {testerLine(row.status, row.email)}{Object.entries(row.also ?? {}).map(([app, status]) => ` · ${app}: ${status}`).join("")}</small>
               {row.status !== "no Kimono access" && row.status !== "removed" ? <details className="tester-email">
                 <summary>Change email</summary>
                 <form action={changeEmail}>

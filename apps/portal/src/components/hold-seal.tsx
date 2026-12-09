@@ -18,11 +18,11 @@ export function HoldSeal({ label, holdingLabel = "Keep holding" }: { label: stri
   function tick(now: number) {
     const s = state.current, el = button.current!, p = Math.min((now - s.start) / 1400, 1);
     if (fill.current) fill.current.style.opacity = (p * p).toFixed(3);
-    el.style.color = p > .55 ? "#fff" : "";
+    el.style.color = p > .55 ? "var(--k-on-accent)" : "";
     if (s.petals.length < 14 && Math.random() < .3 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const petal = document.createElement("span");
       petal.className = "k-ink-petal hold-petal";
-      petal.innerHTML = petalSvg(Math.floor(Math.random() * 1e6), "#d77b8c");
+      petal.innerHTML = petalSvg(Math.floor(Math.random() * 1e6), "#d77b8c"); // kata: art
       petal.style.left = `${12 + Math.random() * (el.clientWidth - 24)}px`;
       petal.style.top = `${el.clientHeight - 14 - Math.random() * 10 * p}px`;
       petal.style.rotate = `${Math.random() * 360}deg`;

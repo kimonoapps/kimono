@@ -1,8 +1,7 @@
-import type { CSSProperties } from "react";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { accentRamp, AppLockup } from "@kimono/ui";
+import { accentStyle, AppLockup } from "@kimono/ui";
 import { crestSvg } from "@kimono/ui/crest";
 import { db, DriveProblem, linkedSpace } from "@/lib/drive";
 import { driveConfig, driveIdentity } from "@/lib/drive/config";
@@ -47,14 +46,9 @@ export default async function SharedSpacePage({ params, searchParams }: Props) {
   if (folder) redirect(`/s/${encodeURIComponent(token)}/${encodeURIComponent(folder)}${file ? `?file=${encodeURIComponent(file)}` : ""}`);
   const space = spaceFor(token);
   const app = await driveIdentity(settings);
-  const ramp = accentRamp(app.accent);
-  const palette = {
-    "--k-app-base": ramp.deep,
-    "--k-app-tint": ramp.tint,
-  } as CSSProperties;
   /* No rail here: someone opening a link isn't in the house. Drive's name sits
      in a slim bar above the sheet, both on one centred column. */
-  return <div className="app-frame in-app share-frame" style={palette}>
+  return <div className="app-frame in-app k-accent share-frame" style={accentStyle(app.accent)}>
     <header className="share-bar"><AppLockup identity={app} /></header>
     <main className="share-main">
       {space ? <Suspense>

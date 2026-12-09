@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from "react-dom";
 import { usePathname, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { Choice, cx, InkBlot, InkPortraitFrame, InkLoader, Seal } from "@kimono/ui";
+import { Choice, cx, InkBlot, InkPortraitFrame, InkLoader, Seal, Toast as KataToast, type ToastMessage, TINT } from "@kimono/ui";
 import { HoldSeal } from "@/components/hold-seal";
 import { InkCrest } from "@/components/ink-crest";
 import { Portrait as Face } from "@/components/portrait";
@@ -29,7 +29,7 @@ import { drive, type Crests } from "../drive/api";
 const NoteBody = dynamic(() => import("./editor").then((m) => m.NoteBody), { ssr: false, loading: () => <div className="nt-body nt-body-wait" /> });
 
 const oops = "That didn't work.";
-const tint = { quiet: "#8a7c77" };
+const tint = { quiet: TINT.quiet };
 const still = () => typeof window === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches;
 const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
@@ -103,7 +103,7 @@ function edited(at: number, now: number) {
 const fullDate = (at: number) => new Date(at).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
 
 /** Each person's colour while writing together: the same everywhere they appear. */
-const inks = ["#c2577a", "#3f8a8f", "#b7792b", "#6a6fc4", "#5f8f4e", "#a05ab5", "#c4623f", "#2f7fb0"];
+const inks = ["#c2577a", "#3f8a8f", "#b7792b", "#6a6fc4", "#5f8f4e", "#a05ab5", "#c4623f", "#2f7fb0"]; // kata: art
 function inkOf(username: string) { let h = 0; for (const c of username.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0; return inks[h % inks.length]; }
 const firstName = (person: Person | undefined, username: string) => (person?.name?.trim() || username).split(/\s+/)[0];
 
@@ -200,6 +200,7 @@ export function NotesApp({ me, publicLinks }: { me: string; publicLinks: boolean
     }
   }, [facesFor, me, facesAsked]);
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(null), toast.ms ?? 6000); return () => clearTimeout(timer); }, [toast]);
+  const said = useMemo<ToastMessage | null>(() => toast ? { text: toast.text, at: Date.now(), action: toast.action ? { label: toast.action.label, onClick: toast.action.run } : undefined } : null, [toast]);
 
   const place = useMemo<Place>(() => {
     if (!lib || !placeId) return { kind: "all" };
@@ -392,10 +393,7 @@ export function NotesApp({ me, publicLinks }: { me: string; publicLinks: boolean
       onClose={(changed) => { const id = sharingThing.id; setSharing(null); if (changed) { setArriving(id); setTimeout(() => setArriving(null), 900); setFacesAsked((n) => n + 1); } }} /> : null}
     {leavingThing ? <LeaveSheet thing={leavingThing} me={me} onClose={() => setLeaving(null)} onToast={setToast}
       onLeft={() => { if (leavingThing.kind === "note" && openId === leavingThing.id) goTo({ in: placeId }); else if (leavingThing.kind === "notebook") openPlace(null); void load(); }} /> : null}
-    {toast ? <div className="nt-snack" role="status">
-      <span>{toast.text}</span>
-      {toast.action ? <button type="button" className="nt-snack-act" onClick={() => { const run = toast.action!.run; setToast(null); run(); }}>{toast.action.label}</button> : null}
-    </div> : null}
+    <KataToast toast={said} />
   </div>;
 }
 

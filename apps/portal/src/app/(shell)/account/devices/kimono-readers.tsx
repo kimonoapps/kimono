@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { InkBlot, Seal } from "@kimono/ui";
+import { InkBlot, Seal, TINT } from "@kimono/ui";
 import { LineIcon } from "@/components/line-icon";
 import { auth } from "@/auth";
 import { listReaders, renameReader, revokeReader, ReadProblem } from "@/lib/kimono-read";
@@ -26,12 +26,12 @@ export async function KimonoReaders({ username }: { username: string }) {
 
   return <section style={{ marginTop: 28 }}>
     <h2 style={{ font: "inherit", fontWeight: "var(--k-weight-title)", padding: "0 0 8px 12px", margin: 0 }}>Kimono Reader</h2>
-    <p style={{ color: "var(--on-surface-variant)", padding: "0 0 14px 12px", margin: 0 }}>
+    <p style={{ color: "var(--k-on-surface-variant)", padding: "0 0 14px 12px", margin: 0 }}>
       {readers.length ? "E-readers paired with your Kimono. Unpairing one signs it out at once." : <>No e-reader is paired. <a href="/read/setup">Set up Kimono Reader</a></>}
     </p>
-    {readers.length ? <div className="seg">{readers.map((reader) => <div className="row" key={reader.id}>
-      <InkBlot tint="#5c4f7a" seed={reader.id}><LineIcon name="book" /></InkBlot>
-      <form action={act} className="text" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+    {readers.length ? <div className="k-list">{readers.map((reader) => <div className="k-list-row" key={reader.id}>
+      <InkBlot tint={TINT.secondary} seed={reader.id}><LineIcon name="book" /></InkBlot>
+      <form action={act} className="k-list-text" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <input type="hidden" name="id" value={reader.id} />
         <span style={{ flex: 1, minWidth: 160 }}>
           <input name="name" defaultValue={reader.name} aria-label="Reader name" maxLength={60} style={{ font: "inherit", fontWeight: "var(--k-weight-title)", border: 0, background: "transparent", color: "inherit", width: "100%" }} />

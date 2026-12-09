@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { blotPath, brushAttributes, inkFilters, inkRandom, mixHex, petalSvg, ringPath, washGradient, INK } from "./ink";
+import { blotPath, brushAttributes, inkFilters, inkRandom, inkMix, petalSvg, ringPath, washGradient, paint, INK_PAPER } from "./ink";
 import { cx } from "./cx";
 
 /* Seeds from a string, so the same thing is drawn the same way on the server and in the browser. */
@@ -15,7 +15,7 @@ function seedOf(text: string) {
  * A watercolour blot behind a line icon: the icon tile of a list row. Each
  * blot is its own puddle, tinted by role (suō, plum, moss) or by a colour.
  */
-export function InkBlot({ tint = "#a84d63", seed, strong = false, className, children }: {
+export function InkBlot({ tint = "var(--k-suo)", seed, strong = false, className, children }: {
   tint?: string;
   /** What the blot belongs to; it seeds the puddle's shape. */
   seed: string;
@@ -27,8 +27,8 @@ export function InkBlot({ tint = "#a84d63", seed, strong = false, className, chi
   const unique = useId().replaceAll(":", "");
   const random = inkRandom(seedOf(seed));
   const gradient = strong
-    ? washGradient(`blot-${unique}`, mixHex(tint, "#ffffff", .15), tint, mixHex(tint, "#000000", .15), "50%")
-    : washGradient(`blot-${unique}`, mixHex(tint, "#ffffff", .7), mixHex(tint, "#ffffff", .42), mixHex(tint, "#ffffff", .08), "60%");
+    ? washGradient(`blot-${unique}`, inkMix(tint, INK_PAPER, .15), tint, inkMix(tint, "black", .15), "50%", INK_PAPER)
+    : washGradient(`blot-${unique}`, inkMix(tint, INK_PAPER, .7), inkMix(tint, INK_PAPER, .42), inkMix(tint, INK_PAPER, .08), "60%", INK_PAPER);
   return <span className={cx("k-ink-blot", className)}>
     <svg className="k-ink-wash" viewBox="0 0 54 54" aria-hidden="true" dangerouslySetInnerHTML={{ __html: `<defs>${inkFilters(unique, 9)}${gradient}</defs><path d="${blotPath(random, 27, 27, 21)}" fill="url(#blot-${unique})" filter="url(#ink-wash-${unique})" opacity=".92"></path>` }}/>
     {children}
@@ -36,7 +36,7 @@ export function InkBlot({ tint = "#a84d63", seed, strong = false, className, chi
 }
 
 /** A portrait's frame: a washed disc and an open brush ring, round a picture or an initial. */
-export function InkPortraitFrame({ seed, tint = "#a84d63", weight = 3, children, className }: {
+export function InkPortraitFrame({ seed, tint = "var(--k-suo)", weight = 3, children, className }: {
   seed: string;
   tint?: string;
   /** Ring weight in the 100-unit box; small portraits need a heavier line to read. */
@@ -48,9 +48,9 @@ export function InkPortraitFrame({ seed, tint = "#a84d63", weight = 3, children,
   const random = inkRandom(seedOf(seed));
   const ring = ringPath(random, 47, .25 + random() * .35);
   return <span className={cx("k-ink-portrait", className)}>
-    <svg className="k-ink-wash" viewBox="0 0 100 100" aria-hidden="true" dangerouslySetInnerHTML={{ __html: `<defs>${inkFilters(unique, 11)}${washGradient(`pw-${unique}`, mixHex(tint, "#ffffff", .82), mixHex(tint, "#ffffff", .58), mixHex(tint, "#ffffff", .3), "65%")}</defs>`
+    <svg className="k-ink-wash" viewBox="0 0 100 100" aria-hidden="true" dangerouslySetInnerHTML={{ __html: `<defs>${inkFilters(unique, 11)}${washGradient(`pw-${unique}`, inkMix(tint, INK_PAPER, .82), inkMix(tint, INK_PAPER, .58), inkMix(tint, INK_PAPER, .3), "65%", INK_PAPER)}</defs>`
       + `<circle cx="50" cy="50" r="46" fill="url(#pw-${unique})" filter="url(#ink-wash-${unique})"></circle>`
-      + `<path d="${ring}" fill="none" stroke="${INK}" stroke-width="${weight}" stroke-linecap="round" opacity=".85" filter="url(#ink-brush-${unique})"></path>` }}/>
+      + `<path d="${ring}" fill="none" ${paint("stroke", "var(--k-plum)")} stroke-width="${weight}" stroke-linecap="round" opacity=".85" filter="url(#ink-brush-${unique})"></path>` }}/>
     {children}
   </span>;
 }
@@ -76,12 +76,12 @@ export function inkOutlineMarkup(width: number, height: number, radius: number, 
   for (let k = 0; k < n; k++) { const p = ordered[k], m = mid(p, ordered[(k + 1) % n]); d += ` Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${m[0].toFixed(1)} ${m[1].toFixed(1)}`; }
   d += "Z";
   return `<defs>${inkFilters(unique, 15)}<filter id="rim-${unique}" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="3" seed="15" result="n"></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="6" result="d"></feDisplacementMap><feGaussianBlur in="d" stdDeviation="3"></feGaussianBlur></filter></defs>`
-    + `<path d="${d}" fill="none" stroke="${colour}" stroke-width="5" stroke-opacity=".06" filter="url(#rim-${unique})"></path>`
-    + `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${(2 + random() * .6).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${(220 + random() * 120).toFixed(0)} ${(8 + random() * 8).toFixed(0)}" opacity=".75" filter="url(#ink-fine-${unique})"></path>`;
+    + `<path d="${d}" fill="none" ${paint("stroke", colour)} stroke-width="5" stroke-opacity=".06" filter="url(#rim-${unique})"></path>`
+    + `<path d="${d}" fill="none" ${paint("stroke", colour)} stroke-width="${(2 + random() * .6).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${(220 + random() * 120).toFixed(0)} ${(8 + random() * 8).toFixed(0)}" opacity=".75" filter="url(#ink-fine-${unique})"></path>`;
 }
 
 /** A card that matters (needs attention, or good news) gets an ink-and-wash outline. Everyday cards don't. */
-export function InkCard({ colour = "#a84d63", seed, className, children }: { colour?: string; seed: string; className?: string; children: ReactNode }) {
+export function InkCard({ colour = "var(--k-suo)", seed, className, children }: { colour?: string; seed: string; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ w: number; h: number; r: number } | null>(null);
   useLayoutEffect(() => {

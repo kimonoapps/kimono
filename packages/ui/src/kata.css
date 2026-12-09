@@ -8,6 +8,7 @@
  */
 
 @import "./styles/tokens.css";
+@import "./styles/accent.css";
 @import "./styles/faces.css";
 @import "./styles/kumi.css";
 @import "./styles/door.css";
@@ -18,6 +19,7 @@
 @import "./styles/page.css";
 @import "./styles/parts.css";
 @import "./styles/rows.css";
+@import "./styles/list.css";
 @import "./styles/form.css";
 @import "./styles/choice.css";
 @import "./styles/tutorial.css";

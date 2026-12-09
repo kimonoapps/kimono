@@ -56,10 +56,10 @@ export function FeedbackExplorer({ entries }: { entries: BankEntry[] }) {
 
   return <div className="fb">
     <div className="status-grid fb-stats">
-      <div className="status-card" style={{ background: "var(--sc)" }}><span className="big" style={{ color: "var(--plum)" }}>{up + down ? `${Math.round((up / (up + down)) * 100)}%` : "—"}</span><b>liked</b><small>{up} up · {down} down</small></div>
-      <div className="status-card" style={{ background: "var(--sc)" }}><span className="big" style={{ color: "var(--plum)" }}>{reports}</span><b>{reports === 1 ? "chat reported" : "chats reported"}</b><small>Whole chats, sent with no name</small></div>
-      <div className="status-card" style={{ background: "var(--sc)" }}><span className="big" style={{ color: "var(--plum)" }}>{noted}</span><b>with a note</b><small>What people said in words</small></div>
-      <div className="status-card" style={{ background: "var(--sc)" }}><span className="big" style={{ color: "var(--plum)" }}>{kept.length}</span><b>{kept.length === 1 ? "take kept" : "takes kept"}</b><small>{Object.keys(pairs).map((kind) => { const of = kept.filter((e) => e.kind === kind); return of.length ? `${sideOf(kind, 1)} ${of.filter((e) => e.kept === 1).length} of ${of.length}` : null; }).filter(Boolean).join(" · ") || "One of two answers, kept"}</small></div>
+      <div className="status-card" style={{ background: "var(--k-container)" }}><span className="big" style={{ color: "var(--k-plum)" }}>{up + down ? `${Math.round((up / (up + down)) * 100)}%` : "—"}</span><b>liked</b><small>{up} up · {down} down</small></div>
+      <div className="status-card" style={{ background: "var(--k-container)" }}><span className="big" style={{ color: "var(--k-plum)" }}>{reports}</span><b>{reports === 1 ? "chat reported" : "chats reported"}</b><small>Whole chats, sent with no name</small></div>
+      <div className="status-card" style={{ background: "var(--k-container)" }}><span className="big" style={{ color: "var(--k-plum)" }}>{noted}</span><b>with a note</b><small>What people said in words</small></div>
+      <div className="status-card" style={{ background: "var(--k-container)" }}><span className="big" style={{ color: "var(--k-plum)" }}>{kept.length}</span><b>{kept.length === 1 ? "take kept" : "takes kept"}</b><small>{Object.keys(pairs).map((kind) => { const of = kept.filter((e) => e.kind === kind); return of.length ? `${sideOf(kind, 1)} ${of.filter((e) => e.kept === 1).length} of ${of.length}` : null; }).filter(Boolean).join(" · ") || "One of two answers, kept"}</small></div>
     </div>
 
     <div className="fb-tools">
@@ -75,7 +75,7 @@ export function FeedbackExplorer({ entries }: { entries: BankEntry[] }) {
 
     {shown.length === 0
       ? <div className="card fb-empty"><b>{!entries.length ? "No feedback yet" : filter === "todo" && !q ? "All caught up" : "Nothing matches"}</b><p className="lead">{!entries.length ? "Thumbs and reports from Kimono AI show up here." : filter === "todo" && !q ? "Everything has been replied to, marked done or ignored." : "Try another filter or search."}</p></div>
-      : <div className="seg fb-list">{shown.map(({ entry, i }) => <Entry key={i} entry={entry} />)}</div>}
+      : <div className="k-list fb-list">{shown.map(({ entry, i }) => <Entry key={i} entry={entry} />)}</div>}
   </div>;
 }
 
@@ -102,8 +102,8 @@ function Entry({ entry }: { entry: BankEntry }) {
     </span>
   </>;
   return entry.ref
-    ? <Crossing kind="kakejiku" href={`/admin/feedback/${entry.ref}`} className={`row fb-entry is-${mark}${entry.status ? " is-handled" : ""}`}>{inner}</Crossing>
-    : <div className={`row fb-entry is-${mark}`}>{inner}</div>;
+    ? <Crossing kind="kakejiku" href={`/admin/feedback/${entry.ref}`} className={`k-list-row fb-entry is-${mark}${entry.status ? " is-handled" : ""}`}>{inner}</Crossing>
+    : <div className={`k-list-row fb-entry is-${mark}`}>{inner}</div>;
 }
 
 /** A kept pair: which side won, and what the takes drew. */
@@ -121,6 +121,6 @@ function PickEntry({ entry }: { entry: Extract<BankEntry, { type: "pick" }> }) {
     </span>
   </>;
   return entry.ref
-    ? <Crossing kind="kakejiku" href={`/admin/feedback/${entry.ref}`} className="row fb-entry is-pick">{inner}</Crossing>
-    : <div className="row fb-entry is-pick">{inner}</div>;
+    ? <Crossing kind="kakejiku" href={`/admin/feedback/${entry.ref}`} className="k-list-row fb-entry is-pick">{inner}</Crossing>
+    : <div className="k-list-row fb-entry is-pick">{inner}</div>;
 }

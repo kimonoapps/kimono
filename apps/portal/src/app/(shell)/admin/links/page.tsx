@@ -1,5 +1,5 @@
 import { Crossing } from "@/components/crossing";
-import { InkBlot } from "@kimono/ui";
+import { InkBlot, TINT, PageHeader, BackGlyph } from "@kimono/ui";
 import { auth } from "@/auth";
 import { LineIcon } from "@/components/line-icon";
 import { AppShell } from "@/components/app-shell";
@@ -42,14 +42,11 @@ export default async function LinksPage() {
 
   return <AppShell user={session.user} brandColors={settings.brand.colors} active="admin">
     <div className="page admin-page">
-      <div className="topbar">
-        <Crossing kind="kakejiku" className="back" href="/admin" aria-label="Back to Admin"><LineIcon name="back" /></Crossing>
-        <span><h1>Useful links</h1><p className="sub">The places Kimono hands off to, so you are not hunting for an address.</p></span>
-      </div>
+      <PageHeader back={<Crossing kind="kakejiku" className="k-back" href="/admin" aria-label="Back to Admin"><BackGlyph /></Crossing>} title="Useful links" description="The places Kimono hands off to, so you are not hunting for an address." />
 
       <div className="label">People and invites</div>
       {settings.identityDomain
-        ? <div className="seg links-seg">{identityDestinations(settings.identityDomain).map((destination) => <Destination key={destination.href} {...destination} />)}</div>
+        ? <div className="k-list links-seg">{identityDestinations(settings.identityDomain).map((destination) => <Destination key={destination.href} {...destination} />)}</div>
         : <div className="card links-missing"><b>Kimono doesn&rsquo;t know your sign-in address yet</b><p className="lead">Set the identity domain on the server and reload this page, and these links appear.</p></div>}
     </div>
   </AppShell>;
@@ -57,9 +54,9 @@ export default async function LinksPage() {
 
 /** One errand: an ink icon, what it is in a line, and the way there on the right. */
 function Destination({ name, description, href, action = "Open", icon }: Destination) {
-  return <div className="row links-row">
-    <InkBlot tint={icon === "link" ? "#a84d63" : "#5c7150"} seed={name}><LineIcon name={icon} /></InkBlot>
-    <span className="text"><b>{name}</b><small>{description}</small></span>
+  return <div className="k-list-row links-row">
+    <InkBlot tint={icon === "link" ? TINT.suo : TINT.moss} seed={name}><LineIcon name={icon} /></InkBlot>
+    <span className="k-list-text"><b>{name}</b><small>{description}</small></span>
     {/* eslint-disable-next-line no-restricted-syntax -- Authentik's console opens in a new tab; there is no page change to make. */}
     <a className="k-seal k-tone-quiet links-go" href={href} target="_blank" rel="noreferrer">{action}<LineIcon name="out" /></a>
   </div>;

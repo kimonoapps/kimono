@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { SealLink } from "@kimono/ui";
 import { auth } from "@/auth";
 import { createTicket } from "@/lib/kimono-read";
 import "../read.css";
@@ -26,7 +27,7 @@ export default async function SetupPage() {
       <li>On this phone, join that Wi-Fi (scan the reader&apos;s QR code, or pick it in Wi-Fi settings). If a sign-in sheet opens, close it.</li>
       <li>Come back here and tap <b>Continue on the reader</b>. Pick your home Wi-Fi and type its password. The reader joins it, pairs itself with your Kimono and shows your shelf.</li>
     </ol>
-    <a className="go" href={setupUrl}>Continue on the reader</a>
+    <SealLink href={setupUrl}>Continue on the reader</SealLink>
     <p className="note">This link works once, for 20 minutes. Already set up the reader&apos;s Wi-Fi another way? <a href="/read/pair">Pair it with a code</a>.</p>
   </div>;
 }

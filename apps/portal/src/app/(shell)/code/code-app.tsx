@@ -3,7 +3,7 @@
 import { useTabTitle } from "@/components/tab-title";
 import { type ClipboardEvent, createContext, Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { AppBloom, type AppIdentity, BusyFace, Choice, cx, InkBlot, InkCard, InkWave, InkLoader, Seal } from "@kimono/ui";
+import { AppBloom, type AppIdentity, BusyFace, Choice, cx, InkBlot, InkCard, InkWave, InkLoader, Seal, TINT } from "@kimono/ui";
 import { cardOf, cardWords } from "@/lib/code/progress-card";
 import { kimonoCommand } from "@/lib/code/kimono-commands";
 import { Crossing, useCrossTo } from "@/components/crossing";
@@ -43,7 +43,7 @@ const problemText = (error: unknown, fallback = "That didn't work.") => error in
 const repoName = (w: Pick<Workspace, "repo">) => `${w.repo.owner}/${w.repo.name}`;
 /** Kimono Git and attachments open in their own tab; nothing here leaves the page it is on. */
 /* Working is quiet ink, not a colour: its shape is washed in --k-ink-soft. */
-const workingInk = "#5b524d";
+const workingInk = TINT.inkSoft;
 const openOutside = (url: string) => { window.open(url, "_blank", "noopener,noreferrer"); };
 /** Saves [url] as [name], from this page. */
 const saveAs = (url: string, name: string) => { const link = document.createElement("a"); link.href = url; link.download = name; link.rel = "noopener"; document.body.append(link); link.click(); link.remove(); };
@@ -1248,7 +1248,7 @@ function useAppLook(slug: string): Look {
 }
 
 /* Marks sit on a watercolour wash (InkBlot), never a flat tile: quiet for what's at rest, suō for the agent's own work and what's open, moss for what's live. */
-const inkTint = { quiet: "#8a7c77", suo: "#a84d63", live: "#5c7150" } as const;
+const inkTint = { quiet: TINT.quiet, suo: TINT.suo, live: TINT.moss } as const;
 
 /** An app's logo; one used as a Pro Tool wears a filled bolt on its top right. */
 function AppLogo({ slug, pro }: { slug: string; pro?: boolean }) {
@@ -2446,7 +2446,7 @@ function AppReady({ workspace, url }: { workspace: Workspace; url: string }) {
   const [copied, setCopied] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  return <InkCard colour="#5c7150" seed={`ready-${workspace.id}`} className="cd-ready-ink"><div className="cd-ready">
+  return <InkCard colour={TINT.moss} seed={`ready-${workspace.id}`} className="cd-ready-ink"><div className="cd-ready">
     <span className="cd-ready-mark" aria-hidden="true"><Icon name="open" /></span>
     <span className="cd-ready-text"><b>Your app is ready</b>{workspace.preview?.kind ? <small>{workspace.preview.kind}</small> : null}<span className="cd-mono">{url.replace(/^https?:\/\//, "")}</span></span>
     <div className="cd-ready-acts">
@@ -3618,7 +3618,7 @@ function PreviewCard({ workspace, url, live }: { workspace: Workspace; url: stri
   const [stopping, setStopping] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   if (!live) return <p className="cd-note"><Icon name="link" />The app ran at <span className="cd-mono">{url.replace(/^https?:\/\//, "")}</span></p>;
-  return <InkCard colour="#5c7150" seed={`preview-${workspace.id}`} className="cd-preview-ink"><div className="cd-preview">
+  return <InkCard colour={TINT.moss} seed={`preview-${workspace.id}`} className="cd-preview-ink"><div className="cd-preview">
     <span className="cd-preview-mark" aria-hidden="true"><Icon name="open" /></span>
     <div className="cd-preview-id">
       <b>Your app is running</b>

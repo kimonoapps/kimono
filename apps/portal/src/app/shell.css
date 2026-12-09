@@ -23,7 +23,7 @@
 .rail-dest[aria-current] .rail-pill { background: var(--k-secondary-container); }
 .rail-divider { flex: none; width: 36px; height: 1.5px; margin: 8px 0; border-radius: var(--k-r-s); background: color-mix(in srgb, var(--k-plum) 28%, transparent); }
 /* Home above and You below stay put; the apps between scroll, fading out where there's more. */
-.rail-scroll { --fade-top: 0px; --fade-bottom: 0px; flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; mask-image: linear-gradient(transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent); }
+.rail-scroll { --fade-top: 0px; --fade-bottom: 0px; flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; mask-image: linear-gradient(transparent, var(--k-scrim) var(--fade-top), var(--k-scrim) calc(100% - var(--fade-bottom)), transparent); }
 .rail-scroll::-webkit-scrollbar { display: none; }
 .rail-scroll[data-fade~="top"] { --fade-top: 40px; }
 .rail-scroll[data-fade~="bottom"] { --fade-bottom: 56px; }
@@ -52,14 +52,14 @@
 
 /* the Apps sheet: Home's grid over any page */
 .rail-pins .rail-pill { position: relative; }
-.rail-away { position: absolute; right: 6px; bottom: 0; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--k-container-lowest); color: var(--k-ink-soft); box-shadow: 0 0 0 1.5px var(--k-surface, #faf8f5); }
+.rail-away { position: absolute; right: 6px; bottom: 0; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--k-container-lowest); color: var(--k-ink-soft); box-shadow: 0 0 0 1.5px var(--k-surface); }
 .rail-away svg { width: 12px; height: 12px; stroke-width: 2.4; }
 .rail-menu { position: fixed; z-index: 70; width: 200px; display: grid; padding: 6px; border-radius: var(--k-r-l); background: var(--k-container-lowest); box-shadow: var(--k-shadow-raised); transform-origin: top left; animation: rail-menu-lift var(--k-t-seat) var(--k-spring); }
 .rail-menu button { min-height: 38px; display: flex; align-items: center; gap: 12px; width: 100%; padding: 0 10px; border: 0; border-radius: var(--k-r-s); background: transparent; font: inherit; font-size: 14px; font-weight: var(--k-weight-title); color: var(--k-ink); text-align: left; text-decoration: none; cursor: pointer; }
 .rail-menu button:hover, .rail-menu :focus-visible { background: var(--k-hover); color: var(--k-plum); outline: none; }
 .rail-menu svg { width: 18px; height: 18px; flex: none; }
 @keyframes rail-menu-lift { from { opacity: 0; transform: scale(.94); } }
-.rail-scrim { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: rgba(42, 29, 34, .36); }
+.rail-scrim { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: color-mix(in srgb, var(--k-urushi) 36%, transparent); }
 .rail-sheet { width: min(760px, 100%); max-height: calc(100vh - 48px); overflow: auto; padding: 24px; border-radius: var(--k-r-xl); background: var(--k-container-low); box-shadow: var(--k-shadow-raised); animation: rail-rise var(--k-t-seat) var(--k-spring); }
 .rail-sheet-head { display: flex; align-items: center; margin-bottom: 16px; }
 .rail-sheet-head h2 { margin: 0; font: var(--k-weight-headline) 26px/1.2 var(--k-face-headline); color: var(--k-plum); }
@@ -72,26 +72,26 @@
 .home-greeting .hero-kicker { margin: 0 0 8px; }
 .home-greeting h1 { margin: 0; font: var(--k-weight-name) clamp(34px, 4.6vw, 46px)/1.08 var(--k-face-name); letter-spacing: -.015em; color: var(--k-plum); }
 .home-new-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 14px 0 0 -12px; }
-.home-new { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 6px 16px 16px 6px; color: var(--on-surface-variant); font-size: 14px; line-height: 20px; text-decoration: none; }
-.home-new:hover { background: color-mix(in srgb, var(--on-surface) 6%, transparent); color: var(--on-surface); }
-.home-new-close { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--on-surface-variant); font-size: 20px; line-height: 1; cursor: pointer; opacity: .7; }
-.home-new-close:hover { opacity: 1; background: color-mix(in srgb, var(--on-surface) 6%, transparent); }
-.home-new-changes { flex-basis: 100%; margin: 2px 0 0; padding: 0 0 0 32px; list-style: none; display: grid; gap: 4px; color: var(--on-surface-variant); font-size: 14px; line-height: 20px; }
+.home-new { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--k-r-s) var(--k-r-l) var(--k-r-l) var(--k-r-s); color: var(--k-on-surface-variant); font-size: 14px; line-height: 20px; text-decoration: none; }
+.home-new:hover { background: color-mix(in srgb, var(--k-on-surface) 6%, transparent); color: var(--k-on-surface); }
+.home-new-close { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--k-on-surface-variant); font-size: 20px; line-height: 1; cursor: pointer; opacity: .7; }
+.home-new-close:hover { opacity: 1; background: color-mix(in srgb, var(--k-on-surface) 6%, transparent); }
+.home-new-changes { flex-basis: 100%; margin: 2px 0 0; padding: 0 0 0 32px; list-style: none; display: grid; gap: 4px; color: var(--k-on-surface-variant); font-size: 14px; line-height: 20px; }
 .home-new-changes li { position: relative; }
 .home-new-changes li::before { content: ""; position: absolute; left: -12px; top: 9px; width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .6; }
 .home-new-changes .home-new-more { opacity: .75; }
 .home-new-changes .home-new-more::before { content: none; }
 .home-new-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: color-mix(in srgb, var(--k-suo) var(--k-tint), var(--k-night-ink)); }
-.home-new b { font-weight: var(--k-weight-title); color: var(--on-surface); }
+.home-new b { font-weight: var(--k-weight-title); color: var(--k-on-surface); }
 .home-new i { width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-top: 1.5px solid currentColor; transform: rotate(45deg); opacity: .6; }
 .home-greeting h1 strong { font-weight: inherit; color: color-mix(in srgb, var(--k-suo) var(--k-tint), var(--k-night-ink)); }
 .app-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-bottom: var(--k-space-6); }
 .app-tile { position: relative; }
 .app-tile-link { display: grid; justify-items: start; align-content: start; gap: 4px; height: 100%; padding: 22px 22px 20px; border-radius: var(--k-r-xl); background: var(--k-container); color: inherit; text-decoration: none; transition: border-radius var(--k-t-seat) var(--k-spring), background-color var(--k-t-state) var(--k-ease-settle), transform var(--k-t-fold) var(--k-spring); }
-.app-tile-link:hover { background: var(--k-container-high); border-radius: 40px; }
-.app-tile-link:active { transform: scale(.97); border-radius: 20px; }
+.app-tile-link:hover { background: var(--k-container-high); border-radius: var(--k-r-2xl); }
+.app-tile-link:active { transform: scale(.97); border-radius: var(--k-r-l-plus); }
 .app-tile-link:focus-visible { outline: 3px solid var(--k-accent); outline-offset: 2px; }
-.app-tile-bloom.k-app-bloom { width: 76px; height: 76px; margin: -4px 0 10px -6px; transition: transform .6s var(--k-spring); }
+.app-tile-bloom.k-app-bloom { width: 76px; height: 76px; margin: -4px 0 10px -6px; transition: transform var(--k-t-seat) var(--k-spring); }
 .app-tile-link:hover .app-tile-bloom { transform: rotate(14deg) scale(1.04); }
 .app-tile-link b { font: var(--k-weight-headline) 24px/1.15 var(--k-face-headline); color: var(--k-plum); }
 .app-tile-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
@@ -100,7 +100,7 @@
 .app-tile-pin { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--k-on-surface-variant); cursor: pointer; opacity: 0; transition: opacity var(--k-t-state), background-color var(--k-t-state), transform var(--k-t-fold) var(--k-spring); }
 .app-tile-pin svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .app-tile:hover .app-tile-pin, .app-tile-pin:focus-visible, .app-tile-pin[aria-pressed="true"] { opacity: 1; }
-.app-tile-pin:hover { background: rgba(255, 255, 255, .7); }
+.app-tile-pin:hover { background: color-mix(in srgb, var(--k-paper-lift) 70%, transparent); }
 .app-tile-pin[aria-pressed="true"] { color: color-mix(in srgb, var(--k-suo) var(--k-tint), var(--k-night-ink)); }
 .app-tile-pin[aria-pressed="true"] svg path { fill: currentColor; fill-opacity: .25; }
 .app-tile-pin:active { transform: scale(.85); }
@@ -112,18 +112,15 @@
 .app-tiles.is-compact .app-tile-link small { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; }
 
 /* sign out on the account page, and the update notice above admin pages */
-.account-signout button { display: grid; gap: 1px; width: 100%; margin-top: var(--k-space-4); padding: 12px 16px; border: 0; border-radius: var(--k-r-l); background: transparent; color: color-mix(in srgb, var(--k-suo-deep) var(--k-tint), var(--k-night-ink)); font: var(--k-weight-title) 15px/1.3 var(--k-face-title); text-align: left; cursor: pointer; }
-.account-signout button small { font-weight: var(--k-weight-caption); font-size: 13px; color: var(--k-on-surface-variant); }
-.account-signout button:hover { background: var(--k-primary-container); }
 .admin-update { display: flex; justify-content: flex-end; padding: var(--k-space-4) var(--k-shell-gutter) 0; }
 
 /* ── moving between pages: Material's shared x-axis (components/page-transition.tsx) ──
    The page you leave fades fast while it slides a little way; the next one
    slides in from the other side and fades up. Back runs the other way.
    Only the page moves; the rail and header keep still. */
-::view-transition-group(kimono-page) { animation-duration: 400ms; animation-timing-function: cubic-bezier(.05, .7, .1, 1); }
-::view-transition-old(kimono-page) { animation: 100ms cubic-bezier(.4, 0, 1, 1) both page-leave-forward; }
-::view-transition-new(kimono-page) { animation: 380ms cubic-bezier(.05, .7, .1, 1) 80ms both page-arrive-forward; }
+::view-transition-group(kimono-page) { animation-duration: var(--k-t-seat); animation-timing-function: var(--k-ease-settle); }
+::view-transition-old(kimono-page) { animation: var(--k-t-tap) var(--k-ease-leave) both page-leave-forward; }
+::view-transition-new(kimono-page) { animation: var(--k-t-seat) var(--k-ease-settle) 80ms both page-arrive-forward; }
 :root[data-nav="back"]::view-transition-old(kimono-page) { animation-name: page-leave-back; }
 :root[data-nav="back"]::view-transition-new(kimono-page) { animation-name: page-arrive-back; }
 @keyframes page-leave-forward { to { opacity: 0; transform: translateX(-32px); } }
@@ -131,8 +128,7 @@
 @keyframes page-leave-back { to { opacity: 0; transform: translateX(32px); } }
 @keyframes page-arrive-back { from { opacity: 0; transform: translateX(-48px); } }
 /* without view transitions, a page still settles in as it arrives */
-@supports not (view-transition-name: none) {
-  .page-swipe { animation: page-swipe 300ms cubic-bezier(.05, .7, .1, 1) backwards; } /* not forwards: a held transform would trap fixed bars inside the page */
+@supports not (view-transition-name: none) { /* not forwards: a held transform would trap fixed bars inside the page */
 }
 @keyframes page-swipe { from { opacity: 0; transform: translateX(32px); } }
 @media (prefers-reduced-motion: reduce) {
@@ -155,33 +151,32 @@
   .app-tile-pin { opacity: 1; }
   .app-tiles.is-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rail-scrim { place-items: end center; padding: 0; }
-  .rail-sheet { border-radius: 28px 28px 0 0; }
+  .rail-sheet { border-radius: var(--k-r-xl) var(--k-r-xl) 0 0; }
 }
-@media (prefers-reduced-motion: reduce) { .page-swipe, .rail-sheet { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rail-sheet { animation: none; } }
 
 /* a slow page: the painted loader appears only after a quarter second */
-.page-loading { display: grid; place-items: center; min-height: 70vh; }
-.ink-loader { width: 56px; height: 56px; overflow: visible; opacity: 0; animation: loader-in 200ms cubic-bezier(.05, .7, .1, 1) 250ms forwards; }
+.ink-loader { width: 56px; height: 56px; overflow: visible; opacity: 0; animation: loader-in var(--k-t-state) var(--k-ease-settle) 250ms forwards; }
 @keyframes loader-in { from { opacity: 0; scale: .6; } to { opacity: 1; scale: 1; } }
 
 /* ── skeletons: invisible for 350ms, then a soft shimmer in the shape of what's coming ── */
-.skel-wait { opacity: 0; animation: skel-appear 240ms ease 350ms forwards; }
+.skel-wait { opacity: 0; animation: skel-appear var(--k-t-fold) ease 350ms forwards; }
 @keyframes skel-appear { to { opacity: 1; } }
-.skel { display: block; height: 14px; border-radius: 7px; background: linear-gradient(100deg, var(--k-container) 20%, var(--k-container-highest) 50%, var(--k-container) 80%) 0 0 / 300% 100%; animation: skel-shine 1.6s ease-in-out infinite; }
+.skel { display: block; height: 14px; border-radius: var(--k-r-s); background: linear-gradient(100deg, var(--k-container) 20%, var(--k-container-highest) 50%, var(--k-container) 80%) 0 0 / 300% 100%; animation: skel-shine 1.6s ease-in-out infinite; }
 @keyframes skel-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .skel-small { height: 10px; margin-top: 8px; opacity: .8; }
 .skel-rows { display: grid; gap: 4px; }
 .skel-row { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 16px; }
 .skel-row > span { flex: 1; min-width: 0; }
-.skel-mark { width: 40px; height: 40px; flex: none; border-radius: 12px; }
+.skel-mark { width: 40px; height: 40px; flex: none; border-radius: var(--k-r-m); }
 .skel-page { display: grid; gap: 14px; align-content: start; padding-top: 44px; }
-.skel-title { width: min(280px, 60%); height: 34px; border-radius: 12px; margin-left: 8px; }
+.skel-title { width: min(280px, 60%); height: 34px; border-radius: var(--k-r-m); margin-left: 8px; }
 .skel-line { width: min(420px, 80%); margin: 0 0 12px 8px; }
 .skel-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 10px; }
 .skel-card { height: 120px; border-radius: var(--k-r-xl); }
 .skel-chat { display: grid; gap: 14px; }
-.skel-bubble { width: 46%; height: 44px; margin-left: auto; border-radius: 20px 20px 6px 20px; }
-.skel-pill { width: 130px; height: 32px; border-radius: 16px; }
+.skel-bubble { width: 46%; height: 44px; margin-left: auto; border-radius: var(--k-r-l-plus) var(--k-r-l-plus) var(--k-r-s) var(--k-r-l-plus); }
+.skel-pill { width: 130px; height: 32px; border-radius: var(--k-r-l); }
 @media (max-width: 720px) { .skel-cards { grid-template-columns: 1fr; } .skel-card:nth-child(n+2) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; background: var(--k-container-high); } }
 
@@ -196,69 +191,8 @@
 @media (max-width: 720px) { .app-offer-card { grid-template-columns: auto minmax(0, 1fr); } .app-offer-card .k-seal { display: none; } }
 
 /* Coloured text in the app's own colour (a link, the lockup name, a current room). */
-.app-frame { --k-app-text: color-mix(in srgb, var(--k-app-accent) var(--k-app-ink), var(--k-night-ink)); }
 
-/* ── inside an app, the app's colour takes the pink roles ──
-   Home, You and Admin are the house and wear suō. Inside Code, Drive, Tools or
-   VPN, every tint, link, selection and seal comes from that app's own colour,
-   so nothing on the page is pink beside teal. Danger stays suō-deep. */
-.app-frame.in-app {
-  --k-app-accent: var(--k-app-base);
-  --k-suo: color-mix(in srgb, var(--k-app-accent) 88%, var(--k-ink));
-  --k-primary-container: color-mix(in srgb, var(--k-app-accent) 16%, var(--k-container-lowest));
-  --k-on-primary-container: color-mix(in srgb, var(--k-app-accent) 62%, var(--k-ink));
-  --k-secondary-container: color-mix(in srgb, var(--k-app-accent) 11%, var(--k-container-lowest));
-  --k-on-secondary-container: color-mix(in srgb, var(--k-app-accent) 55%, var(--k-ink));
-  --k-app-mark: var(--k-app-accent);
-  --k-accent: var(--k-app-accent);
-  --k-accent-deep: color-mix(in srgb, var(--k-app-accent) 82%, #24221f);
-  --k-accent-pale: var(--k-app-tint, var(--k-sakura-wash));
-  --primary: var(--k-suo);
-  --primary-container: var(--k-primary-container);
-  --on-primary-container: var(--k-on-primary-container);
-  --secondary-container: var(--k-secondary-container);
-  --on-secondary-container: var(--k-on-secondary-container);
-}
-
-/* By night the app's deep colour is too dark to mix from: every role is
-   rebuilt from its hue at light tones, so even Drive's indigo reads on the
-   dark; seals go pale with dark ink on them, as Material does by night. */
-/* The app's colour itself is lifted too, so every rule that mixes from it
-   (a tone, a wash, a marker) starts from a colour that reads on the dark. */
-:root[data-theme="dark"] .app-frame.in-app {
-  --k-app-accent: oklch(from var(--k-app-base) .72 .11 h);
-  --k-app-tone: oklch(from var(--k-app-base) .38 .06 h);
-  --k-app-tone-deep: oklch(from var(--k-app-base) .44 .07 h);
-  --k-suo: oklch(from var(--k-app-base) .76 .12 h);
-  --k-on-accent: oklch(from var(--k-app-accent) .2 .04 h);
-  --k-accent: var(--k-suo);
-  --k-accent-deep: oklch(from var(--k-app-accent) .68 .12 h);
-  --k-accent-pale: oklch(from var(--k-app-accent) .44 .07 h);
-  --k-primary-container: oklch(from var(--k-app-accent) .54 .1 h);
-  --k-on-primary-container: oklch(from var(--k-app-accent) .96 .03 h);
-  --k-secondary-container: oklch(from var(--k-app-accent) .48 .05 h);
-  --k-on-secondary-container: oklch(from var(--k-app-accent) .96 .03 h);
-  --k-app-text: oklch(from var(--k-app-accent) .86 .08 h);
-  --k-app-mark: var(--k-suo);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .app-frame.in-app {
-    --k-app-accent: oklch(from var(--k-app-base) .72 .11 h);
-    --k-app-tone: oklch(from var(--k-app-base) .38 .06 h);
-    --k-app-tone-deep: oklch(from var(--k-app-base) .44 .07 h);
-    --k-suo: oklch(from var(--k-app-base) .76 .12 h);
-  --k-on-accent: oklch(from var(--k-app-accent) .2 .04 h);
-    --k-accent: var(--k-suo);
-    --k-accent-deep: oklch(from var(--k-app-accent) .68 .12 h);
-    --k-accent-pale: oklch(from var(--k-app-accent) .44 .07 h);
-    --k-primary-container: oklch(from var(--k-app-accent) .54 .1 h);
-    --k-on-primary-container: oklch(from var(--k-app-accent) .96 .03 h);
-    --k-secondary-container: oklch(from var(--k-app-accent) .48 .05 h);
-    --k-on-secondary-container: oklch(from var(--k-app-accent) .96 .03 h);
-    --k-app-text: oklch(from var(--k-app-accent) .86 .08 h);
-    --k-app-mark: var(--k-suo);
-  }
-}
+/* Inside an app, the app's colour takes the pink roles: Kata's `.k-accent` scope (styles/accent.css). */
 
 /* Inside an app the page is the same paper as Home, so moving between them
    never changes the ground under you; only the accent roles above change. */
@@ -271,43 +205,40 @@
 /* ── Motion ──
    Material's emphasized curves: things arriving decelerate hard, things
    leaving accelerate away. Every state change moves; none of it is slow. */
-:root { --mo-in: cubic-bezier(.05, .7, .1, 1); --mo-out: cubic-bezier(.3, 0, .8, .15); --mo-spring: cubic-bezier(.34, 1.4, .64, 1); }
 
 /* The rail's pill grows out from its icon when its page becomes current. */
-.rail-dest[aria-current] .rail-pill { animation: mo-pill .42s var(--mo-in); }
+.rail-dest[aria-current] .rail-pill { animation: mo-pill var(--k-t-seat) var(--k-ease-settle); }
 @keyframes mo-pill { from { transform: scaleX(.35); opacity: .2; } }
-.rail-pill > svg, .rail-pill > .k-app-bloom { transition: transform .3s var(--mo-spring); }
+.rail-pill > svg, .rail-pill > .k-app-bloom { transition: transform var(--k-t-fold) var(--k-spring); }
 .rail-dest:hover .rail-pill > svg, .rail-dest:hover .rail-pill > .k-app-bloom { transform: scale(1.08); }
-.rail-dest:active .rail-pill { transform: scale(.92); transition: transform .1s; }
-.rail-dest { transition: color .2s; }
-.rail-room .rail-pill { transition: background-color .25s var(--mo-in); }
-.rail-room[aria-current] .rail-pill { animation: mo-pill .42s var(--mo-in); }
+.rail-dest:active .rail-pill { transform: scale(.92); transition: transform var(--k-t-tap); }
+.rail-dest { transition: color var(--k-t-state); }
+.rail-room .rail-pill { transition: background-color var(--k-t-fold) var(--k-ease-settle); }
+.rail-room[aria-current] .rail-pill { animation: mo-pill var(--k-t-seat) var(--k-ease-settle); }
 @keyframes mo-pop { from { transform: scale(.94); } }
 
 /* Sheets: the scrim fades, the sheet rises. */
-.scrim.open { animation: mo-fade .22s ease-out; }
+.scrim.open { animation: mo-fade var(--k-t-fold) ease-out; }
 @keyframes mo-fade { from { opacity: 0; } }
-@media (max-width: 720px) { .sheet { animation: mo-sheet-up .42s var(--mo-in); } }
+@media (max-width: 720px) { .sheet { animation: mo-sheet-up var(--k-t-seat) var(--k-ease-settle); } }
 @keyframes mo-sheet-up { from { transform: translateY(60%); opacity: .4; } }
 
 /* Code's view tabs: the chosen one fills in and its tick draws. */
-.cd-seg button { transition: background-color .28s var(--mo-in), color .2s; }
-.cd-seg button[aria-selected="true"] svg.i { animation: mo-tick .34s var(--mo-spring); }
+.cd-seg button { transition: background-color var(--k-t-fold) var(--k-ease-settle), color var(--k-t-state); }
+.cd-seg button[aria-selected="true"] svg.i { animation: mo-tick var(--k-t-seat) var(--k-spring); }
 @keyframes mo-tick { from { transform: scale(0) rotate(-30deg); opacity: 0; } }
 
 /* Code's conversation: each new turn lifts in as it lands. A reply doesn't: its words fade in where they
    are, and it's drawn anew as it goes (draft, kept reply, finished), so a lift would play each time. */
-.cd-timeline > :not(.cd-say, .cd-thinking), .call-list > * { animation: mo-lift .36s var(--mo-in) backwards; }
+.cd-timeline > :not(.cd-say, .cd-thinking), .call-list > * { animation: mo-lift var(--k-t-seat) var(--k-ease-settle) backwards; }
 @keyframes mo-lift { from { opacity: 0; translate: 0 10px; } }
-.cd-start > * { animation: mo-lift .5s var(--mo-in) backwards; }
+.cd-start > * { animation: mo-lift var(--k-t-seat) var(--k-ease-settle) backwards; }
 .cd-start > :nth-child(2) { animation-delay: 40ms; } .cd-start > :nth-child(3) { animation-delay: 80ms; }
 .cd-start > :nth-child(4) { animation-delay: 120ms; } .cd-start > :nth-child(n+5) { animation-delay: 160ms; }
-.cd-side button[aria-current] { animation: mo-pop .3s var(--mo-in); }
+.cd-side button[aria-current] { animation: mo-pop var(--k-t-fold) var(--k-ease-settle); }
 
 /* Pressing anything round gives a little. */
-/* A row that holds a dropdown doesn't sink when pressed: its list would sink with it, out from under the pointer. */
-.seg > .row:not(:has(.k-choice)):active, .cd-dep-row:active, .cd-side button:active { transform: scale(.985); transition: transform .1s; }
-.seg > .row { transition: background-color .2s, border-radius .35s var(--spring), transform .25s var(--mo-spring); }
+.cd-dep-row:active, .cd-side button:active { transform: scale(.985); transition: transform var(--k-t-tap); }
 
 @media (prefers-reduced-motion: reduce) {
   .rail-dest[aria-current] .rail-pill, .rail-room[aria-current] .rail-pill, .scrim.open, .sheet, .cd-seg button svg.i,
@@ -319,7 +250,7 @@
 html, body, .app-frame { overflow-x: clip; }
 
 /* A person's name, resting on their portrait (components/name-tips.tsx). */
-.name-tip { position: fixed; z-index: 90; translate: -50% -100%; padding: 5px 10px; border-radius: var(--k-r-1); background: var(--k-on-surface, #2b2226); color: var(--k-surface, #fbfaf7); font: var(--k-weight-label) 12px/1.3 var(--k-face-label); white-space: nowrap; pointer-events: none; box-shadow: 0 4px 14px rgba(36, 34, 31, .18); animation: name-tip-in .16s cubic-bezier(.05, .7, .1, 1); }
+.name-tip { position: fixed; z-index: 90; translate: -50% -100%; padding: 5px 10px; border-radius: var(--k-r-1); background: var(--k-on-surface); color: var(--k-surface); font: var(--k-weight-label) 12px/1.3 var(--k-face-label); white-space: nowrap; pointer-events: none; box-shadow: 0 4px 14px color-mix(in srgb, var(--k-ink) 18%, transparent); animation: name-tip-in var(--k-t-state) var(--k-ease-settle); }
 .name-tip.below { translate: -50% 0; }
 @keyframes name-tip-in { from { opacity: 0; scale: .92; } }
 @media (prefers-reduced-motion: reduce) { .name-tip { animation: none; } }
@@ -335,19 +266,19 @@ html, body, .app-frame { overflow-x: clip; }
 .home-section .app-tiles { margin-bottom: 0; }
 .home-empty { margin: 0 6px; color: var(--k-on-surface-variant); }
 .app-tile.is-dragging { opacity: .45; }
-.app-tile.drop-before::before { content: ""; position: absolute; left: -8px; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; background: var(--k-suo); }
+.app-tile.drop-before::before { content: ""; position: absolute; left: -8px; top: 12px; bottom: 12px; width: 3px; border-radius: var(--k-r-xs); background: var(--k-suo); }
 
 .home-glances { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; align-items: start; }
 .home-more-group + .home-more-group { margin-top: 18px; }
 .home-more-label { margin: 0 0 10px 8px; font: var(--k-weight-label) 12.5px/1.3 var(--k-face-label); letter-spacing: .04em; color: var(--k-on-surface-variant); opacity: .85; }
 .home-glance { border-radius: var(--k-r-xl); background: var(--k-container); padding: 6px 6px 8px; }
-.home-glance-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px 8px; border-radius: 22px; color: inherit; text-decoration: none; }
+.home-glance-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px 8px; border-radius: var(--k-r-l-plus); color: inherit; text-decoration: none; }
 .home-glance-head .k-app-bloom { width: 30px; height: 30px; flex: none; }
 .home-glance-head h2 { margin: 0; flex: 1; font: var(--k-weight-headline) 21px/1.2 var(--k-face-headline); color: var(--k-plum); }
 .home-glance-note { font: var(--k-weight-label) 13px/1 var(--k-face-label); color: color-mix(in srgb, var(--k-suo) var(--k-tint), var(--k-night-ink)); }
 .home-glance-head:hover h2 { color: color-mix(in srgb, var(--k-suo) var(--k-tint), var(--k-night-ink)); }
 .home-glance-lines { display: grid; }
-.home-line { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 12px; border-radius: 18px; color: inherit; text-decoration: none; transition: background-color var(--k-t-state) var(--k-ease-settle); }
+.home-line { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 12px; border-radius: var(--k-r-l-plus); color: inherit; text-decoration: none; transition: background-color var(--k-t-state) var(--k-ease-settle); }
 .home-line:hover { background: var(--k-container-high); }
 .home-line:focus-visible, .home-glance-head:focus-visible { outline: 3px solid var(--k-accent); outline-offset: 2px; }
 .home-line-mark { width: 36px; height: 36px; flex: none; display: grid; place-items: center; }
@@ -357,21 +288,21 @@ html, body, .app-frame { overflow-x: clip; }
 .home-line-text small { font-size: 12.5px; line-height: 1.4; color: var(--k-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-ext { font: var(--k-weight-label) 9px/1 var(--k-face-label); letter-spacing: .04em; color: var(--k-on-wash); }
 .home-plus { font: var(--k-weight-caption) 20px/1 var(--k-face-caption); color: color-mix(in srgb, var(--k-suo) var(--k-tint), var(--k-night-ink)); }
-.home-dot { width: 10px; height: 10px; border-radius: 50%; background: #b9a8a2; }
+.home-dot { width: 10px; height: 10px; border-radius: 50%; background: color-mix(in srgb, var(--k-faint) 55%, var(--k-surface)); }
 .home-dot.is-live { background: var(--k-moss); box-shadow: 0 0 0 4px color-mix(in srgb, var(--k-moss) 18%, transparent); }
 /* A friend's line: the portrait opens their profile, the rest the title. */
 .home-friend .home-line-mark { border-radius: 50%; }
 .home-friend .home-line-mark:focus-visible, .home-friend .home-line-text:focus-visible { outline: 3px solid var(--k-accent); outline-offset: 2px; }
-.home-friend .home-line-text { flex: 1; color: inherit; text-decoration: none; border-radius: 12px; }
+.home-friend .home-line-text { flex: 1; color: inherit; text-decoration: none; border-radius: var(--k-r-m); }
 .home-friend small { display: flex; align-items: center; gap: 6px; }
 .home-friend small .home-dot { width: 7px; height: 7px; flex: none; box-shadow: none; }
 /* Friends: portraits in a row that slides sideways when there are more than fit. */
 .home-friends .home-section-title { display: flex; align-items: baseline; gap: 12px; }
-.home-friends .home-section-title a { color: inherit; text-decoration: none; border-radius: 8px; }
+.home-friends .home-section-title a { color: inherit; text-decoration: none; border-radius: var(--k-r-s); }
 .home-friends .home-section-title a:hover { color: color-mix(in srgb, var(--k-suo) var(--k-tint), var(--k-night-ink)); }
 .home-friends-asked { font: var(--k-weight-label) 13px/1 var(--k-face-label); color: color-mix(in srgb, var(--k-suo) var(--k-tint), var(--k-night-ink)); }
 .home-people { display: flex; align-items: flex-start; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
-.home-person { flex: none; width: 84px; display: grid; justify-items: center; gap: 8px; padding: 10px 4px; border-radius: 20px; color: inherit; text-decoration: none; transition: background-color var(--k-t-state) var(--k-ease-settle); }
+.home-person { flex: none; width: 84px; display: grid; justify-items: center; gap: 8px; padding: 10px 4px; border-radius: var(--k-r-l-plus); color: inherit; text-decoration: none; transition: background-color var(--k-t-state) var(--k-ease-settle); }
 .home-person:hover { background: var(--k-container); }
 .home-person:focus-visible, .home-friends .home-section-title a:focus-visible { outline: 3px solid var(--k-accent); outline-offset: 2px; }
 .home-person-face { position: relative; width: 64px; height: 64px; display: grid; place-items: center; }
@@ -386,10 +317,10 @@ html, body, .app-frame { overflow-x: clip; }
 }
 
 /* ── files held over the page (components/file-drop) ── */
-.k-filedrop { position: fixed; z-index: 60; inset: 12px 12px 12px 108px; pointer-events: none; display: grid; place-items: center; padding: 16px; border: 2px dashed var(--k-app-accent, var(--k-accent)); border-radius: var(--k-r-xl); background: color-mix(in srgb, var(--k-container-low) 90%, transparent); animation: k-filedrop-in var(--k-t-state, .15s) var(--k-ease-settle, ease-out); }
+.k-filedrop { position: fixed; z-index: 60; inset: 12px 12px 12px 108px; pointer-events: none; display: grid; place-items: center; padding: 16px; border: 2px dashed var(--k-app-accent); border-radius: var(--k-r-xl); background: color-mix(in srgb, var(--k-container-low) 90%, transparent); animation: k-filedrop-in var(--k-t-state) var(--k-ease-settle); }
 .k-filedrop > div { text-align: center; }
 .k-filedrop b { display: block; font: var(--k-weight-headline) 27px/1.2 var(--k-face-headline); color: var(--k-plum); text-wrap: balance; }
-.k-filedrop-mark { width: 64px; height: 64px; margin: 0 auto 14px; display: grid; place-items: center; border-radius: 20px; background: var(--k-app-accent, var(--k-accent)); color: var(--k-lift); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--k-app-accent, var(--k-accent)) 60%, #000); }
+.k-filedrop-mark { width: 64px; height: 64px; margin: 0 auto 14px; display: grid; place-items: center; border-radius: var(--k-r-l-plus); background: var(--k-app-accent); color: var(--k-lift); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--k-app-accent) 60%, var(--k-scrim)); }
 .k-filedrop-mark svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes k-filedrop-in { from { opacity: 0; transform: scale(.985); } }
 @media (max-width: 720px) { .k-filedrop { inset: 12px 12px 88px; } .k-filedrop b { font-size: 22px; } }
@@ -410,7 +341,7 @@ html, body, .app-frame { overflow-x: clip; }
 
 /* ── What your friends can see (components/sharing-ask.tsx) ───────────── */
 .share-ask { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.share-ask li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 2px; border-bottom: 1px solid color-mix(in srgb, var(--k-outline-variant, #ccc) 60%, transparent); font: var(--k-weight-body) 15px/20px var(--k-face-body); color: var(--k-on-surface); }
+.share-ask li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 2px; border-bottom: 1px solid color-mix(in srgb, var(--k-outline-variant) 60%, transparent); font: var(--k-weight-body) 15px/20px var(--k-face-body); color: var(--k-on-surface); }
 .share-ask li:last-child { border-bottom: 0; }
 
 /* ── InkSheet (components/ink-sheet.tsx): Kimono's dialog, on every page ── */
@@ -420,7 +351,7 @@ html, body, .app-frame { overflow-x: clip; }
 .ink-sheet-head { display: flex; align-items: center; gap: 14px; }
 .ink-sheet-head .k-ink-blot { width: 44px; height: 44px; }
 .ink-sheet-head h3 { font-size: 24px; flex: 1; min-width: 0; }
-.ink-sheet-x { display: grid; place-items: center; flex: none; width: 40px; height: 40px; margin: -4px -6px 0 auto; border: 0; border-radius: 12px 4px 12px 4px; background: none; color: var(--k-on-surface-variant); cursor: pointer; transition: background var(--k-t-state), color var(--k-t-state), transform .3s var(--k-spring); }
+.ink-sheet-x { display: grid; place-items: center; flex: none; width: 40px; height: 40px; margin: -4px -6px 0 auto; border: 0; border-radius: var(--k-r-m) var(--k-r-xs) var(--k-r-m) var(--k-r-xs); background: none; color: var(--k-on-surface-variant); cursor: pointer; transition: background var(--k-t-state), color var(--k-t-state), transform var(--k-t-fold) var(--k-spring); }
 .ink-sheet-x:hover { background: var(--k-container-highest); color: var(--k-on-surface); transform: rotate(90deg); }
 .ink-sheet-x .line-icon { width: 20px; height: 20px; }
 .ink-sheet-body { display: grid; gap: 16px; }

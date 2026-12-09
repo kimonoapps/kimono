@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { InkBlot, Seal } from "@kimono/ui";
+import { InkBlot, Seal, TINT, PageHeader, BackGlyph } from "@kimono/ui";
 import { Crossing, CrossingSeal } from "@/components/crossing";
 import { LineIcon } from "@/components/line-icon";
 import { auth } from "@/auth";
@@ -44,23 +44,23 @@ export default async function TwoStepPage({ searchParams }: { searchParams: Prom
 
   return <div className="you" style={{ maxWidth: 560 }}>
     <RefreshOnReturn />
-    <div className="topbar"><Crossing kind="kakejiku" className="back" href="/account/settings" aria-label="Back to Settings"><LineIcon name="back" /></Crossing><h1>Two-step sign-in</h1></div>
+    <PageHeader back={<Crossing kind="kakejiku" className="k-back" href="/account/settings" aria-label="Back to Settings"><BackGlyph /></Crossing>} title="Two-step sign-in" />
     {query.removed ? <p className="admin-notice success" role="status">Removed.</p> : null}
     {query.error && !removing ? <p className="admin-notice error" role="alert">{query.error}</p> : null}
-    <p style={{ color: "var(--on-surface-variant)", padding: "0 0 14px 12px" }}>
+    <p style={{ color: "var(--k-on-surface-variant)", padding: "0 0 14px 12px" }}>
       {unavailable ?? (methods.length ? "Signing in asks for your password, then a code." : "Ask for a code from an app on your phone as well as your password when you sign in.")}
     </p>
 
-    {methods.length ? <div className="seg">{methods.map((method) => <div className="row" key={`${method.kind}:${method.id}`}>
-      <InkBlot tint={method.kind === "totp" ? "#5c7150" : "#74565c"} seed={method.id}><LineIcon name={method.kind === "webauthn" ? "key" : "shield"} /></InkBlot>
-      <span className="text">
+    {methods.length ? <div className="k-list">{methods.map((method) => <div className="k-list-row" key={`${method.kind}:${method.id}`}>
+      <InkBlot tint={method.kind === "totp" ? TINT.moss : TINT.secondary} seed={method.id}><LineIcon name={method.kind === "webauthn" ? "key" : "shield"} /></InkBlot>
+      <span className="k-list-text">
         <b>{method.name && method.name.toLowerCase() !== "totp device" ? method.name : names[method.kind]}</b>
         <small>{[method.created ? `Added ${day.format(method.created)}` : "", method.used ? `last used ${day.format(method.used)}` : ""].filter(Boolean).join(", ")}</small>
       </span>
       {removing === method ? null : <CrossingSeal tone="danger" compact href={`/account/two-step?remove=${encodeURIComponent(`${method.kind}:${method.id}`)}`}>Remove</CrossingSeal>}
     </div>)}</div> : null}
 
-    {removing ? <form action={remove} className="seg" style={{ marginTop: 16, padding: 16, display: "grid", gap: 12 }}>
+    {removing ? <form action={remove} className="k-list" style={{ marginTop: 16, padding: 16, display: "grid", gap: 12 }}>
       <input type="hidden" name="method" value={`${removing.kind}:${removing.id}`} />
       <label className="field"><small>Your password, to remove {names[removing.kind].toLowerCase()}</small><input type="password" name="password" autoComplete="current-password" required autoFocus /></label>
       {query.error ? <p className="admin-notice error" role="alert" style={{ margin: 0 }}>{query.error}</p> : null}

@@ -1,6 +1,6 @@
 "use client";
 
-import { AppBloom, InkCard } from "@kimono/ui";
+import { AppBloom, InkCard, TINT } from "@kimono/ui";
 import { Crossing } from "@/components/crossing";
 import { LineIcon } from "@/components/line-icon";
 import type { RegisteredApp } from "@/lib/apps";
@@ -53,7 +53,7 @@ export function AppsCatalog({ apps, intent }: { apps: CatalogApp[]; intent?: "pu
       <p>{want ? `${app.stateDetail}. Pick another connection or keep it private.` : app.description}</p>
       {want ? null : <code>{app.hostname && app.installed ? app.hostname : app.state === "system" ? "Built into Kimono" : app.category}</code>}
     </Crossing>;
-    return want ? <InkCard key={app.id} colour="#a84d63" seed={`app-${app.id}`} className="app-card-ink">{link}</InkCard> : <span key={app.id} className="app-card-ink">{link}</span>;
+    return want ? <InkCard key={app.id} colour={TINT.suo} seed={`app-${app.id}`} className="app-card-ink">{link}</InkCard> : <span key={app.id} className="app-card-ink">{link}</span>;
   };
 
   return (
