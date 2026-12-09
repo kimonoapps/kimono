@@ -147,6 +147,8 @@
   --k-shadow-hanko: inset 0 -2px 0 var(--k-suo-pad);   /* the base a seal stands on */
   /* an object resting on its ground: the picked segment of a switch, a cover, a thumb on a track */
   --k-shadow-rest: 0 1px 3px rgba(78, 43, 55, .14);
+  /* the colour a hand-tuned shadow is mixed from: plum by day, black at night */
+  --k-shadow-ink: #4e2b37;
 
   /* space */
   --k-space-1: 4px;
@@ -258,6 +260,7 @@
   --k-accent-pale: #5a2f3a;
   --k-shadow-raised: 0 1px 2px rgba(0, 0, 0, .4), 0 16px 40px -12px rgba(0, 0, 0, .6);
   --k-shadow-rest: 0 1px 3px rgba(0, 0, 0, .4);
+  --k-shadow-ink: #000;
   --k-shadow-sheet: 0 1px 0 rgba(0, 0, 0, .3), 0 14px 28px -20px rgba(0, 0, 0, .6);
   --k-shadow-lift: 0 2px 0 rgba(0, 0, 0, .3), 0 28px 48px -24px rgba(0, 0, 0, .7);
   --k-app-ink: 50%;
@@ -304,6 +307,7 @@
     --k-accent-pale: #5a2f3a;
     --k-shadow-raised: 0 1px 2px rgba(0, 0, 0, .4), 0 16px 40px -12px rgba(0, 0, 0, .6);
     --k-shadow-rest: 0 1px 3px rgba(0, 0, 0, .4);
+    --k-shadow-ink: #000;
     --k-shadow-sheet: 0 1px 0 rgba(0, 0, 0, .3), 0 14px 28px -20px rgba(0, 0, 0, .6);
     --k-shadow-lift: 0 2px 0 rgba(0, 0, 0, .3), 0 28px 48px -24px rgba(0, 0, 0, .7);
     --k-app-ink: 50%;

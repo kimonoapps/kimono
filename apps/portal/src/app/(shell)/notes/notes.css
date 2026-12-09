@@ -137,7 +137,7 @@
 .nt-row { position: relative; }
 .nt-row-open { width: 100%; display: flex; gap: 8px; min-height: 52px; padding: 7px 10px; border: 0; border-radius: var(--k-r-s); background: transparent; color: var(--k-on-surface); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--k-t-state), box-shadow var(--k-t-state); }
 .nt-row-open:hover { background: var(--k-container-high); }
-.nt-row-open[aria-current="page"] { background: var(--k-container-lowest); box-shadow: 0 1px 2px color-mix(in srgb, var(--k-plum) 8%, transparent); }
+.nt-row-open[aria-current="page"] { background: var(--k-container-lowest); box-shadow: 0 1px 2px color-mix(in srgb, var(--k-shadow-ink) 8%, transparent); }
 .nt-row-text { flex: 1; min-width: 0; display: grid; gap: 2px; align-content: start; }
 .nt-row-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--k-weight-title) 14px/1.3 var(--k-face-title); }
 .nt-row-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--k-weight-body) 12.5px/1.35 var(--k-face-body); color: var(--k-on-surface-variant); }

@@ -497,9 +497,9 @@ code, pre, kbd { font-family: var(--k-face-mono); font-variant-numeric: tabular-
 
 /* Provider marks rest on folded paper with an offset ink shadow. */
 .provider-mark { position: relative; isolation: isolate; width: 48px; height: 48px; flex: none; display: grid; place-items: center; color: var(--k-plum); }
-.provider-mark::before { content: ""; position: absolute; inset: 2px; z-index: -1; border: 1px solid var(--k-sakura-soft); border-radius: var(--k-r-s); background: var(--k-sheet); transform: rotate(-7deg); box-shadow: 3px 4px 0 var(--k-sakura-wash), 5px 6px 0 color-mix(in srgb, var(--k-plum) 18%, transparent); }
+.provider-mark::before { content: ""; position: absolute; inset: 2px; z-index: -1; border: 1px solid var(--k-sakura-soft); border-radius: var(--k-r-s); background: var(--k-sheet); transform: rotate(-7deg); box-shadow: 3px 4px 0 var(--k-sakura-wash), 5px 6px 0 color-mix(in srgb, var(--k-shadow-ink) 18%, transparent); }
 .provider-mark > svg { width: 24px; height: 24px; }
-.provider-cloudflare { width: 30px; height: 14px; background: url('/providers/cloudflare.png') right top / 210% auto no-repeat; filter: drop-shadow(0 2px 0 color-mix(in srgb, var(--k-plum) 18%, transparent)); }
+.provider-cloudflare { width: 30px; height: 14px; background: url('/providers/cloudflare.png') right top / 210% auto no-repeat; filter: drop-shadow(0 2px 0 color-mix(in srgb, var(--k-shadow-ink) 18%, transparent)); }
 .connection-edit { margin-top: var(--k-space-4); }
 .connection-edit > summary, .connection-delete > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: var(--k-weight-title); }
 .connection-rename { display: flex; flex-wrap: wrap; align-items: end; gap: var(--k-space-3); margin-block: var(--k-space-3); }
