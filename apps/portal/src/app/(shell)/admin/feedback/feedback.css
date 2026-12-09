@@ -39,10 +39,10 @@
 }
 
 /* Replying to a thumb: a thank-you the person sees under the answer, and a note if one is written. */
-.fb-reply { display: grid; gap: 10px; max-width: 760px; margin: 0 0 20px; padding: 16px 18px; border-radius: 20px; background: var(--k-container); }
+.fb-reply { display: grid; gap: 10px; max-width: 760px; margin: 0 0 20px; padding: 16px 18px; border-radius: var(--k-r-l-plus); background: var(--k-container); }
 .fb-reply-head { margin: 0; font-size: 14px; color: var(--k-on-surface-variant); }
 .fb-reply-head b { color: var(--k-on-surface); font-weight: var(--k-weight-title); }
-.fb-reply textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--k-outline-variant); border-radius: 8px; background: var(--k-surface); color: var(--k-on-surface); font: var(--k-weight-body) 15px/1.45 var(--k-face-body); resize: vertical; }
+.fb-reply textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--k-outline-variant); border-radius: var(--k-r-s); background: var(--k-surface); color: var(--k-on-surface); font: var(--k-weight-body) 15px/1.45 var(--k-face-body); resize: vertical; }
 .fb-reply textarea:focus-visible { outline: 2px solid var(--k-suo); outline-offset: 1px; }
 .fb-reply-acts { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .fb-reply-problem { margin: 0 auto 0 0; font-size: 14px; color: var(--k-suo); }
@@ -50,11 +50,11 @@
 .fb-reply-said { flex: 1; display: grid; gap: 4px; min-width: 0; }
 .fb-reply-said b { font-weight: var(--k-weight-title); font-size: 15px; }
 .fb-reply-said p { margin: 0; font-size: 14px; color: var(--k-on-surface-variant); white-space: pre-wrap; }
-.fb-state { justify-self: start; padding: 3px 10px; border-radius: 999px; font: var(--k-weight-label) 12px/1.4 var(--k-face-label); background: var(--k-tertiary-container); color: var(--k-on-tertiary-container); }
+.fb-state { justify-self: start; padding: 3px 10px; border-radius: var(--k-r-full); font: var(--k-weight-label) 12px/1.4 var(--k-face-label); background: var(--k-tertiary-container); color: var(--k-on-tertiary-container); }
 .fb-reply.is-ignored .fb-state { background: var(--k-container-high); color: var(--k-on-surface-variant); }
 .fb-reply.is-sent .fb-reply-acts { flex: none; }
 /* Where an entry was left, on its row; one dealt with sits back. */
-.fb-status { flex: none; padding: 3px 10px; border-radius: 999px; font: var(--k-weight-label) 12px/1.4 var(--k-face-label); background: var(--k-tertiary-container); color: var(--k-on-tertiary-container); }
+.fb-status { flex: none; padding: 3px 10px; border-radius: var(--k-r-full); font: var(--k-weight-label) 12px/1.4 var(--k-face-label); background: var(--k-tertiary-container); color: var(--k-on-tertiary-container); }
 .fb-status.is-ignored { background: var(--k-container-high); color: var(--k-on-surface-variant); }
 .fb-entry.is-handled .fb-text b { font-weight: var(--k-weight-title); color: var(--k-on-surface-variant); }
 @media (max-width: 720px) { .fb-status { display: none; } }
