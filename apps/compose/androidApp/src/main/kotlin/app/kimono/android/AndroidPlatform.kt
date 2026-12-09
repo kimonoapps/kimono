@@ -240,6 +240,7 @@ class AndroidPlatform(private val context: Context) : Platform {
     override fun keepDir(): String = context.filesDir.absolutePath
     override fun freeBytes(): Long? = runCatching { android.os.StatFs(context.filesDir.absolutePath).availableBytes }.getOrNull()
     override val musicAudio: app.kimono.music.MusicAudio by lazy { AndroidMusicAudio(context) }
+    override val discord: app.kimono.music.DiscordStatus? get() = (musicAudio as AndroidMusicAudio).discord.takeIf { it.installed }
 
     /** Hands the file to whichever app opens its type, through Kimono's FileProvider. */
     override fun openFile(path: String, mimeType: String?) {

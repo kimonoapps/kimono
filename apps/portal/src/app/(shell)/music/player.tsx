@@ -139,6 +139,8 @@ export function MusicProvider({ you, children }: { you: Person; children: ReactN
   const [repeat, setRepeat] = useState<Repeat>("off");
   /* Kept on this device. Nothing drawn on the server shows it, so reading storage at once is safe. */
   const [volume, setVolumeState] = useState(() => stored("km-volume", 1));
+  /* Even volume's turn-down for the song playing (see below). */
+  const [gain, setGain] = useState(1);
   const [muted, setMutedState] = useState(() => stored("km-muted", false));
   const [panel, setPanel] = useState<Panel>(null);
   const [nowPlaying, setNowPlayingState] = useState(false);
@@ -267,7 +269,7 @@ export function MusicProvider({ you, children }: { you: Person; children: ReactN
   useEffect(() => () => { report(); audio.current?.pause(); audio.current?.removeAttribute("src"); }, [report]);
 
   /* ── Volume, kept on this device ───────────────────────────────────── */
-  useEffect(() => { if (audio.current) { audio.current.volume = volume; audio.current.muted = muted; } }, [volume, muted]);
+  useEffect(() => { if (audio.current) { audio.current.volume = volume * gain; audio.current.muted = muted; } }, [volume, muted, gain]);
   const setVolume = useCallback((v: number) => { const c = Math.max(0, Math.min(1, v)); setVolumeState(c); store("km-volume", c); if (c > 0) { setMutedState(false); store("km-muted", false); } }, []);
   const setMuted = useCallback((m: boolean) => { setMutedState(m); store("km-muted", m); }, []);
 
@@ -426,6 +428,26 @@ export function MusicProvider({ you, children }: { you: Person; children: ReactN
     });
   }, [rated, say]);
 
+  /*
+   * Even volume: a song YouTube measures as loud is turned down by as much, so one song is about as
+   * loud as the next. Until a song's loudness is known the last song's stands, rather than a jump.
+   */
+  const currentKey = current?.key;
+  useEffect(() => {
+    if (!currentKey) return;
+    let live = true;
+    void (async () => {
+      for (const wait of [0, 2500, 6000]) {
+        if (wait) await new Promise((ok) => setTimeout(ok, wait));
+        if (!live) return;
+        const s = await musicApi.status(currentKey).catch(() => null);
+        if (!live) return;
+        if (typeof s?.loudness === "number") { setGain(evenGain(s.loudness)); return; }
+      }
+    })();
+    return () => { live = false; };
+  }, [currentKey]);
+
   /* ── A song's first time: how far it has got, while it's on its way ── */
   useEffect(() => {
     if (!waiting || !current) return;
@@ -521,3 +543,6 @@ export function MusicProvider({ you, children }: { you: Person; children: ReactN
 
   return <PlayerContext.Provider value={value}><LiveContext.Provider value={liveValue}>{children}</LiveContext.Provider></PlayerContext.Provider>;
 }
+
+/** How far to turn a song down for even volume, from YouTube's loudness (dB over its reference): only down, never up. */
+export const evenGain = (loudness: number) => Math.pow(10, -Math.max(0, Math.min(loudness, 20)) / 20);

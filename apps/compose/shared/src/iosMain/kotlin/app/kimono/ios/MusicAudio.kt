@@ -8,7 +8,7 @@ import app.kimono.music.NowPlayingInfo
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
-import platform.AVFoundation.AVPlayer
+import platform.AVFoundation.AVQueuePlayer
 import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeNotification
@@ -27,6 +27,7 @@ import platform.AVFoundation.replaceCurrentItemWithPlayerItem
 import platform.AVFoundation.seekToTime
 import platform.AVFAudio.setActive
 import platform.AVFoundation.setRate
+import platform.AVFoundation.setVolume
 import platform.AVFoundation.timeControlStatus
 import platform.CoreMedia.CMTimeGetSeconds
 import platform.CoreMedia.CMTimeMakeWithSeconds
@@ -62,8 +63,15 @@ import platform.darwin.NSObjectProtocol
  */
 class IosMusicAudio : MusicAudio {
     override var events: MusicAudioEvents? = null
-    private val player = AVPlayer()
+    /* A queue player: the next song waits in it, readied, and starts the instant this one ends (no gap). */
+    private val player = AVQueuePlayer()
     private var item: AVPlayerItem? = null
+    private var nextItem: AVPlayerItem? = null
+    private var nextId: String? = null
+    private var nextInfo: NowPlayingInfo? = null
+    private var nextGain = 1f
+    /* Even volume: how loud the song playing comes out. */
+    private var gain = 1f
     private var ready = false
     private var wantPlay = false
     private var startAt = 0.0
@@ -107,22 +115,77 @@ class IosMusicAudio : MusicAudio {
         val address = NSURL.URLWithString(url) ?: run { events?.failed(); return }
         val asset = AVURLAsset.URLAssetWithURL(address, mapOf<Any?, Any?>("AVURLAssetHTTPHeaderFieldsKey" to headers))
         val made = AVPlayerItem.playerItemWithAsset(asset)
+        dropNext()
         item = made
         ready = false
         end = 0.0
         endedAt = null
         wantPlay = play
         startAt = at
-        player.replaceCurrentItemWithPlayerItem(made)
-        val center = NSNotificationCenter.defaultCenter
-        observers = listOf(
-            center.addObserverForName(AVPlayerItemDidPlayToEndTimeNotification, made, NSOperationQueue.mainQueue) { _ -> if (item === made) finish(made) },
-            center.addObserverForName(AVPlayerItemFailedToPlayToEndTimeNotification, made, NSOperationQueue.mainQueue) { _ -> if (item === made) events?.failed() },
-        )
+        player.removeAllItems()
+        player.insertItem(made, afterItem = null)
+        player.setVolume(gain)
+        observe(made)
         show(info)
         if (play) events?.changed(false, true)
         watch()
     }
+
+    private fun observe(made: AVPlayerItem) {
+        observers.forEach { NSNotificationCenter.defaultCenter.removeObserver(it) }
+        val center = NSNotificationCenter.defaultCenter
+        observers = listOf(
+            center.addObserverForName(AVPlayerItemDidPlayToEndTimeNotification, made, NSOperationQueue.mainQueue) { _ -> if (item === made) { if (nextItem != null) handOver() else finish(made) } },
+            center.addObserverForName(AVPlayerItemFailedToPlayToEndTimeNotification, made, NSOperationQueue.mainQueue) { _ -> if (item === made) events?.failed() },
+        )
+    }
+
+    private fun dropNext() {
+        nextItem?.let { player.removeItem(it) }
+        nextItem = null; nextId = null; nextInfo = null
+    }
+
+    /** The song that ended has given way to the readied one, which plays on: it becomes the song. */
+    private fun handOver() {
+        val to = nextItem ?: return
+        val id = nextId ?: return
+        if (player.currentItem !== to) player.advanceToNextItem()
+        nextItem = null; nextId = null
+        item = to
+        info = nextInfo ?: info
+        nextInfo = null
+        ready = to.status == AVPlayerItemStatusReadyToPlay
+        val real = info?.duration ?: 0.0
+        val got = CMTimeGetSeconds(to.duration)
+        end = if (ready && real > 0 && got.isFinite() && got > real * 1.3) real else 0.0
+        endedAt = null
+        startAt = 0.0
+        wantPlay = true
+        gain = nextGain
+        player.setVolume(gain)
+        observe(to)
+        if (ready && player.rate == 0f) player.play()
+        info?.let { show(it) }
+        events?.movedOn(id)
+    }
+
+    override fun setGain(gain: Float) {
+        this.gain = gain.coerceIn(0f, 1f)
+        player.setVolume(this.gain)
+    }
+
+    override fun queueNext(id: String, url: String, headers: Map<String, String>, info: NowPlayingInfo, gain: Float) {
+        dropNext()
+        val current = item ?: return
+        val address = NSURL.URLWithString(url) ?: return
+        val asset = AVURLAsset.URLAssetWithURL(address, mapOf<Any?, Any?>("AVURLAssetHTTPHeaderFieldsKey" to headers))
+        val made = AVPlayerItem.playerItemWithAsset(asset)
+        if (!player.canInsertItem(made, afterItem = current)) return
+        player.insertItem(made, afterItem = current)
+        nextItem = made; nextId = id; nextInfo = info; nextGain = gain.coerceIn(0f, 1f)
+    }
+
+    override fun clearNext() = dropNext()
 
     /* AVPlayer says how it is through KVO; a quarter-second look is simpler and plenty. */
     private fun watch() {
@@ -139,7 +202,11 @@ class IosMusicAudio : MusicAudio {
                 if (wantPlay) play() else publish()
             }
             if (current.status == AVPlayerItemStatusFailed && item === current) { item = null; ready = false; events?.failed() }
-            if (ready && end > 0 && wantPlay && endedAt !== current && position >= end - 0.15) { player.pause(); finish(current); return@scheduledTimerWithTimeInterval }
+            if (nextItem != null && player.currentItem === nextItem) { handOver(); return@scheduledTimerWithTimeInterval }
+            if (ready && end > 0 && wantPlay && endedAt !== current && position >= end - 0.15) {
+                if (nextItem != null) handOver() else { player.pause(); finish(current) }
+                return@scheduledTimerWithTimeInterval
+            }
             val playing = player.timeControlStatus == AVPlayerTimeControlStatusPlaying
             val buffering = wantPlay && (player.timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate || !ready)
             if (playing != lastPlaying || buffering != lastBuffering) {
@@ -182,7 +249,8 @@ class IosMusicAudio : MusicAudio {
 
     override fun stop() {
         player.pause()
-        player.replaceCurrentItemWithPlayerItem(null)
+        dropNext()
+        player.removeAllItems()
         item = null; ready = false; wantPlay = false
         timer?.invalidate(); timer = null
         MPNowPlayingInfoCenter.defaultCenter().nowPlayingInfo = null

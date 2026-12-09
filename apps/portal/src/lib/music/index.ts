@@ -11,7 +11,7 @@ import { audioKept, audioStatus, prefetch } from "./audio";
 import { musicConfig, type MusicConfig } from "./config";
 import { deezerId, isTrackKey, MusicProblem, plainTitle, searchScore, videoId, type Album, type Artist, type Lyrics, type Playlist, type RatedKind, type Rating, type Row, type Track } from "./model";
 import { deezerSource as dz, lastfm, lrclib } from "./sources";
-import { findRecording, searchYouTube, videoAsTrack } from "./youtube";
+import { findRecording, loudnessOf, loudnessSeen, searchYouTube, videoAsTrack } from "./youtube";
 
 export * from "./model";
 
@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS playlist_tracks (playlist TEXT NOT NULL, position INT
 CREATE TABLE IF NOT EXISTS queues (username TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS playlist_members (playlist TEXT NOT NULL, username TEXT NOT NULL, invited_by TEXT NOT NULL, joined INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (playlist, username));
 CREATE INDEX IF NOT EXISTS playlist_members_user ON playlist_members (username);
+CREATE TABLE IF NOT EXISTS loudness (video TEXT PRIMARY KEY, db REAL, checked_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS connections (username TEXT NOT NULL, service TEXT NOT NULL, access TEXT NOT NULL, refresh TEXT, expires_at INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (username, service));
 `);
   /* Public: friends see it on your profile and can play it. Private (the default): you and whoever you've shared it with. */
@@ -342,13 +343,37 @@ export function seedRecording(key: string, video: string) {
  * Where a song is on its way to playing, for the bar's first-play progress:
  * still finding its recording, coming in (how much of it), or ready.
  */
-export function songStatus(key: string): { stage: "finding" } | { stage: "fetching"; fraction: number } | { stage: "ready" } {
+export function songStatus(key: string): ({ stage: "finding" } | { stage: "fetching"; fraction: number } | { stage: "ready" }) & { loudness?: number } {
   const own = videoId(key);
   const row = own ? { video: own } : musicDb().prepare("SELECT video FROM recordings WHERE track = ?").get(key) as { video: string | null } | undefined;
   if (!row?.video) return { stage: "finding" };
   const s = audioStatus(row.video);
-  if (!s || s.ready) return s ? { stage: "ready" } : { stage: "fetching", fraction: 0 };
-  return { stage: "fetching", fraction: s.size ? Math.min(1, s.got / s.size) : 0 };
+  const loud = loudness(row.video);
+  const with_ = <T extends object>(o: T) => (loud === null ? o : { ...o, loudness: loud });
+  if (!s || s.ready) return with_(s ? { stage: "ready" } : { stage: "fetching", fraction: 0 });
+  return with_({ stage: "fetching", fraction: s.size ? Math.min(1, s.got / s.size) : 0 });
+}
+
+const askingLoudness = new Set<string>();
+
+/**
+ * A song's loudness in dB over YouTube's reference (./youtube.ts), kept once known. Null while
+ * it isn't: the fetch that's under way says, or else YouTube is asked in the background
+ * (once a week at most for one that gives none), and the next look has it.
+ */
+function loudness(video: string): number | null {
+  const db = musicDb();
+  const row = db.prepare("SELECT db, checked_at FROM loudness WHERE video = ?").get(video) as { db: number | null; checked_at: number } | undefined;
+  if (row?.db != null) return row.db;
+  const keep = (value: number | null) => db.prepare("INSERT INTO loudness (video, db, checked_at) VALUES (?, ?, ?) ON CONFLICT (video) DO UPDATE SET db = excluded.db, checked_at = excluded.checked_at").run(video, value, Date.now());
+  const seenNow = loudnessSeen(video);
+  if (typeof seenNow === "number") { keep(seenNow); return seenNow; }
+  if (row && Date.now() - row.checked_at < 7 * DAY) return null;
+  if (!askingLoudness.has(video) && askingLoudness.size < 4) {
+    askingLoudness.add(video);
+    void loudnessOf(video).then(keep, () => keep(null)).finally(() => askingLoudness.delete(video));
+  }
+  return null;
 }
 
 /** Whether a song's audio is already on the server: playing or downloading it asks YouTube nothing. */

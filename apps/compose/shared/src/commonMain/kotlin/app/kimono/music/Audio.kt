@@ -27,6 +27,17 @@ interface MusicAudio {
     /** What the system's controls show: called when the song, its art, or playing changes. */
     fun show(info: NowPlayingInfo)
     var events: MusicAudioEvents?
+
+    /** Even volume: how loud the song playing comes out, from 0 to 1 (a loud master is turned down). */
+    fun setGain(gain: Float) {}
+    /**
+     * Gets the next song ready to follow this one with no gap, at its own [gain]. When this one
+     * ends it starts by itself and [MusicAudioEvents.movedOn] says so with [id], instead of
+     * [MusicAudioEvents.ended]. Replaces any song readied before; [load] lets it go.
+     */
+    fun queueNext(id: String, url: String, headers: Map<String, String>, info: NowPlayingInfo, gain: Float) {}
+    /** Lets the readied next song go (the queue changed). */
+    fun clearNext() {}
 }
 
 class NowPlayingInfo(val title: String, val artist: String, val album: String, val artwork: String?, val duration: Double, val canSkip: Boolean = true)
@@ -39,4 +50,15 @@ interface MusicAudioEvents {
     fun failed()
     /** From the system's controls: "play", "pause", "toggle", "next", "prev", "seek" (with [value] seconds). */
     fun remote(command: String, value: Double)
+    /** The song readied with [MusicAudio.queueNext] as [id] took over from the last with no gap, and plays. */
+    fun movedOn(id: String) {}
+}
+
+/**
+ * Your Discord status showing the song you're playing ("Listening to Kimono Music"), through the
+ * Discord app on this phone. Off until you turn it on. Only where the Discord app is (Android).
+ */
+interface DiscordStatus {
+    val on: kotlinx.coroutines.flow.StateFlow<Boolean>
+    fun turn(on: Boolean)
 }
