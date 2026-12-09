@@ -9,12 +9,12 @@ import { cx } from "./cx";
 
 export type TypeRole = "name" | "headline" | "title" | "label" | "body" | "caption" | "mono" | "arabic";
 
-/** Text in one role. `as` picks the element (a span by default). */
-export function Type({ role, as: Tag = "span", className, children, ...rest }: { role: TypeRole; as?: ElementType; children?: ReactNode } & HTMLAttributes<HTMLElement>) {
-  return <Tag className={cx(`k-type-${role}`, className)} {...rest}>{children}</Tag>;
+/** Text in one role (`kind`, since `role` is ARIA's). `as` picks the element, a span by default. */
+export function Type({ kind, as: Tag = "span", className, children, ...rest }: { kind: TypeRole; as?: ElementType; children?: ReactNode } & HTMLAttributes<HTMLElement>) {
+  return <Tag className={cx(`k-type-${kind}`, className)} {...rest}>{children}</Tag>;
 }
 
 /** A name: the greeting, the wordmark, an app's name, a film's or show's title. */
 export function Name(props: { as?: ElementType; children?: ReactNode } & HTMLAttributes<HTMLElement>) {
-  return <Type role="name" {...props} />;
+  return <Type kind="name" {...props} />;
 }

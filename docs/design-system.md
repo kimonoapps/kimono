@@ -151,7 +151,7 @@ weight, so changing a typeface or a weight is one edit there.
 - The faces load from `styles/faces.css`. The Books reader's reading fonts are
   the reader's choice and stay outside the roles.
 
-`.k-type-name` … `.k-type-arabic` set a role and no size; `<Type role="…">` and
+`.k-type-name` … `.k-type-arabic` set a role and no size; `<Type kind="…">` and
 `<Name>` render them. `.k-display`, `.k-title`, `.k-heading`, `.k-label` and
 `.k-caption` are the set pieces, with the scale's sizes.
 

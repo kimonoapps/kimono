@@ -45,7 +45,7 @@ names a family or a weight.
   from a role: `font: var(--k-weight-title) 15px/1.25 var(--k-face-title)`.
 - `.k-type-name`, `.k-type-headline`, `.k-type-title`, `.k-type-label`,
   `.k-type-body`, `.k-type-caption`, `.k-type-mono` and `.k-type-arabic` set a
-  role and no size. `<Type role="…">` and `<Name>` in `@kimono/ui` render them.
+  role and no size. `<Type kind="…">` and `<Name>` in `@kimono/ui` render them.
   The set pieces `.k-display`, `.k-title`, `.k-heading`, `.k-label` and
   `.k-caption` add the scale's sizes.
 - The `@font-face` rules move from the Portal into Kata (`styles/faces.css`).
