@@ -2,10 +2,10 @@
 .fr-note textarea { resize: vertical; min-height: 72px; }
 .fr-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; }
 .fr-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px; min-height: 84px; }
-.fr-pick-one { position: relative; display: grid; justify-items: center; gap: 4px; padding: 6px 2px; border: 0; border-radius: 18px; background: transparent; font: var(--k-weight-body) 13px var(--k-face-body); color: var(--k-on-surface); cursor: pointer; transition: background-color .2s, border-radius .35s var(--k-spring); }
+.fr-pick-one { position: relative; display: grid; justify-items: center; gap: 4px; padding: 6px 2px; border: 0; border-radius: var(--k-r-l-plus); background: transparent; font: var(--k-weight-body) 13px var(--k-face-body); color: var(--k-on-surface); cursor: pointer; transition: background-color var(--k-t-state), border-radius var(--k-t-seat) var(--k-spring); }
 .fr-pick-one:hover { background: var(--k-container-high); }
-.fr-pick-one[aria-pressed="true"] { background: var(--k-secondary-container); border-radius: 22px; font-weight: var(--k-weight-title); }
+.fr-pick-one[aria-pressed="true"] { background: var(--k-secondary-container); border-radius: var(--k-r-l-plus); font-weight: var(--k-weight-title); }
 .fr-pick-one .k-ink-portrait { width: 56px; height: 56px; }
 .fr-pick-one .k-ink-portrait .portrait { width: 47px; height: 47px; font-size: 22px; }
-.fr-pick-mark { position: absolute; top: 4px; right: calc(50% - 32px); width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--k-primary); color: #fff; box-shadow: 0 0 0 3px var(--k-container-low); }
-.fr-pick-mark .line-icon { width: 14px; height: 14px; color: #fff; stroke-width: 2.6; }
+.fr-pick-mark { position: absolute; top: 4px; right: calc(50% - 32px); width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--k-primary); color: var(--k-paper-lift); box-shadow: 0 0 0 3px var(--k-container-low); }
+.fr-pick-mark .line-icon { width: 14px; height: 14px; color: var(--k-paper-lift); stroke-width: 2.6; }
