@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
 import app.kimono.watch.model.NowWatching
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import app.kimono.watch.ui.dpadLeaves
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
@@ -97,12 +99,14 @@ class FriendsModel internal constructor() {
 /** The field someone to ask is found by: a name, two letters at least (phone and TV). */
 @Composable
 fun FindPeopleField(m: FriendsModel, modifier: Modifier = Modifier) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
     Row(modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).background(Night.surface2)
-        .border(1.dp, Night.line, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        .border(if (focused) 2.dp else 1.dp, if (focused) Night.blush else Night.line, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         I(Ic.search, 18.dp, Night.fg3)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (m.query.isEmpty()) Text("Search by name", style = ui(15, color = Night.fg3))
-            BasicTextField(m.query, { m.query = it.take(60) }, Modifier.fillMaxWidth(), singleLine = true, textStyle = ui(15), cursorBrush = SolidColor(Night.suo),
+            BasicTextField(m.query, { m.query = it.take(60) }, Modifier.fillMaxWidth().dpadLeaves(m.query.isEmpty()), singleLine = true, interactionSource = source, textStyle = ui(15), cursorBrush = SolidColor(Night.suo),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search))
         }
     }

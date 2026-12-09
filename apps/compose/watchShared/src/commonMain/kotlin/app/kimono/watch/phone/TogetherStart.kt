@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import app.kimono.watch.ui.dpadLeaves
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,7 +74,7 @@ fun TogetherStart(name: String, what: String?, titleId: String, season: Int?, ep
             I(Ic.search, 18.dp, Night.fg3)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (query.isEmpty()) Text("Search people", style = ui(15, color = Night.fg3))
-                BasicTextField(query, { query = it.take(60) }, Modifier.fillMaxWidth(), singleLine = true, textStyle = ui(15), cursorBrush = SolidColor(Night.suo),
+                BasicTextField(query, { query = it.take(60) }, Modifier.fillMaxWidth().dpadLeaves(query.isEmpty()), singleLine = true, textStyle = ui(15), cursorBrush = SolidColor(Night.suo),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search))
             }
         }

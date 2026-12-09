@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import app.kimono.watch.ui.dpadLeaves
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,7 +59,7 @@ fun SearchScreen(vm: SearchViewModel, go: Go, onClose: () -> Unit, tv: Boolean =
                 I(Ic.search)
                 Box(Modifier.weight(1f).padding(vertical = 10.dp, horizontal = 4.dp)) {
                     if (state.query.isEmpty()) Text("Titles, people, genres", style = ui(17, color = Night.fg3))
-                    BasicTextField(state.query, vm::type, Modifier.fillMaxWidth().focusRequester(focus), singleLine = true, textStyle = ui(17), cursorBrush = SolidColor(Night.suo),
+                    BasicTextField(state.query, vm::type, Modifier.fillMaxWidth().focusRequester(focus).dpadLeaves(state.query.isEmpty()), singleLine = true, textStyle = ui(17), cursorBrush = SolidColor(Night.suo),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search))
                 }
                 Box(Modifier.size(40.dp).clip(CircleShape).clickableScale(onClose), contentAlignment = Alignment.Center) { I(Ic.close) }
