@@ -21,9 +21,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const signIns = await listSessions(session.user).then((list) => list.length, () => null);
 
   const row = (href: string, icon: Parameters<typeof LineIcon>[0]["name"], tint: string, title: string, detail?: string) =>
-    <Crossing kind="kakejiku" className="row" href={href}>
+    <Crossing kind="kakejiku" className="k-list-row" href={href}>
       <InkBlot tint={tint} seed={title}><LineIcon name={icon} /></InkBlot>
-      <span className="text"><b>{title}</b>{detail ? <small>{detail}</small> : null}</span><span className="go" />
+      <span className="k-list-text"><b>{title}</b>{detail ? <small>{detail}</small> : null}</span><span className="k-list-go" />
     </Crossing>;
 
   return <div className="you you-settings-page">
@@ -31,7 +31,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     {saved ? <p className="admin-notice success" role="status">Saved.</p> : null}
 
     <div className="label">Sign-in</div>
-    <div className="seg">
+    <div className="k-list">
       {row("/account/details", "user", TINT.suo, "Email", account.email || "Add an email")}
       {row("/account/password", "lock", TINT.secondary, "Password")}
       {row("/account/two-step", "shield", TINT.moss, "Two-step sign-in", twoStep)}
@@ -39,24 +39,24 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     </div>
 
     <div className="label">Privacy</div>
-    <div className="seg"><InvisibleRow /></div>
+    <div className="k-list"><InvisibleRow /></div>
 
     <div className="label">This browser</div>
-    <div className="seg"><AppearanceRow /></div>
+    <div className="k-list"><AppearanceRow /></div>
 
     <div className="label">Your phone</div>
-    <div className="seg">{row("/get-app", "phone", TINT.quiet, "Get the Kimono app", "Android and iPhone")}</div>
+    <div className="k-list">{row("/get-app", "phone", TINT.quiet, "Get the Kimono app", "Android and iPhone")}</div>
 
     <div className="label">Kimono</div>
-    <div className="seg">
+    <div className="k-list">
       {row("/account/settings/changelog", "clock", "#6f6a8a", "What’s new", runningVersion() ?? undefined)} {/* kata: identity */}
     </div>
 
-    <div className="seg you-signout">
+    <div className="k-list you-signout">
       <form action={async () => { "use server"; await signOutCompletely(); redirect("/login"); }}>
-        <button className="row danger" type="submit">
+        <button className="k-list-row k-danger" type="submit">
           <InkBlot tint={TINT.suo} seed="sign out"><LineIcon name="door" /></InkBlot>
-          <span className="text"><b>Sign out</b></span>
+          <span className="k-list-text"><b>Sign out</b></span>
         </button>
       </form>
     </div>

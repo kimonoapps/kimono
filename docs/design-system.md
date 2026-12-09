@@ -78,6 +78,18 @@ Inside an app, the shell sets `--k-accent`, `--k-accent-deep` and
 
 The sakura crossing blends from the current accent to the destination's.
 Entering an app blends house pink into its colour, and returning blends back.
+In code an app sets its colour once, on a wrapper: `<AccentScope accent={app.accent}>`,
+or `className="k-accent"` with `style={accentStyle(app.accent)}`. `accent.css`
+mixes every shade from that one seed in the browser, by day and by night; no
+shade is computed in JS. Components read colours, corners, shadows and motion
+from `theme` (`theme.accent.deepen(20)`, `theme.surface.scrim(40)`,
+`theme.radius.l`), which hands back `var(--k-…)` and `color-mix()` only, so
+every value follows light and dark. A hex is left only where nothing reads
+CSS: SVGs served as files (blooms, crests, favicons) and Compose's
+`KataTokens.kt`. The Portal's `lint` fails on any other colour of its own
+(`scripts/check-colours.mjs`); art and identity lines say so with a
+`kata: art` or `kata: identity` comment.
+
 Everything else keeps the house roles. An app is recognised by its mark and
 by what it asks of you, never by a tinted room.
 
@@ -318,6 +330,7 @@ An app never draws its own version of these (`parts.tsx`, `page.tsx`):
 | --- | --- |
 | `PageHeader` | The page's title in Mincho, a sentence, actions on the right; `back` puts the way back before the title. |
 | `BackButton` / `.k-back` | The way back: 44px round, a chevron. A link that goes back takes the class and `<BackGlyph />`. |
+| `.k-list` / `.k-list-row` | The segmented list: rows on the container tone 3px apart, the ends rounded, a hovered row rounding to the pointer. The class goes on whatever the row is (link, div, a form's button). Inside: `.k-list-text` (`<b>` title, `<small>` line), `.k-list-meta`, `.k-list-go`; `.k-danger` for a destructive row, `.k-swipe` with `.k-list-reveal` for an action shown on hover. `Rows` / `Row` are the divided rows inside a tray. |
 | `SectionHeader` | Above every row or list: headline Mincho 22/27, a quiet count, and "See all". Never "Show all". |
 | `Carousel` | Any row that scrolls sideways. Snaps per item; round arrows on a pointer screen, only at an end with more beyond it. `--k-carousel-pad` sets a gutter, `--k-carousel-arrow-top` centres the arrows on the pictures. |
 | `Toast` / `useToast` | A word along the bottom, in inverse ink: 3.2s, or 6s when it offers something to press. |

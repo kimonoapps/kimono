@@ -44,12 +44,12 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
     {query.ended ? <p className="admin-notice success" role="status">{query.ended === "1" ? "That device was signed out." : `${query.ended} sign-ins were ended.`}</p> : null}
     {query.error ? <p className="admin-notice error" role="alert">{query.error}</p> : null}
     <p style={{ color: "var(--k-on-surface-variant)", padding: "0 0 14px 12px" }}>{unavailable ?? (sessions.length ? "Sign out a device you don't use any more." : "No browser is signed in right now.")}</p>
-    {sessions.length ? <div className="seg">{sessions.map((item) => {
+    {sessions.length ? <div className="k-list">{sessions.map((item) => {
       const text = describe(item), phone = /phone|android|ios|mobile/i.test(`${item.device} ${item.os}`);
-      return <div className="row swipe" key={item.id}>
+      return <div className="k-list-row k-swipe" key={item.id}>
         <InkBlot tint={phone ? TINT.suo : TINT.moss} seed={item.id}><LineIcon name={phone ? "phone" : "laptop"} /></InkBlot>
-        <span className="text"><b>{text.title}</b><small>{text.detail}</small></span>
-        <form action={endOne}><input type="hidden" name="id" value={item.id} /><Seal tone="danger" compact className="reveal" type="submit">Sign out</Seal></form>
+        <span className="k-list-text"><b>{text.title}</b><small>{text.detail}</small></span>
+        <form action={endOne}><input type="hidden" name="id" value={item.id} /><Seal tone="danger" compact className="k-list-reveal" type="submit">Sign out</Seal></form>
       </div>;
     })}</div> : null}
     {sessions.length ? <form action={endEverywhere} style={{ marginTop: 28 }}><HoldSeal label="Hold to sign out everywhere" /></form> : null}

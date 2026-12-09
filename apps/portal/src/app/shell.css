@@ -238,9 +238,7 @@
 .cd-side button[aria-current] { animation: mo-pop var(--k-t-fold) var(--k-ease-settle); }
 
 /* Pressing anything round gives a little. */
-/* A row that holds a dropdown doesn't sink when pressed: its list would sink with it, out from under the pointer. */
-.seg > .row:not(:has(.k-choice)):active, .cd-dep-row:active, .cd-side button:active { transform: scale(.985); transition: transform var(--k-t-tap); }
-.seg > .row { transition: background-color var(--k-t-state), border-radius var(--k-t-seat) var(--k-spring), transform var(--k-t-fold) var(--k-spring); }
+.cd-dep-row:active, .cd-side button:active { transform: scale(.985); transition: transform var(--k-t-tap); }
 
 @media (prefers-reduced-motion: reduce) {
   .rail-dest[aria-current] .rail-pill, .rail-room[aria-current] .rail-pill, .scrim.open, .sheet, .cd-seg button svg.i,

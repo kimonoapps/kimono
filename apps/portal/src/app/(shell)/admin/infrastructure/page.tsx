@@ -113,9 +113,9 @@ export default async function InfrastructurePage({ searchParams }: { searchParam
       </div>
 
       <div className="label">For troubleshooting</div>
-      <div className="seg">
-        <Crossing kind="kakejiku" className="row" href="/admin/infrastructure?sheet=tokens"><InkBlot tint={TINT.quiet} seed="tokens"><LineIcon name="key" /></InkBlot><span className="text"><b>Tokens and direct connections</b><small>Tunnel tokens, credentials files, add a direct connection</small></span><span className="go" /></Crossing>
-        <Crossing kind="kakejiku" className="row" href="/admin/infrastructure?sheet=runtime"><InkBlot tint={TINT.quiet} seed="runtime"><LineIcon name="gear" /></InkBlot><span className="text"><b>Server runtime</b><small>{Object.keys(plan.compose.services).length} services · {plan.warnings.length} warning{plan.warnings.length === 1 ? "" : "s"} · raw plan</small></span><span className="go" /></Crossing>
+      <div className="k-list">
+        <Crossing kind="kakejiku" className="k-list-row" href="/admin/infrastructure?sheet=tokens"><InkBlot tint={TINT.quiet} seed="tokens"><LineIcon name="key" /></InkBlot><span className="k-list-text"><b>Tokens and direct connections</b><small>Tunnel tokens, credentials files, add a direct connection</small></span><span className="k-list-go" /></Crossing>
+        <Crossing kind="kakejiku" className="k-list-row" href="/admin/infrastructure?sheet=runtime"><InkBlot tint={TINT.quiet} seed="runtime"><LineIcon name="gear" /></InkBlot><span className="k-list-text"><b>Server runtime</b><small>{Object.keys(plan.compose.services).length} services · {plan.warnings.length} warning{plan.warnings.length === 1 ? "" : "s"} · raw plan</small></span><span className="k-list-go" /></Crossing>
       </div>
 
       {managed ? <div className="scrim open"><div className="sheet">

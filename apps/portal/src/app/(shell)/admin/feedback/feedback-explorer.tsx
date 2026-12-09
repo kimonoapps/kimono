@@ -75,7 +75,7 @@ export function FeedbackExplorer({ entries }: { entries: BankEntry[] }) {
 
     {shown.length === 0
       ? <div className="card fb-empty"><b>{!entries.length ? "No feedback yet" : filter === "todo" && !q ? "All caught up" : "Nothing matches"}</b><p className="lead">{!entries.length ? "Thumbs and reports from Kimono AI show up here." : filter === "todo" && !q ? "Everything has been replied to, marked done or ignored." : "Try another filter or search."}</p></div>
-      : <div className="seg fb-list">{shown.map(({ entry, i }) => <Entry key={i} entry={entry} />)}</div>}
+      : <div className="k-list fb-list">{shown.map(({ entry, i }) => <Entry key={i} entry={entry} />)}</div>}
   </div>;
 }
 
@@ -102,8 +102,8 @@ function Entry({ entry }: { entry: BankEntry }) {
     </span>
   </>;
   return entry.ref
-    ? <Crossing kind="kakejiku" href={`/admin/feedback/${entry.ref}`} className={`row fb-entry is-${mark}${entry.status ? " is-handled" : ""}`}>{inner}</Crossing>
-    : <div className={`row fb-entry is-${mark}`}>{inner}</div>;
+    ? <Crossing kind="kakejiku" href={`/admin/feedback/${entry.ref}`} className={`k-list-row fb-entry is-${mark}${entry.status ? " is-handled" : ""}`}>{inner}</Crossing>
+    : <div className={`k-list-row fb-entry is-${mark}`}>{inner}</div>;
 }
 
 /** A kept pair: which side won, and what the takes drew. */
@@ -121,6 +121,6 @@ function PickEntry({ entry }: { entry: Extract<BankEntry, { type: "pick" }> }) {
     </span>
   </>;
   return entry.ref
-    ? <Crossing kind="kakejiku" href={`/admin/feedback/${entry.ref}`} className="row fb-entry is-pick">{inner}</Crossing>
-    : <div className="row fb-entry is-pick">{inner}</div>;
+    ? <Crossing kind="kakejiku" href={`/admin/feedback/${entry.ref}`} className="k-list-row fb-entry is-pick">{inner}</Crossing>
+    : <div className="k-list-row fb-entry is-pick">{inner}</div>;
 }

@@ -51,16 +51,16 @@ export default async function TwoStepPage({ searchParams }: { searchParams: Prom
       {unavailable ?? (methods.length ? "Signing in asks for your password, then a code." : "Ask for a code from an app on your phone as well as your password when you sign in.")}
     </p>
 
-    {methods.length ? <div className="seg">{methods.map((method) => <div className="row" key={`${method.kind}:${method.id}`}>
+    {methods.length ? <div className="k-list">{methods.map((method) => <div className="k-list-row" key={`${method.kind}:${method.id}`}>
       <InkBlot tint={method.kind === "totp" ? TINT.moss : TINT.secondary} seed={method.id}><LineIcon name={method.kind === "webauthn" ? "key" : "shield"} /></InkBlot>
-      <span className="text">
+      <span className="k-list-text">
         <b>{method.name && method.name.toLowerCase() !== "totp device" ? method.name : names[method.kind]}</b>
         <small>{[method.created ? `Added ${day.format(method.created)}` : "", method.used ? `last used ${day.format(method.used)}` : ""].filter(Boolean).join(", ")}</small>
       </span>
       {removing === method ? null : <CrossingSeal tone="danger" compact href={`/account/two-step?remove=${encodeURIComponent(`${method.kind}:${method.id}`)}`}>Remove</CrossingSeal>}
     </div>)}</div> : null}
 
-    {removing ? <form action={remove} className="seg" style={{ marginTop: 16, padding: 16, display: "grid", gap: 12 }}>
+    {removing ? <form action={remove} className="k-list" style={{ marginTop: 16, padding: 16, display: "grid", gap: 12 }}>
       <input type="hidden" name="method" value={`${removing.kind}:${removing.id}`} />
       <label className="field"><small>Your password, to remove {names[removing.kind].toLowerCase()}</small><input type="password" name="password" autoComplete="current-password" required autoFocus /></label>
       {query.error ? <p className="admin-notice error" role="alert" style={{ margin: 0 }}>{query.error}</p> : null}

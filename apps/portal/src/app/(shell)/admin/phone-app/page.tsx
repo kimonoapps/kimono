@@ -164,13 +164,13 @@ export default async function PhoneAppPage({ searchParams }: { searchParams: Pro
       {testflight ? <>
         {testflight.pending.length ? <>
           <div className="testers-head"><div className="label">Asking for the iPhone apps</div></div>
-          <div className="seg">
+          <div className="k-list">
             {testflight.pending.map((request) => {
               const row = testflight.statuses.find((s) => s.username.toLowerCase() === request.username.toLowerCase());
               const name = row?.name ?? request.username;
-              return <div className="row" key={`${request.username}:${request.bundleId}`}>
+              return <div className="k-list-row" key={`${request.username}:${request.bundleId}`}>
                 <Portrait name={name} username={request.username} picture={pictures.get(request.username)} size={36} />
-                <span className="text"><b>{name}</b><small>@{request.username} · wants {request.app} · asked {checked(request.at)}</small></span>
+                <span className="k-list-text"><b>{name}</b><small>@{request.username} · wants {request.app} · asked {checked(request.at)}</small></span>
                 <form action={decide} className="request-decide">
                   <input type="hidden" name="username" value={request.username} />
                   <input type="hidden" name="app" value={request.bundleId} />
@@ -194,10 +194,10 @@ export default async function PhoneAppPage({ searchParams }: { searchParams: Pro
           <form action={syncNow}><PendingButton className="txt" pending="Syncing…"><LineIcon name="restore" />Sync now</PendingButton></form>
         </div>
         {testflight.lastSync && !testflight.lastSync.ok ? <p role="alert" className="app-notice is-error">{testflight.lastSync.message}</p> : null}
-        {testflight.statuses.length ? <div className="seg">
-          {testflight.statuses.map((row) => <div className="row" key={row.username}>
+        {testflight.statuses.length ? <div className="k-list">
+          {testflight.statuses.map((row) => <div className="k-list-row" key={row.username}>
             <Portrait name={row.name} username={row.username} picture={pictures.get(row.username)} size={36} />
-            <span className="text"><b>{row.name}</b><small>@{row.username} · {testerLine(row.status, row.email)}{Object.entries(row.also ?? {}).map(([app, status]) => ` · ${app}: ${status}`).join("")}</small>
+            <span className="k-list-text"><b>{row.name}</b><small>@{row.username} · {testerLine(row.status, row.email)}{Object.entries(row.also ?? {}).map(([app, status]) => ` · ${app}: ${status}`).join("")}</small>
               {row.status !== "no Kimono access" && row.status !== "removed" ? <details className="tester-email">
                 <summary>Change email</summary>
                 <form action={changeEmail}>

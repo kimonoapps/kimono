@@ -109,10 +109,10 @@ export default async function BackupsPage({ searchParams }: { searchParams: Prom
 
       <div className="cols backup-cols">
         <div><div className="label">{config ? `Apps · ${protectedCount} of ${cards.length} protected` : "Apps · nothing kept yet"}</div>
-          <div className="seg">
-            {cards.map((card) => <Crossing className="row" kind="kakejiku" href={`/admin/apps/${card.id}?view=backups`} key={card.id}>
+          <div className="k-list">
+            {cards.map((card) => <Crossing className="k-list-row" kind="kakejiku" href={`/admin/apps/${card.id}?view=backups`} key={card.id}>
               {card.identity ? <AppBloom className="bloom" identity={card.identity} glyphHref={card.iconUrl || undefined} size="mark" /> : <InkBlot tint={TINT.quiet} seed={card.id}><LineIcon name="folder" /></InkBlot>}
-              <span className="text"><b>{card.name}</b><small>{card.detail}</small></span>
+              <span className="k-list-text"><b>{card.name}</b><small>{card.detail}</small></span>
               <span className={card.dot}>{card.label}</span>
             </Crossing>)}
           </div></div>

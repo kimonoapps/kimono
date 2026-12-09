@@ -286,8 +286,8 @@ export default async function AppManagementPage({
           <form id="app-backups" action={saveBackups} className="cols wide">
             <div className="stack">
               <div className="label" style={{ margin: "0 0 0 20px" }}>What to keep</div>
-              <div className="seg">
-                {backup.items.map((item) => <div className="row" key={item.id}><span className="text"><b>{item.label}</b><small>{item.description} · {{ files: "live file copy", postgres: "PostgreSQL export", sqlite: "SQLite export", settings: "configuration file" }[item.method]}</small></span><JointSwitch name={`item.${item.id}`} defaultChecked={backupConfig.items[item.id] ?? item.enabledByDefault} label={`Keep ${item.label}`} /></div>)}
+              <div className="k-list">
+                {backup.items.map((item) => <div className="k-list-row" key={item.id}><span className="k-list-text"><b>{item.label}</b><small>{item.description} · {{ files: "live file copy", postgres: "PostgreSQL export", sqlite: "SQLite export", settings: "configuration file" }[item.method]}</small></span><JointSwitch name={`item.${item.id}`} defaultChecked={backupConfig.items[item.id] ?? item.enabledByDefault} label={`Keep ${item.label}`} /></div>)}
               </div>
             </div>
             <div className="stack">

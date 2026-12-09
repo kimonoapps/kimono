@@ -145,8 +145,8 @@ export function FriendsView() {
     {problem ? <p className="fr-problem" role="alert">{problem}</p> : null}
     {list?.asked.length ? <>
       <div className="label">Asked to be friends</div>
-      <div className="seg">{list.asked.map((p) => <div key={p.username} className="row">
-        <Face person={p} /><span className="text"><b>{p.name}</b><small>@{p.username}</small></span>
+      <div className="k-list">{list.asked.map((p) => <div key={p.username} className="k-list-row">
+        <Face person={p} /><span className="k-list-text"><b>{p.name}</b><small>@{p.username}</small></span>
         <Seal tone="quiet" compact onClick={() => void change("no", p.username)}>Not now</Seal>
         <Seal compact onClick={() => void change("yes", p.username)}>Accept</Seal>
       </div>)}</div>
@@ -162,21 +162,21 @@ export function FriendsView() {
     </> : null}
 
     <div className="label">Your friends</div>
-    {!list ? <div className="seg"><div className="row fr-sk" /><div className="row fr-sk" /></div>
-      : list.friends.length ? <div className="seg">{list.friends.map((f) =>
-        <Crossing key={f.username} kind="kakejiku" className="row" href={`/account/people/${encodeURIComponent(f.username)}`}>
+    {!list ? <div className="k-list"><div className="k-list-row fr-sk" /><div className="k-list-row fr-sk" /></div>
+      : list.friends.length ? <div className="k-list">{list.friends.map((f) =>
+        <Crossing key={f.username} kind="kakejiku" className="k-list-row" href={`/account/people/${encodeURIComponent(f.username)}`}>
           <Face person={f} now={now.has(f.username) ? onNowOf(now.get(f.username)!) : null} />
-          <span className="text"><b>{f.name}</b><small>{now.has(f.username) ? <NowLine title={now.get(f.username)!.title} /> : f.bio || `@${f.username}`}</small></span><span className="go" />
+          <span className="k-list-text"><b>{f.name}</b><small>{now.has(f.username) ? <NowLine title={now.get(f.username)!.title} /> : f.bio || `@${f.username}`}</small></span><span className="k-list-go" />
         </Crossing>)}</div>
         : <p className="fr-quiet fr-pad">No friends yet.</p>}
 
     <div className="label">Add friends</div>
-    <div className="seg">
+    <div className="k-list">
       <PeopleSearch className="fr-find" placeholder="Name" action="Ask"
         find={(q) => call<{ people: Person[] }>(`/api/v1/friends?q=${encodeURIComponent(q)}`).then((r) => r.people)}
         onPick={(p) => change("ask", p.username)} />
-      {list?.asking.map((p) => <div key={p.username} className="row">
-        <Face person={p} /><span className="text"><b>{p.name}</b><small>Asked</small></span>
+      {list?.asking.map((p) => <div key={p.username} className="k-list-row">
+        <Face person={p} /><span className="k-list-text"><b>{p.name}</b><small>Asked</small></span>
         <Seal tone="quiet" compact onClick={() => void change("remove", p.username)}>Take back</Seal>
       </div>)}
     </div>
@@ -580,9 +580,9 @@ const keptFrom = (privacy: Privacy) => [
 export function InvisibleRow() {
   const [me, setMe] = useState<{ username: string; invisible: boolean } | null>(null);
   useEffect(() => { call<Profile>("/api/v1/profile").then((p) => setMe({ username: p.username, invisible: p.open ? p.privacy?.invisible ?? false : false }), () => {}); }, []);
-  return <Crossing kind="kakejiku" className="row you-invisible" href={me ? `/account/people/${encodeURIComponent(me.username)}?sheet=privacy` : "/account"}>
+  return <Crossing kind="kakejiku" className="k-list-row you-invisible" href={me ? `/account/people/${encodeURIComponent(me.username)}?sheet=privacy` : "/account"}>
     <InkBlot tint={TINT.secondary} seed="invisible"><LineIcon name={me?.invisible ? "lock" : "eye"} /></InkBlot>
-    <span className="text"><b>Who sees what</b><small>{me === null ? " " : me.invisible ? "Invisible: friends only see your name and picture" : "Friends see your profile, as you choose"}</small></span>
+    <span className="k-list-text"><b>Who sees what</b><small>{me === null ? " " : me.invisible ? "Invisible: friends only see your name and picture" : "Friends see your profile, as you choose"}</small></span>
     <LineIcon name="out" />
   </Crossing>;
 }

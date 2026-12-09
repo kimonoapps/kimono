@@ -43,9 +43,9 @@ export default async function AdminPage() {
   const connected = tunnels.filter(tunnelIsReady).length;
 
   const section = (href: string, icon: LineIconName, tint: string, title: string, detail: string, state: React.ReactNode) =>
-    <Crossing kind="kakejiku" className="row" href={href}>
+    <Crossing kind="kakejiku" className="k-list-row" href={href}>
       <InkBlot tint={tint} seed={title}><LineIcon name={icon} /></InkBlot>
-      <span className="text"><b>{title}</b><small>{detail}</small></span>{state}<span className="go" />
+      <span className="k-list-text"><b>{title}</b><small>{detail}</small></span>{state}<span className="k-list-go" />
     </Crossing>;
 
   return <AppShell user={session.user} brandColors={settings.brand.colors} active="admin">
@@ -79,7 +79,7 @@ export default async function AdminPage() {
       </div></InkCard> : null}
 
       <div className="label">Sections</div>
-      <div className="seg">
+      <div className="k-list">
         {section("/admin/apps", "folder", TINT.suo, "Applications", `${installed.length} apps · ${running.length} running`, needYou.length ? <span className="k-ink-dot k-wants">{needYou.length} need{needYou.length === 1 ? "s" : ""} you</span> : <span className="k-ink-dot k-running">All fine</span>)}
         {section("/admin/backups", "archive", TINT.moss, "Backups", config ? `${config.bucket} · ${config.enabled ? `nightly at ${String(config.hourUTC).padStart(2, "0")}:00 UTC` : "schedule paused"}` : "No storage yet", <span className={health.state === "running" ? "k-ink-dot k-running" : health.state === "wants" ? "k-ink-dot k-wants" : "k-ink-dot"}>{health.label}</span>)}
         {section("/admin/infrastructure", "cloud", TINT.secondary, "Connectivity", "Publish apps outside your home", <span className={live === "Live" ? "k-ink-dot k-running" : live === "Needs you" ? "k-ink-dot k-wants" : "k-ink-dot"}>{live}</span>)}

@@ -150,9 +150,9 @@ function PeopleRows({ people, open }: { people: (Person & { account: Account & {
     {people.map((p) => <details className="person" key={p.key} id={`p-${p.key}`} open={open === p.key}>
       <summary className="person-row">
         <Portrait name={p.account.name} username={p.account.username} picture={p.account.picture} size={40} />
-        <span className="text"><b>{p.account.name}</b><small>@{p.account.username}{p.line ? ` · ${p.line}` : ""}</small></span>
+        <span className="k-list-text"><b>{p.account.name}</b><small>@{p.account.username}{p.line ? ` · ${p.line}` : ""}</small></span>
         {p.badge}
-        <span className="go" />
+        <span className="k-list-go" />
       </summary>
       <div className="person-body">{p.body}</div>
     </details>)}

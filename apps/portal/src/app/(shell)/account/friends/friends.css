@@ -9,7 +9,7 @@
 .fr-back { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--k-plum); }
 .fr-back:hover { background: var(--k-container-high); }
 .fr .you-head .k-ink-portrait { width: 112px; height: 112px; }
-.fr .row .k-ink-portrait .portrait { width: 37px; height: 37px; font-size: 18px; }
+.fr .k-list-row .k-ink-portrait .portrait { width: 37px; height: 37px; font-size: 18px; }
 /* An initial is written straight onto the frame's wash, as on You. */
 .fr .k-ink-portrait .portrait, .ink-sheet .k-ink-portrait .portrait { background: transparent; box-shadow: none; }
 .fr-bio { max-width: 460px; white-space: pre-line; color: var(--k-on-surface) !important; font-size: 16px; line-height: 1.5; }
@@ -17,7 +17,7 @@
 .fr-quiet { color: var(--k-on-surface-variant); }
 .fr-pad { padding: 0 28px; }
 .fr-problem { color: color-mix(in srgb, var(--k-suo-deep) var(--k-tint), var(--k-night-ink)); padding: 0 8px; }
-.fr .row .k-seal { flex: none; }
+.fr .k-list-row .k-seal { flex: none; }
 
 /* shelves: covers in a row that scrolls sideways */
 .fr-shelf { display: grid; grid-auto-flow: column; grid-auto-columns: 132px; gap: 14px; overflow-x: auto; padding: 4px 4px 12px; scroll-snap-type: x proximity; }

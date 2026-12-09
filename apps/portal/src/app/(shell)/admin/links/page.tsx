@@ -46,7 +46,7 @@ export default async function LinksPage() {
 
       <div className="label">People and invites</div>
       {settings.identityDomain
-        ? <div className="seg links-seg">{identityDestinations(settings.identityDomain).map((destination) => <Destination key={destination.href} {...destination} />)}</div>
+        ? <div className="k-list links-seg">{identityDestinations(settings.identityDomain).map((destination) => <Destination key={destination.href} {...destination} />)}</div>
         : <div className="card links-missing"><b>Kimono doesn&rsquo;t know your sign-in address yet</b><p className="lead">Set the identity domain on the server and reload this page, and these links appear.</p></div>}
     </div>
   </AppShell>;
@@ -54,9 +54,9 @@ export default async function LinksPage() {
 
 /** One errand: an ink icon, what it is in a line, and the way there on the right. */
 function Destination({ name, description, href, action = "Open", icon }: Destination) {
-  return <div className="row links-row">
+  return <div className="k-list-row links-row">
     <InkBlot tint={icon === "link" ? TINT.suo : TINT.moss} seed={name}><LineIcon name={icon} /></InkBlot>
-    <span className="text"><b>{name}</b><small>{description}</small></span>
+    <span className="k-list-text"><b>{name}</b><small>{description}</small></span>
     {/* eslint-disable-next-line no-restricted-syntax -- Authentik's console opens in a new tab; there is no page change to make. */}
     <a className="k-seal k-tone-quiet links-go" href={href} target="_blank" rel="noreferrer">{action}<LineIcon name="out" /></a>
   </div>;

@@ -19,6 +19,7 @@
 @import "./styles/page.css";
 @import "./styles/parts.css";
 @import "./styles/rows.css";
+@import "./styles/list.css";
 @import "./styles/form.css";
 @import "./styles/choice.css";
 @import "./styles/tutorial.css";
