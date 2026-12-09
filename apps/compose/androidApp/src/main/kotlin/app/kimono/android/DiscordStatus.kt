@@ -129,7 +129,7 @@ class AndroidDiscordStatus(private val context: Context) : app.kimono.music.Disc
 
     companion object {
         /* Kimono Music's application in Discord's developer portal: its name and icon are what Discord shows. */
-        const val DISCORD_APP_ID = 0L
+        const val DISCORD_APP_ID = 1580036008488214531L
         private const val KEY = "discord"
         private const val ACTION = "com.discord.socialsdk.rpc.IDiscordRpcService"
         private val PACKAGES = listOf("com.discord", "com.discord.phoenix")
