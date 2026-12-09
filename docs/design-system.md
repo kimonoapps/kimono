@@ -50,6 +50,11 @@ when no one picked) and step apart under `prefers-contrast: more`.
 | primary container | `--k-primary-container` | `#ffd9df` | the selected thing, the room you are in |
 | secondary container | `--k-secondary-container` | `#f6e0e2` | a plum-tinted pick |
 | tertiary container | `--k-tertiary-container` | `#dce8cf` | running |
+| primary | `--k-primary` | suō | a filled pick, a focus ring; inside an app it is the app's colour |
+| secondary | `--k-secondary` | `#74565c` | a quiet plum mark |
+| tertiary | `--k-tertiary` | moss | running |
+| inverse surface | `--k-inverse-surface` | `#382e2b` | a snackbar, a tooltip, a reply chip |
+| scrim | `--k-scrim` | `#000` | what a sheet or a photo's controls darken with, always through `color-mix` |
 
 Each container has an `--k-on-…` partner for its text. Text on a suō fill is
 `--k-on-accent`.
@@ -85,7 +90,11 @@ separates siblings and never draws a box.
 
 Only a surface that floats above the page casts a shadow:
 `--k-shadow-raised`, which is plum-tinted and used for menus, dialogs and
-popovers. Paper grain, hairline enclosures and the 3px frame are retired.
+popovers. An object resting on its ground (the picked segment of a switch, a
+cover, a thumb on a track) takes `--k-shadow-rest`. A shadow tuned by hand
+mixes from `--k-shadow-ink` (plum by day, black at night), never from
+`--k-plum`, which turns cream at night. Paper grain, hairline enclosures and
+the 3px frame are retired.
 
 ### 組 Kumi — composition
 
@@ -106,7 +115,10 @@ Material's corner scale, with nothing between the steps.
 | `--k-r-s` | 8px | chips, the door's plate, small fields |
 | `--k-r-m` | 12px | fields, code panes, menus, the seal |
 | `--k-r-l` | 16px | the door, cards |
+| `--k-r-l-plus` | 20px | a large card |
 | `--k-r-xl` | 28px | trays, dialogs, sheets |
+| `--k-r-xl-plus` | 32px | a hero card |
+| `--k-r-2xl` | 48px | a full-bleed panel's top corners |
 | `--k-r-full` | 999px | portraits, blossom hearts, real circles |
 
 Shapes morph on interaction. A door tightens from `l` to `m` on reach, and a
@@ -175,7 +187,7 @@ measure for the header and every page: `--k-shell-width`, inset by
 | 400ms | `--k-t-seat` | a joint seating |
 | 900ms | `--k-t-cross` | a crossing between apps |
 
-Spatial movement uses `--k-spring`, Material's expressive spring. Colour and
+Spatial movement uses `--k-spring`, Material's expressive spring (`--k-spring-fast` for a small thing that snaps, like a thumb). Colour and
 opacity use `--k-ease-settle`. Departures use `--k-ease-leave` and never take
 more than 180ms. Wood seats on `--k-ease-seat`.
 
@@ -327,6 +339,11 @@ brushed.** The brush is the personality, and the M3 roles stay underneath it.
 The bar for a dialog, sheet or menu is the phone's appearance dialog (commit
 `2043f86`).
 
+Marks drawn in JS (`InkBlot`'s `tint`, `InkCard`'s `colour`, loaders) mix
+their own washes and cannot read a CSS variable. They read `TINT` from
+`@kimono/ui` (`TINT.suo`, `.plum`, `.moss`, `.secondary`, `.quiet`,
+`.inkSoft`), never a copied hex.
+
 ## Identity
 
 Every app's mark is generated, not drawn. `BloomMark` builds a sakura from the
@@ -355,6 +372,17 @@ respected, `prefers-contrast` honoured, text contrast of at least 4.5:1 (3:1
 for large or bold text of 24px and up), hit targets of at least 48px, and **no
 state encoded by colour alone**: every stateful thing also changes form or
 says a word.
+
+## What may keep its own colours
+
+Apps read Kata for every colour, corner, shadow and duration. Raw values are
+allowed only where the thing drawn is an object or a picture, not interface:
+the login sun-disc and its folds, Times' sky scenes, lamp and ensō, the 3D
+book and its cover palette, the reader's page themes, vinyl and record discs,
+the widgets' tickets, notes, clocks and devices, and Watch's night palette
+(built from Kata's night tokens). An app's identity colour (`--k-app-accent`)
+and another app's colour shown inside it (Drive's `--dv-code`) are named once
+at the app's root. The audit in `design/audit-kata-2026-12.md` lists them.
 
 ## What was cut
 
