@@ -8,10 +8,10 @@
 .account-identity h1 { margin: 0; }
 
 .account-heading { padding: var(--k-space-6) var(--k-space-6) var(--k-space-5); background: var(--k-ground); }
-.account-heading h2 { margin: 0; font: 600 32px/1.15 var(--k-display); letter-spacing: -.015em; color: var(--k-plum); }
+.account-heading h2 { margin: 0; font: var(--k-weight-headline) 32px/1.15 var(--k-face-headline); letter-spacing: -.015em; color: var(--k-plum); }
 .account-heading p { margin: var(--k-space-2) 0 0; font-size: 14px; color: var(--k-ink-soft); }
 
-.account-fixed { min-height: var(--k-control); max-width: 420px; display: flex; align-items: center; padding: 0 var(--k-space-4); border: var(--k-hairline) dashed var(--k-hair-deep); border-radius: var(--k-r-2); font: 500 14px/1 var(--k-mono); color: var(--k-ink-soft); }
+.account-fixed { min-height: var(--k-control); max-width: 420px; display: flex; align-items: center; padding: 0 var(--k-space-4); border: var(--k-hairline) dashed var(--k-hair-deep); border-radius: var(--k-r-2); font: var(--k-weight-mono) 14px/1 var(--k-face-mono); color: var(--k-ink-soft); }
 .account-actions { margin-top: var(--k-space-4); }
 
 /* the password */

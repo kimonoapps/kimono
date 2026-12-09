@@ -25,7 +25,7 @@ export async function KimonoReaders({ username }: { username: string }) {
   }
 
   return <section style={{ marginTop: 28 }}>
-    <h2 style={{ font: "inherit", fontWeight: 600, padding: "0 0 8px 12px", margin: 0 }}>Kimono Reader</h2>
+    <h2 style={{ font: "inherit", fontWeight: "var(--k-weight-title)", padding: "0 0 8px 12px", margin: 0 }}>Kimono Reader</h2>
     <p style={{ color: "var(--on-surface-variant)", padding: "0 0 14px 12px", margin: 0 }}>
       {readers.length ? "E-readers paired with your Kimono. Unpairing one signs it out at once." : <>No e-reader is paired. <a href="/read/setup">Set up Kimono Reader</a></>}
     </p>
@@ -34,7 +34,7 @@ export async function KimonoReaders({ username }: { username: string }) {
       <form action={act} className="text" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <input type="hidden" name="id" value={reader.id} />
         <span style={{ flex: 1, minWidth: 160 }}>
-          <input name="name" defaultValue={reader.name} aria-label="Reader name" maxLength={60} style={{ font: "inherit", fontWeight: 600, border: 0, background: "transparent", color: "inherit", width: "100%" }} />
+          <input name="name" defaultValue={reader.name} aria-label="Reader name" maxLength={60} style={{ font: "inherit", fontWeight: "var(--k-weight-title)", border: 0, background: "transparent", color: "inherit", width: "100%" }} />
           <small style={{ display: "block" }}>Paired {when(reader.pairedAt)} · last synced {when(reader.lastSeen)}</small>
         </span>
         <Seal compact type="submit">Rename</Seal>

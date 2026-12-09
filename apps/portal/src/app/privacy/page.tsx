@@ -12,8 +12,8 @@ export default function PrivacyPage() {
     <h2>Questions</h2>
     <p>Ask whoever invited you to Kimono.</p>
     <style>{`.privacy { max-width: 640px; margin: 0 auto; padding: 56px 20px 80px; color: var(--k-on-surface); }
-.privacy h1 { font: 600 40px/1.1 var(--k-display); margin: 0 0 24px; }
-.privacy h2 { font: 600 22px/1.3 var(--k-display); margin: 32px 0 8px; }
-.privacy p { font: 400 16px/1.6 var(--k-sans); color: var(--k-on-surface-variant); margin: 0 0 12px; }`}</style>
+.privacy h1 { font: var(--k-weight-headline) 40px/1.1 var(--k-face-headline); margin: 0 0 24px; }
+.privacy h2 { font: var(--k-weight-headline) 22px/1.3 var(--k-face-headline); margin: 32px 0 8px; }
+.privacy p { font: var(--k-weight-body) 16px/1.6 var(--k-face-body); color: var(--k-on-surface-variant); margin: 0 0 12px; }`}</style>
   </main>;
 }
