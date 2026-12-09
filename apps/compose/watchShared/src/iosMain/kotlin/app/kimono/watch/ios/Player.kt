@@ -1,6 +1,7 @@
 package app.kimono.watch.ios
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -160,7 +161,8 @@ internal class PlayerSession(private val host: IosWatchHost, private val service
     /** AirPlay (AVRoutePickerView) and picture in picture. The AirPlay button is UIKit's, drawn outside Compose: it goes away with the controls by its own alpha. */
     @Composable
     private fun Corner(shown: Float) {
-        Row {
+        /* The same space between these two as the player leaves between its own buttons beside them. */
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (player.canPip()) Box(Modifier.size(48.dp).clip(CircleShape).clickableScale({ player.startPip() }, focusScale = 1.08f), contentAlignment = Alignment.Center) { I(pipIcon, 24.dp, Color.White) }
             UIKitView(factory = { player.routeButton().also { it.alpha = shown.toDouble(); it.hidden = shown <= 0.01f } }, update = { it.alpha = shown.toDouble(); it.hidden = shown <= 0.01f }, modifier = Modifier.size(48.dp), properties = UIKitInteropProperties(isInteractive = true, isNativeAccessibilityEnabled = true))
         }
