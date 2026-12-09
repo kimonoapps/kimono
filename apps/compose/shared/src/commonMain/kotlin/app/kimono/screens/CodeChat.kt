@@ -2479,7 +2479,6 @@ private fun MdText(text: String, style: TextStyle, codeBg: Color, link: Color, m
         maths.withIndex().mapNotNull { (k, tex) -> measurer.inlineContent("\\textstyle ${mathSource(tex)}", config, dark)?.let { "math$k" to it } }.toMap()
     }
     /* Maths wider than the line can't wrap: the paragraph takes that width and scrolls sideways, so its end can be read. */
-    val widest = content.values.maxOfOrNull { it.placeholder.width }
     val fontSize = style.fontSize
     Text(annotated, style = style, inlineContent = content + tipContent, modifier = modifier
         .layout { measurable, constraints ->
@@ -2489,7 +2488,7 @@ private fun MdText(text: String, style: TextStyle, codeBg: Color, link: Color, m
         }
         .sideways()
         .layout { measurable, constraints ->
-            val maths = widest?.let { if (it.isEm) it.value * fontSize.toPx() else if (it.isSp) it.toPx() else 0f } ?: 0f
+            val maths = content.values.maxOfOrNull { val wide = it.placeholder.width; if (wide.isEm) wide.value * fontSize.toPx() else if (wide.isSp) wide.toPx() else 0f } ?: 0f
             val room = constraints.minWidth
             val placed = measurable.measure(if (room > 0) constraints.copy(minWidth = 0, maxWidth = maxOf(room, kotlin.math.ceil(maths).toInt())) else constraints)
             layout(placed.width, placed.height) { placed.place(0, 0) }
