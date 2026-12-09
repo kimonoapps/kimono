@@ -36,6 +36,8 @@
 
   /* the near-white a mark is drawn in on a dark or inked ground */
   --k-paper-lift: #fffdf8;
+  /* the dark a picture or a video is dimmed with: scrims, shades on artwork, a player's chrome. Never a surface. */
+  --k-scrim: #000;
 
   /* wood — the joint and the key drawer only. Flat planks, no sheen. */
   --k-wood: #dcc090;
@@ -69,6 +71,15 @@
   --k-on-secondary-container: var(--k-plum);
   --k-tertiary-container: #dce8cf;
   --k-on-tertiary-container: var(--k-moss-deep);
+  /* the strong roles: primary is suō (an app may set it to its own colour in its own room),
+     secondary the plum-rose between suō and plum, tertiary moss */
+  --k-primary: var(--k-suo);
+  --k-on-primary: var(--k-on-accent);
+  --k-secondary: #74565c;
+  --k-tertiary: var(--k-moss);
+  /* inverse: the toast, a tooltip — ink on the page turned over */
+  --k-inverse-surface: #382e2b;
+  --k-on-inverse-surface: #ffede8;
   --k-hover: #f7efe1;                 /* always paired with a form change */
   --k-selected: #f7e4e4;              /* sakura wash laid on a container */
   /* a lifted surface: menus, trays, dialogs */
@@ -112,6 +123,11 @@
   --k-r-l: 16px;
   --k-r-xl: 28px;
   --k-r-full: 999px;
+  /* M3 Expressive's increased steps, for a shape that morphs between two (a card that
+     rounds on reach, a hero, a cover) and for the largest panes */
+  --k-r-l-plus: 20px;
+  --k-r-xl-plus: 32px;
+  --k-r-2xl: 48px;
   --k-r-seal: 12px;
   /* older names for the same steps */
   --k-r-1: var(--k-r-s);
@@ -129,6 +145,8 @@
     0 2px 0 rgba(36, 34, 31, .05),
     0 28px 48px -24px rgba(78, 43, 55, .42);
   --k-shadow-hanko: inset 0 -2px 0 var(--k-suo-pad);   /* the base a seal stands on */
+  /* an object resting on its ground: the picked segment of a switch, a cover, a thumb on a track */
+  --k-shadow-rest: 0 1px 3px rgba(78, 43, 55, .14);
 
   /* space */
   --k-space-1: 4px;
@@ -158,6 +176,7 @@
   --k-ease-seat: cubic-bezier(.3, 1.35, .5, 1);     /* wood only */
   --k-ease-leave: cubic-bezier(.7, 0, .9, .36);     /* departures, 180ms at most */
   --k-spring: cubic-bezier(.38, 1.21, .22, 1);      /* Material's expressive spatial spring */
+  --k-spring-fast: cubic-bezier(.42, 1.67, .21, .9); /* the same spring for small parts: a thumb, a press */
   --k-ease-out: var(--k-ease-leave);                /* older name */
 
   /* type: the faces Kimono owns (faces.css loads them). Nothing outside this
@@ -233,8 +252,12 @@
   --k-on-secondary-container: #ffd9df;
   --k-tertiary-container: #3e5236;
   --k-on-tertiary-container: #dce8cf;
+  --k-secondary: #e3bdc2;
+  --k-inverse-surface: #efe0da;
+  --k-on-inverse-surface: #382e2b;
   --k-accent-pale: #5a2f3a;
   --k-shadow-raised: 0 1px 2px rgba(0, 0, 0, .4), 0 16px 40px -12px rgba(0, 0, 0, .6);
+  --k-shadow-rest: 0 1px 3px rgba(0, 0, 0, .4);
   --k-shadow-sheet: 0 1px 0 rgba(0, 0, 0, .3), 0 14px 28px -20px rgba(0, 0, 0, .6);
   --k-shadow-lift: 0 2px 0 rgba(0, 0, 0, .3), 0 28px 48px -24px rgba(0, 0, 0, .7);
   --k-app-ink: 50%;
@@ -275,8 +298,12 @@
     --k-on-secondary-container: #ffd9df;
     --k-tertiary-container: #3e5236;
     --k-on-tertiary-container: #dce8cf;
+    --k-secondary: #e3bdc2;
+    --k-inverse-surface: #efe0da;
+    --k-on-inverse-surface: #382e2b;
     --k-accent-pale: #5a2f3a;
     --k-shadow-raised: 0 1px 2px rgba(0, 0, 0, .4), 0 16px 40px -12px rgba(0, 0, 0, .6);
+    --k-shadow-rest: 0 1px 3px rgba(0, 0, 0, .4);
     --k-shadow-sheet: 0 1px 0 rgba(0, 0, 0, .3), 0 14px 28px -20px rgba(0, 0, 0, .6);
     --k-shadow-lift: 0 2px 0 rgba(0, 0, 0, .3), 0 28px 48px -24px rgba(0, 0, 0, .7);
     --k-app-ink: 50%;
@@ -344,4 +371,6 @@
   --k-hair-deep: color-mix(in srgb, var(--k-outline-variant) 65%, var(--k-on-surface-variant));
   --k-accent: var(--k-suo);
   --k-on-primary-container: #ffd9df;
+  --k-primary: var(--k-suo);
+  --k-tertiary: var(--k-moss);
 }
