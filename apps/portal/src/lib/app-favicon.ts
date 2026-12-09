@@ -16,19 +16,16 @@ export type FaviconSize = "tiny" | "small" | "large";
 const heartAt: Record<FaviconSize, [number, number]> = { tiny: [28, 1], small: [23, .82], large: [20, .72] };
 
 export function appFaviconSvg(app: Pick<AppIdentity, "id" | "accent" | "glyph">, size: FaviconSize): string {
-  const [heart, glyphScale] = heartAt[size];
-  /* Kimono's own tab is the blossom alone: no glyph, a small heart. */
-  const plain = app.id === "kimono-portal";
-  const centre = plain ? 15 : heart;
-  const bloom = bloomSvg(app, { centre, glyph: plain ? undefined : app.glyph ?? "bloom", glyphScale, standalone: true, unique: `${app.id}-${size}` })
+  const [centre, glyphScale] = heartAt[size];
+  const bloom = bloomSvg(app, { centre, glyph: app.glyph ?? "bloom", glyphScale, standalone: true, unique: `${app.id}-${size}` })
     .replace(' width="100" height="100"', ' viewBox="0 0 100 100"').replace(' viewBox="0 0 100 100" viewBox="0 0 100 100"', ' viewBox="0 0 100 100"');
   if (size !== "large") return bloom;
   const inner = bloom.slice(bloom.indexOf(">") + 1, bloom.lastIndexOf("</svg>"));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#f7f1e8"/><g transform="translate(50 50) scale(.8) translate(-50 -50)">${inner}</g></svg>`;
 }
 
-/** Kimono itself and the apps with a tab icon of their own, by the name in /app-icon/<name>/. */
-export const faviconApps = ["kimono", "drive", "notes", "books", "music", "ai", "watch", "vpn", "tools"] as const;
+/** The apps with a tab icon of their own, by the name in /app-icon/<name>/. */
+export const faviconApps = ["drive", "notes", "books", "music", "ai", "watch", "vpn", "tools"] as const;
 export type FaviconApp = (typeof faviconApps)[number];
 
 /** A page's `icons`, pointing at its app's icon (app/app-icon/[app]/[file]/route.ts). */

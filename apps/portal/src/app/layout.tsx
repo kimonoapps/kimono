@@ -2,7 +2,6 @@ import { CrossingProvider } from "@/components/crossing";
 import { InkIconDefs } from "@/components/line-icon";
 import { NameTips } from "@/components/name-tips";
 import { appearanceScript } from "@/components/appearance";
-import { appIcons } from "@/lib/app-favicon";
 import type { Metadata } from "next";
 import "@kimono/ui/kata.css";
 import "./globals.css";
@@ -15,8 +14,16 @@ export const metadata: Metadata = {
     template: "%s · Kimono",
   },
   description: "A private home for your household's apps and shared services.",
-  /* Kimono's bloom, drawn as every app's tab icon is (lib/app-favicon.ts). */
-  icons: appIcons("kimono"),
+  icons: {
+    icon: [
+      { url: "/brand/favicon.svg", type: "image/svg+xml" },
+      { url: "/brand/favicon-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/brand/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/brand/favicon-16.png", sizes: "16x16", type: "image/png" },
+    ],
+    shortcut: "/brand/favicon.ico",
+    apple: { url: "/brand/apple-touch-icon.png", sizes: "180x180" },
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

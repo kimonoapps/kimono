@@ -20,8 +20,6 @@ import { watchIdentity } from "@/lib/watch/config";
 const sizes: Record<string, [number, FaviconSize]> = { "16.png": [16, "tiny"], "32.png": [32, "small"], "48.png": [48, "small"], "180.png": [180, "large"] };
 
 const identities: Record<FaviconApp, (settings: PlatformSettings) => Promise<AppIdentity | undefined>> = {
-  /* Kimono's own bloom, as the apps list gives it to the phone apps. */
-  kimono: async () => ({ id: "kimono-portal", name: "Kimono", accent: "#d77b8c", glyph: "bloom" }),
   drive: driveIdentity,
   notes: notesIdentity,
   books: booksIdentity,
