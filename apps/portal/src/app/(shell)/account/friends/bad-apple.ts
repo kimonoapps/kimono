@@ -16,7 +16,7 @@ type Box = { x: number; y: number; w: number; h: number; round?: boolean };
 
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
 /* The line at the foot of the page while it plays, and the sign before it. */
-const PILL = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;color:#fff;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:6px;font:500 13px/1 system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap";
+const PILL = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;color:#fff;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:6px;font:var(--k-weight-caption) 13px/1 var(--k-face-caption);letter-spacing:.01em;white-space:nowrap";
 /* The page building the MV's opening frame, after the code and before the music. */
 const LEAD = 2200;
 /* Where it starts, in seconds into the MV. */
