@@ -152,17 +152,17 @@ internal class PlayerSession(private val host: IosWatchHost, private val service
         }
         var pip by androidx.compose.runtime.remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { while (isActive) { pip = engine.pip; delay(300) } }
-        PlayerScreen(v, engine, tv = false, pip = pip, onExit = { close() }, onRec = { id -> close(); WatchIos.openPlayer(PlayerStart(id, null, null)) }, party = party, corner = { Corner() }, rotate = { host.rotatePlayer() },
+        PlayerScreen(v, engine, tv = false, pip = pip, onExit = { close() }, onRec = { id -> close(); WatchIos.openPlayer(PlayerStart(id, null, null)) }, party = party, corner = { Corner(it) }, rotate = { host.rotatePlayer() },
             onTogether = { s, e, at -> close(); WatchIos.openPlayer(PlayerStart(v.titleId, s, e, together = true, at = at)) },
             onJoinParty = { id -> close(); WatchIos.openPlayer(PlayerStart(null, null, null, party = id)) })
     }
 
-    /** AirPlay (AVRoutePickerView) and picture in picture. */
+    /** AirPlay (AVRoutePickerView) and picture in picture. The AirPlay button is UIKit's, drawn outside Compose: it goes away with the controls by its own alpha. */
     @Composable
-    private fun Corner() {
+    private fun Corner(shown: Float) {
         Row {
             if (player.canPip()) Box(Modifier.size(48.dp).clip(CircleShape).clickableScale({ player.startPip() }, focusScale = 1.08f), contentAlignment = Alignment.Center) { I(pipIcon, 24.dp, Color.White) }
-            UIKitView(factory = { player.routeButton() }, modifier = Modifier.size(48.dp), properties = UIKitInteropProperties(isInteractive = true, isNativeAccessibilityEnabled = true))
+            UIKitView(factory = { player.routeButton().also { it.alpha = shown.toDouble(); it.hidden = shown <= 0.01f } }, update = { it.alpha = shown.toDouble(); it.hidden = shown <= 0.01f }, modifier = Modifier.size(48.dp), properties = UIKitInteropProperties(isInteractive = true, isNativeAccessibilityEnabled = true))
         }
     }
 

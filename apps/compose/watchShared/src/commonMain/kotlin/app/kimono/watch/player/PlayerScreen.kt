@@ -146,8 +146,11 @@ private enum class Sheet { Tracks, Settings, Episodes, Party }
 @Composable
 fun PlayerScreen(
     vm: PlayerViewModel, engine: PlaybackEngine, tv: Boolean, pip: Boolean, onExit: () -> Unit, onRec: (String) -> Unit, party: TogetherViewModel? = null,
-    /** The top corner's own buttons (iPhone: AirPlay and picture in picture). */
-    corner: (@Composable () -> Unit)? = null,
+    /**
+     * The top corner's own buttons (iPhone: AirPlay and picture in picture; Android: Cast), told how far the
+     * controls are showing (0 to 1): a system view among them isn't faded by what's around it, so it fades itself.
+     */
+    corner: (@Composable (shown: Float) -> Unit)? = null,
     /** Phone: turns the player upright, or back on its side; it starts on its side. */
     rotate: (() -> Unit)? = null,
     /** Starts a party on what's playing, from here: the platform reopens the player in it. */
@@ -512,7 +515,7 @@ fun PlayerScreen(
                     val live = chrome > 0.5f && !state.loading
                     if (party != null) PartyFaces(party) { if (live) { chatOpen = false; sheet = if (sheet == Sheet.Party) null else Sheet.Party; show() } }
                     if (rotate != null && !tv) PBtn(Ic.rotate, { rotate(); show() }, iconSize = 24.dp, enabled = live)
-                    if (corner != null) Box(Modifier.then(if (live) Modifier else Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } } })) { corner() }
+                    if (corner != null) Box(Modifier.then(if (live) Modifier else Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } } })) { corner(if (state.loading) 0f else chrome) }
                 }
             })
 
