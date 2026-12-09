@@ -39,11 +39,12 @@ android {
             signingConfig = if (kimonoKeyPassword != null) signingConfigs.getByName("kimono") else signingConfigs.getByName("debug")
         }
     }
-    buildFeatures { compose = true; aidl = true }
+    buildFeatures { compose = true }
 }
 
 dependencies {
     implementation(project(":shared"))
+    implementation(project(":discord"))
     implementation(libs.activity.compose)
     implementation(libs.browser)
     implementation(libs.work)

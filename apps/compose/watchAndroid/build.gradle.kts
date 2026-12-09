@@ -44,7 +44,7 @@ android {
             signingConfig = if (kimonoKeyPassword != null) signingConfigs.getByName("kimono") else signingConfigs.getByName("debug")
         }
     }
-    buildFeatures { compose = true; aidl = true }
+    buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
@@ -54,6 +54,7 @@ android {
 
 dependencies {
     implementation(project(":watchShared"))
+    implementation(project(":discord"))
     implementation(libs.activity.compose)
     implementation(libs.ktor.okhttp)
     implementation(libs.compose.ui)

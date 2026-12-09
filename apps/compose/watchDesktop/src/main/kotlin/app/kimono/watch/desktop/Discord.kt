@@ -127,7 +127,7 @@ class DesktopDiscord : WatchDiscord {
     }
 
     companion object {
-        /* Kimono's application in Discord's developer portal (Music's too). */
+        /* Kimono's application in Discord's developer portal (as app.kimono.discord.Discord.KIMONO_APP_ID on Android). */
         private const val DISCORD_APP_ID = "1580036008488214531"
         private const val KEY = "discord"
 

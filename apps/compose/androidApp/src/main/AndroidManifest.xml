@@ -5,11 +5,6 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- To tell whether a Kimono app's own phone app (Immich for Photos, say) is installed, and open it. -->
     <queries>
-        <!-- The Discord app, for showing what you play on your Discord status. -->
-        <intent>
-            <action android:name="com.discord.socialsdk.rpc.IDiscordRpcService" />
-        </intent>
-        <package android:name="com.discord" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

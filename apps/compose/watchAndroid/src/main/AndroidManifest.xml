@@ -12,14 +12,6 @@
     <!-- One APK for phones and Android TV: no touchscreen needed, and the TV launcher lists it. -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
-    <!-- The Discord app, for showing what you watch on your Discord status. -->
-    <queries>
-        <intent>
-            <action android:name="com.discord.socialsdk.rpc.IDiscordRpcService" />
-        </intent>
-        <package android:name="com.discord" />
-        <package android:name="com.discord.phoenix" />
-    </queries>
 
     <application
         android:name=".WatchApp"
