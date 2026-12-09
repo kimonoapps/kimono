@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { InkBlot, InkCard, TINT } from "@kimono/ui";
+import { InkBlot, InkCard, PageHeader, TINT } from "@kimono/ui";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/app-shell";
 import { Crossing } from "@/components/crossing";
@@ -50,7 +50,7 @@ export default async function AdminPage() {
 
   return <AppShell user={session.user} brandColors={settings.brand.colors} active="admin">
     <div className="page admin-overview">
-      <div className="topbar"><span><span className="eyebrow">Your server</span><h1>Admin</h1></span></div>
+      <PageHeader eyebrow="Your server" title="Admin" />
       <div className="status-grid">
         {needYou.length
           ? <InkCard colour={TINT.suo} seed="admin-needs-you" className="status-ink"><Crossing kind="kakejiku" className="status-card" href="/admin/apps" style={{ background: "var(--k-primary-container)", color: "var(--k-on-primary-container)" }}>

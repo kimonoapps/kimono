@@ -1,5 +1,5 @@
 import { Crossing, CrossingSeal } from "@/components/crossing";
-import { AppBloom, Choice, InkBlot, InkCard, Seal, TINT } from "@kimono/ui";
+import { AppBloom, Choice, InkBlot, InkCard, Seal, TINT, PageHeader, BackGlyph } from "@kimono/ui";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/app-shell";
 import { HoldSeal } from "@/components/hold-seal";
@@ -72,11 +72,9 @@ export default async function InfrastructurePage({ searchParams }: { searchParam
 
   return <AppShell user={session.user} brandColors={settings.brand.colors} active="admin">
     <div className="page connectivity-page">
-      <div className="topbar">
-        <Crossing kind="kakejiku" className="back" href="/admin" aria-label="Back to Admin"><LineIcon name="back" /></Crossing>
-        <span><h1>Connectivity</h1><p className="sub">Publish apps securely outside your home.</p></span>
-        <div className="end"><span className={deploymentState === "ready" ? "k-ink-dot k-running" : deploymentState === "failed" ? "k-ink-dot k-wants" : "k-ink-dot"} title={deploymentState === "pending" ? "Your latest changes are being rolled out to the server." : deployment?.message}>{live}</span></div>
-      </div>
+      <PageHeader back={<Crossing kind="kakejiku" className="k-back" href="/admin" aria-label="Back to Admin"><BackGlyph /></Crossing>} title="Connectivity" description="Publish apps securely outside your home.">
+        <span className={deploymentState === "ready" ? "k-ink-dot k-running" : deploymentState === "failed" ? "k-ink-dot k-wants" : "k-ink-dot"} title={deploymentState === "pending" ? "Your latest changes are being rolled out to the server." : deployment?.message}>{live}</span>
+      </PageHeader>
       {query.saved && !query.sheet ? <p role="status" className="app-notice">Connection saved.</p> : null}
       {query.error && !query.sheet ? <p role="alert" className="app-notice is-error">{query.error}</p> : null}
       {deploymentState === "failed" ? <InkCard colour={TINT.suo} seed="deploy-failed"><div className="card" style={{ background: "var(--k-primary-container)", color: "var(--k-on-primary-container)" }}>
@@ -94,7 +92,7 @@ export default async function InfrastructurePage({ searchParams }: { searchParam
           const account = tunnel.configuration.ACCOUNT_NAME?.value;
           return <div className="card white connection-card" key={tunnel.id}>
             <div className="connection-head">
-              <InkBlot tint={tunnel.provider === "cloudflare" ? "#c25a00" : TINT.secondary} seed={`tunnel-${tunnel.id}`}><LineIcon name="cloud" /></InkBlot> // kata: identity
+              <InkBlot tint={tunnel.provider === "cloudflare" ? "#c25a00" : TINT.secondary} seed={`tunnel-${tunnel.id}`}><LineIcon name="cloud" /></InkBlot> {/* kata: identity */}
               <span className="connection-name"><b>{tunnel.name}</b><small>{provider}{account ? ` · ${account}` : ""}</small></span>
               <span className={connected && tunnel.enabled ? "k-ink-dot k-running" : connected ? "k-ink-dot" : "k-ink-dot k-wants"}>{connected && tunnel.enabled ? "Connected" : connected ? "Paused" : "Setup needed"}</span>
               <Crossing kind="kakejiku" className="iconbtn" href={`/admin/infrastructure?sheet=manage&id=${encodeURIComponent(tunnel.id)}`} aria-label={`Rename or delete ${tunnel.name}`}>⋯</Crossing>

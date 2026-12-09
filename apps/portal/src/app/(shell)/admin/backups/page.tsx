@@ -2,7 +2,7 @@ import { auth } from "@/auth";
 import { AppShell } from "@/components/app-shell";
 import { Crossing } from "@/components/crossing";
 import { LineIcon } from "@/components/line-icon";
-import { AppBloom, InkBlot, InkCard, Seal, TINT } from "@kimono/ui";
+import { AppBloom, InkBlot, InkCard, Seal, TINT, PageHeader, BackGlyph } from "@kimono/ui";
 import { appIdentity, appRegistry } from "@/lib/apps";
 import { getPlatformSettings } from "@/lib/settings";
 import { scanAppDefinitions } from "@/lib/definitions";
@@ -94,14 +94,12 @@ export default async function BackupsPage({ searchParams }: { searchParams: Prom
   return <AppShell user={session.user} brandColors={settings.brand.colors} active="admin">
     <div className="page backups-page">
       <BackupRefresh active={busy || Boolean(query.queued)} />
-      <div className="topbar">
-        <Crossing kind="kakejiku" className="back" href="/admin" aria-label="Back to Admin"><LineIcon name="back" /></Crossing>
-        <h1>Backups</h1>
+      <PageHeader back={<Crossing kind="kakejiku" className="k-back" href="/admin" aria-label="Back to Admin"><BackGlyph /></Crossing>} title="Backups">
         {config ? <div className="end">
           <Crossing kind="kakejiku" className="k-seal k-tone-quiet" href="/admin/backups?sheet=restore">Restore a copy</Crossing>
           <form action={run}><Seal name="action" value="backup" type="submit" disabled={!ready}>{busy ? "Backing up" : "Back up now"}</Seal></form>
         </div> : null}
-      </div>
+      </PageHeader>
       {query.error ? <p role="alert" className="app-notice is-error">{query.error}</p> : null}
       {query.saved ? <p role="status" className="app-notice">Backup settings saved.</p> : null}
       {query.queued ? <p role="status" className="app-notice">Queued. This page follows along.</p> : null}

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { InkBlot, Seal, TINT } from "@kimono/ui";
+import { InkBlot, Seal, TINT, PageHeader, BackGlyph } from "@kimono/ui";
 import { Crossing } from "@/components/crossing";
 import { LineIcon } from "@/components/line-icon";
 import { HoldSeal } from "@/components/hold-seal";
@@ -40,7 +40,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
   }
 
   return <div className="you">
-    <div className="topbar"><Crossing kind="kakejiku" className="back" href="/account/settings" aria-label="Back to Settings"><LineIcon name="back" /></Crossing><h1>Signed-in devices</h1></div>
+    <PageHeader back={<Crossing kind="kakejiku" className="k-back" href="/account/settings" aria-label="Back to Settings"><BackGlyph /></Crossing>} title="Signed-in devices" />
     {query.ended ? <p className="admin-notice success" role="status">{query.ended === "1" ? "That device was signed out." : `${query.ended} sign-ins were ended.`}</p> : null}
     {query.error ? <p className="admin-notice error" role="alert">{query.error}</p> : null}
     <p style={{ color: "var(--k-on-surface-variant)", padding: "0 0 14px 12px" }}>{unavailable ?? (sessions.length ? "Sign out a device you don't use any more." : "No browser is signed in right now.")}</p>

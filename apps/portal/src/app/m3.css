@@ -8,12 +8,6 @@
 
 }
 /* ═════════ product: shell ═════════ */
-.topbar { display: flex; align-items: center; gap: 16px; min-height: 84px; padding: 18px 0 10px 8px; }
-.topbar h1 { font-size: 36px; line-height: 1.1; letter-spacing: -.01em; }
-.topbar .sub { font-size: 15px; color: var(--k-on-surface-variant); margin-top: 4px; }
-.topbar .end { margin-left: auto; display: flex; gap: 10px; align-items: center; }
-.back { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; border: 0; background: transparent; cursor: pointer; color: var(--k-on-surface); text-decoration: none; }
-.back:hover { background: var(--k-container-high); }
 .eyebrow { font: var(--k-weight-label) 13px/1.2 var(--k-face-label); letter-spacing: .03em; color: color-mix(in srgb, var(--k-primary) var(--k-tint), var(--k-night-ink)); }
 .label { margin: 26px 0 10px 28px; font: var(--k-weight-title) 14px/1.2 var(--k-face-title); letter-spacing: .02em; color: color-mix(in srgb, var(--k-primary) var(--k-tint), var(--k-night-ink)); }
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
@@ -231,8 +225,6 @@ details[open] > summary .chev { transform: rotate(-135deg); margin-top: 3px; }
 /* the icon system page */
 /* ═════════ phone width: the rail becomes the bottom bar ═════════ */
 @media (max-width: 720px) {
-  .topbar { min-height: 64px; padding-top: 14px; }
-  .topbar h1 { font-size: 28px; }
   .cols, .cols.wide, .status-grid, .why { grid-template-columns: 1fr; }
   .hero { padding: 20px; gap: 16px; }
   .hero h2 { font-size: 24px; }
@@ -280,10 +272,9 @@ details[open] > summary .chev { transform: rotate(-135deg); margin-top: 3px; }
 @media (hover: none), (max-width: 720px) { .row.swipe .reveal { opacity: 1; transform: none; } }
 
 /* the mockup's base type, scoped to the redesigned pages */
-.you h1, .you h2, .you h3, .topbar h1, .topbar h2, .sheet h3, .card h3, .hero h2, .proof h1 { margin: 0; font-family: var(--k-face-headline); font-weight: var(--k-weight-headline); color: var(--k-plum); text-wrap: balance; }
-.you p, .card p, .sheet p, .hero p, .topbar p { margin: 0; }
+.you h1, .you h2, .you h3, .sheet h3, .card h3, .hero h2, .proof h1 { margin: 0; font-family: var(--k-face-headline); font-weight: var(--k-weight-headline); color: var(--k-plum); text-wrap: balance; }
+.you p, .card p, .sheet p, .hero p { margin: 0; }
 .admin-overview { padding-bottom: 80px; }
-.admin-overview .topbar { padding-left: 8px; }
 .status-ink { border-radius: var(--k-r-xl); }
 .status-ink > .status-card { height: 100%; }
 .update-ink { border-radius: var(--k-r-xl); }
@@ -291,8 +282,6 @@ details[open] > summary .chev { transform: rotate(-135deg); margin-top: 3px; }
 
 /* One title per page: the page h1 is the only serif headline. Eyebrow and title
    get their own spacing, and the page breathes before the first content. */
-.topbar > span:first-child { display: grid; gap: 6px; }
-.page > .topbar:first-child { padding-top: 36px; padding-bottom: 22px; }
 .status-card .big { font: var(--k-weight-title) 26px/1.1 var(--k-face-title); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 .status-card b { font-size: 15px; font-weight: var(--k-weight-title); }
 
@@ -309,8 +298,8 @@ details[open] > summary .chev { transform: rotate(-135deg); margin-top: 3px; }
 
 /* An app's page */
 .app-page { padding-bottom: 24px; }
-.app-page .topbar .app-page-bloom.k-app-bloom { width: 56px; height: 56px; }
-.app-page .topbar .end { gap: 14px; }
+.app-page .k-page-header .app-page-bloom.k-app-bloom { width: 56px; height: 56px; }
+.app-page .k-page-header-actions { gap: 14px; }
 .tabs a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: var(--k-r-full); font-weight: var(--k-weight-title); font-size: 14px; color: var(--k-on-surface-variant); text-decoration: none; }
 .tabs a:hover { background: var(--k-container-highest); }
 .tabs a[aria-current="page"] { background: var(--k-container-lowest); color: var(--k-on-surface); box-shadow: var(--k-shadow-rest); }
@@ -352,7 +341,7 @@ label.opt { margin: 0; }
 
 /* Backups */
 .backups-page { padding-bottom: 80px; }
-.backups-page .topbar .end form { display: contents; }
+.backups-page .k-page-header-actions form { display: contents; }
 .backup-hero { cursor: default; }
 .backup-hero:hover, .backup-hero:active { border-radius: var(--k-r-xl-plus); transform: none; }
 .backup-hero .k-ink-blot { width: 72px; height: 72px; }

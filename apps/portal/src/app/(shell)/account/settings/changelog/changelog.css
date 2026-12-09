@@ -8,7 +8,7 @@
 .whats-new .wn-tabs a { flex: none; }
 
 .whats-new .wn-release { margin-top: 40px; content-visibility: auto; contain-intrinsic-size: auto 720px; }
-.whats-new .wn-tabs + .wn-release, .whats-new .topbar + .wn-release { margin-top: 28px; }
+.whats-new .wn-tabs + .wn-release, .whats-new .k-page-header + .wn-release { margin-top: 28px; }
 .whats-new .wn-title { margin-left: 12px; font-weight: var(--k-weight-body); color: var(--k-on-surface-variant); }
 .whats-new .wn-release h2 { margin: 0 0 6px 20px; font-size: 24px; line-height: 1.15; letter-spacing: -.01em; font-variant-numeric: lining-nums; }
 /* When it came out, how much changed, who wrote it: one quiet line. */

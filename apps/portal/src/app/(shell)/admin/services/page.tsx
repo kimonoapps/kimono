@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { InkBlot, Seal, TINT } from "@kimono/ui";
+import { InkBlot, Seal, TINT, PageHeader, BackGlyph } from "@kimono/ui";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/app-shell";
 import { Crossing } from "@/components/crossing";
@@ -44,10 +44,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
   return <AppShell user={session.user} brandColors={settings.brand.colors} active="admin">
     <div className="page services-page">
       <BackupRefresh active={following} />
-      <div className="topbar">
-        <Crossing kind="kakejiku" className="back" href="/admin" aria-label="Back to Admin"><LineIcon name="back" /></Crossing>
-        <h1>Services</h1>
-      </div>
+      <PageHeader back={<Crossing kind="kakejiku" className="k-back" href="/admin" aria-label="Back to Admin"><BackGlyph /></Crossing>} title="Services" />
       {query.error ? <p role="alert" className="app-notice is-error">{query.error}</p> : null}
       {pending ? <p role="status" className="app-notice">Restarting. This page follows along.</p> : null}
       {!pending && last && last.asked && query.asked ? <p role={last.ok ? "status" : "alert"} className={last.ok ? "app-notice" : "app-notice is-error"}>{last.ok ? `${lastLabel} restarted.` : `${lastLabel} couldn't be restarted: ${last.message || "the server said no"}.`}</p> : null}

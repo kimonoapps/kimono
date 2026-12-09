@@ -29,14 +29,11 @@ export function ToolsDocumentation({ apis, selectedId, administrator, origin, op
   const configurationHref = "/admin/apps/kimono-tools?view=environment";
   function closeDrawer() { if (keyPending) return; setDrawer(false); keyTrigger.current?.focus(); }
   return <div className="page tools-page">
-    <div className="topbar">
-      <span><span className="eyebrow">API reference</span><h1 id="tools-api-title">{api.name}</h1><p className="sub">{api.description}</p></span>
-      <div className="end">
+    <PageHeader eyebrow="API reference" title={api.name} description={api.description}>
         <span className={enabled ? "k-ink-dot k-running" : "k-ink-dot"}>{enabled ? "API enabled" : "API disabled"}</span>
         <Crossing kind="kakejiku" className="txt" href="/api/tools/openapi.json" download="kimono-tools.openapi.json"><LineIcon name="download" />OpenAPI</Crossing>
         {administrator ? <Crossing kind="kakejiku" className="txt" href={configurationHref}>Configure</Crossing> : null}
-      </div>
-    </div>
+    </PageHeader>
 
     {!enabled ? <InkCard colour={TINT.suo} seed={`tools-off-${api.id}`} className="tools-off-ink"><div className="card tools-off">
       <span><b>This API is switched off</b><small>Every endpoint answers 404 until it&rsquo;s enabled. The reference stays readable.</small></span>

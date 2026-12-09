@@ -13,7 +13,7 @@ import {
   tunnelIsReady,
   tunnelZones,
 } from "@/lib/settings";
-import { AppBloom, Choice, InkBlot, InkCard, Seal, TINT } from "@kimono/ui";
+import { AppBloom, Choice, InkBlot, InkCard, Seal, TINT, PageHeader, BackGlyph } from "@kimono/ui";
 import { Crossing } from "@/components/crossing";
 import { LineIcon } from "@/components/line-icon";
 import { JointSwitch } from "@/components/joint-switch";
@@ -189,12 +189,9 @@ export default async function AppManagementPage({
   return (
     <AppShell user={session.user} brandColors={settings.brand.colors} active="admin">
       <div className="page app-page">
-        <div className="topbar">
-          <Crossing kind="kakejiku" className="back" href={back} aria-label="Back to Applications"><LineIcon name="back" /></Crossing>
-          <AppBloom className="bloom app-page-bloom" identity={identity} glyphHref={definition.iconUrl} />
-          <span><h1>{name}</h1><p className="sub">{definition.metadata.description}</p></span>
-          <div className="end">{id === "kimono-watch" && instance?.enabled ? <span className={streaming ? "k-ink-dot k-running" : "k-ink-dot"}>{streaming === 1 ? "1 stream now" : `${streaming} streams now`}</span> : null}{dot}{canRun && selectedView === "setup" ? <JointSwitch name="enabled" form="app-setup" defaultChecked={instance!.enabled} label={`Run ${name}`} /> : null}</div>
-        </div>
+        <PageHeader back={<Crossing kind="kakejiku" className="k-back" href={back} aria-label="Back to Applications"><BackGlyph /></Crossing>} mark={<AppBloom className="bloom app-page-bloom" identity={identity} glyphHref={definition.iconUrl} />} title={name} description={definition.metadata.description}>
+          {id === "kimono-watch" && instance?.enabled ? <span className={streaming ? "k-ink-dot k-running" : "k-ink-dot"}>{streaming === 1 ? "1 stream now" : `${streaming} streams now`}</span> : null}{dot}{canRun && selectedView === "setup" ? <JointSwitch name="enabled" form="app-setup" defaultChecked={instance!.enabled} label={`Run ${name}`} /> : null}
+        </PageHeader>
 
         {instance && availableViews.length > 1 ? <nav className="tabs app-tabs" aria-label="Application views">
           {availableViews.map((item) => <Crossing kind="kakejiku" key={item.id} href={viewHref(item.id)} aria-current={selectedView === item.id ? "page" : undefined}>{item.label}</Crossing>)}

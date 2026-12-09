@@ -1,9 +1,8 @@
 import { redirect } from "next/navigation";
-import { Seal } from "@kimono/ui";
+import { Seal, PageHeader, BackGlyph } from "@kimono/ui";
 import { auth, updateSession } from "@/auth";
 import { changeProfile } from "@/lib/account";
 import { Crossing } from "@/components/crossing";
-import { LineIcon } from "@/components/line-icon";
 import { accountContext } from "../account-frame";
 import { DetailsFields } from "../details-fields";
 
@@ -27,7 +26,7 @@ export default async function DetailsPage({ searchParams }: { searchParams: Prom
   }
 
   return <div className="you" style={{ maxWidth: 560 }}>
-    <div className="topbar"><Crossing kind="kakejiku" className="back" href="/account/settings" aria-label="Back to Settings"><LineIcon name="back" /></Crossing><h1>Name and email</h1></div>
+    <PageHeader back={<Crossing kind="kakejiku" className="k-back" href="/account/settings" aria-label="Back to Settings"><BackGlyph /></Crossing>} title="Name and email" />
     <form className="stack" style={{ gap: 12 }} action={saveDetails}>
       {error ? <p className="admin-notice error" role="alert">{error}</p> : null}
       <DetailsFields name={account.name} email={account.email} username={account.username} />

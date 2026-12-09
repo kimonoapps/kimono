@@ -1,5 +1,5 @@
 import { Crossing } from "@/components/crossing";
-import { InkBlot, TINT } from "@kimono/ui";
+import { InkBlot, TINT, PageHeader, BackGlyph } from "@kimono/ui";
 import { auth } from "@/auth";
 import { LineIcon } from "@/components/line-icon";
 import { AppShell } from "@/components/app-shell";
@@ -42,10 +42,7 @@ export default async function LinksPage() {
 
   return <AppShell user={session.user} brandColors={settings.brand.colors} active="admin">
     <div className="page admin-page">
-      <div className="topbar">
-        <Crossing kind="kakejiku" className="back" href="/admin" aria-label="Back to Admin"><LineIcon name="back" /></Crossing>
-        <span><h1>Useful links</h1><p className="sub">The places Kimono hands off to, so you are not hunting for an address.</p></span>
-      </div>
+      <PageHeader back={<Crossing kind="kakejiku" className="k-back" href="/admin" aria-label="Back to Admin"><BackGlyph /></Crossing>} title="Useful links" description="The places Kimono hands off to, so you are not hunting for an address." />
 
       <div className="label">People and invites</div>
       {settings.identityDomain

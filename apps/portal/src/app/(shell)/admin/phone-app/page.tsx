@@ -1,4 +1,4 @@
-import { InkPortraitFrame } from "@kimono/ui";
+import { InkPortraitFrame, PageHeader, BackGlyph } from "@kimono/ui";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/app-shell";
 import { Crossing } from "@/components/crossing";
@@ -131,10 +131,7 @@ export default async function PhoneAppPage({ searchParams }: { searchParams: Pro
    */
   return <AppShell user={session.user} brandColors={settings.brand.colors} active="admin">
     <div className="page phone-app-page">
-      <div className="topbar">
-        <Crossing kind="kakejiku" className="back" href="/admin" aria-label="Back to Admin"><LineIcon name="back" /></Crossing>
-        <span><h1>Phone app</h1><p className="sub">Phones offer each release when opened. Phones older than the minimum must update first.</p></span>
-      </div>
+      <PageHeader back={<Crossing kind="kakejiku" className="k-back" href="/admin" aria-label="Back to Admin"><BackGlyph /></Crossing>} title="Phone app" description="Phones offer each release when opened. Phones older than the minimum must update first." />
       {query.error ? <p role="alert" className="app-notice is-error">{query.error}</p> : null}
       {query.done && !query.error ? <p role="status" className="app-notice">{query.done}</p> : null}
 

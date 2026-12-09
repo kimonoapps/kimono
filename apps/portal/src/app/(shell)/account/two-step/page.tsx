@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { InkBlot, Seal, TINT } from "@kimono/ui";
+import { InkBlot, Seal, TINT, PageHeader, BackGlyph } from "@kimono/ui";
 import { Crossing, CrossingSeal } from "@/components/crossing";
 import { LineIcon } from "@/components/line-icon";
 import { auth } from "@/auth";
@@ -44,7 +44,7 @@ export default async function TwoStepPage({ searchParams }: { searchParams: Prom
 
   return <div className="you" style={{ maxWidth: 560 }}>
     <RefreshOnReturn />
-    <div className="topbar"><Crossing kind="kakejiku" className="back" href="/account/settings" aria-label="Back to Settings"><LineIcon name="back" /></Crossing><h1>Two-step sign-in</h1></div>
+    <PageHeader back={<Crossing kind="kakejiku" className="k-back" href="/account/settings" aria-label="Back to Settings"><BackGlyph /></Crossing>} title="Two-step sign-in" />
     {query.removed ? <p className="admin-notice success" role="status">Removed.</p> : null}
     {query.error && !removing ? <p className="admin-notice error" role="alert">{query.error}</p> : null}
     <p style={{ color: "var(--k-on-surface-variant)", padding: "0 0 14px 12px" }}>

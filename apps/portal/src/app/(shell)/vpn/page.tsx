@@ -1,5 +1,5 @@
 import { Crossing } from "@/components/crossing";
-import { InkBlot, Seal, TINT } from "@kimono/ui";
+import { InkBlot, Seal, TINT, PageHeader } from "@kimono/ui";
 import { LineIcon } from "@/components/line-icon";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/app-shell";
@@ -65,7 +65,7 @@ export default async function VpnPage({ searchParams }: { searchParams: Promise<
   /* design/mockups/m3-everywhere.html, VPN: one list, a moss dot for online, sign out on hover, Connect as the floating button. */
   return <AppShell user={session.user} brandColors={settings.brand.colors} app={identity}>
     <div className="page vpn-page">
-      <div className="topbar"><span><h1>Your devices</h1><p className="sub">These reach each other directly, wherever they are.{devices.length ? ` ${connected} of ${devices.length} connected.` : ""}</p></span></div>
+      <PageHeader title="Your devices" description={<>These reach each other directly, wherever they are.{devices.length ? ` ${connected} of ${devices.length} connected.` : ""}</>} />
       {query.error ? <p role="alert" className="app-notice is-error">{query.error}</p> : null}
       {query.done ? <p role="status" className="app-notice">{query.done}</p> : null}
 

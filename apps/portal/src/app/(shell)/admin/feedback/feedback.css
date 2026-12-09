@@ -1,5 +1,5 @@
 /* The feedback bank, read: tallies, filters, and each entry opening its chat as it was kept. */
-.fb-page .topbar { align-items: center; }
+.fb-page .k-page-header { align-items: center; }
 .fb-export { margin-left: auto; gap: 6px; }
 .fb-export .line-icon, .fb-download .line-icon { width: 16px; height: 16px; }
 .fb-download { justify-self: start; gap: 6px; }

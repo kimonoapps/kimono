@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { InkBlot, TINT } from "@kimono/ui";
+import { InkBlot, TINT, PageHeader, BackGlyph } from "@kimono/ui";
 import { listSessions } from "@/lib/account";
 import { signOutCompletely } from "@/lib/sign-out";
 import { runningVersion } from "@/lib/kimono-release";
@@ -27,7 +27,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     </Crossing>;
 
   return <div className="you you-settings-page">
-    <div className="topbar"><Crossing kind="kakejiku" className="back" href="/account" aria-label="Back to You"><LineIcon name="back" /></Crossing><h1>Settings</h1></div>
+    <PageHeader back={<Crossing kind="kakejiku" className="k-back" href="/account" aria-label="Back to You"><BackGlyph /></Crossing>} title="Settings" />
     {saved ? <p className="admin-notice success" role="status">Saved.</p> : null}
 
     <div className="label">Sign-in</div>
@@ -49,7 +49,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
     <div className="label">Kimono</div>
     <div className="seg">
-      {row("/account/settings/changelog", "clock", "#6f6a8a", "What’s new", runningVersion() ?? undefined)} // kata: identity
+      {row("/account/settings/changelog", "clock", "#6f6a8a", "What’s new", runningVersion() ?? undefined)} {/* kata: identity */}
     </div>
 
     <div className="seg you-signout">
