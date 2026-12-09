@@ -816,9 +816,9 @@ function FolderSkeleton() {
   </div>;
 }
 
-const FOLDER_TINT = "#c48a45";
-const CODE_TINT = "#3f6b6a";
-const NOTES_TINT = "#b56d78";
+const FOLDER_TINT = "#c48a45"; // kata: identity
+const CODE_TINT = "#3f6b6a"; // kata: identity
+const NOTES_TINT = "#b56d78"; // kata: identity
 
 /** Where a notebook or chat opens, in its own app; null for anything Drive opens itself. */
 function appHref(node: DriveNode): string | null {

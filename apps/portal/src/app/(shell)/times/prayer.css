@@ -44,14 +44,14 @@
    The sky is the sky whatever the theme: pale by day, warm towards Maghrib,
    plum at dusk and dawn, deep at night. Its land is the same colour, shaded. */
 .kp .kp-sky{
-  --sky:light-dark(#d5e6e3,#2a4d55); --sky-ink:light-dark(#1d2b2c,#f3ecdc); --shade:light-dark(#2c4747,#0a181c); --cloud:light-dark(var(--k-paper-lift),#9fc0c2);
-  --sand:#f1e3b9; --on-land:#f6efdf;
+  --sky:light-dark(#d5e6e3,#2a4d55); --sky-ink:light-dark(#1d2b2c,#f3ecdc); --shade:light-dark(#2c4747,#0a181c); --cloud:light-dark(var(--k-paper-lift),#9fc0c2); /* kata: art */
+  --sand:#f1e3b9; --on-land:#f6efdf; /* kata: art */
   position:relative;display:flex;flex-direction:column;border-radius:var(--k-r-xl);overflow:hidden;isolation:isolate;
   background:var(--sky);color:var(--sky-ink);transition:background var(--k-t-cross) var(--k-ease-settle),color var(--k-t-cross) var(--k-ease-settle)}
-.kp .kp-gold{--sky:light-dark(#f2dfb8,#5c4630); --sky-ink:light-dark(#2f2414,#f6ecd8); --shade:light-dark(#4d3a22,#150e08); --cloud:light-dark(#fff6e2,#c9a877)}
-.kp .kp-dusk{--sky:#412d47; --sky-ink:#f6e9d6; --shade:#0d070f}
-.kp .kp-dawn{--sky:#3c3554; --sky-ink:#f6e9d6; --shade:#0b0914}
-.kp .kp-night{--sky:#0f1f28; --sky-ink:#f3ead2; --shade:#03080b}
+.kp .kp-gold{--sky:light-dark(#f2dfb8,#5c4630); --sky-ink:light-dark(#2f2414,#f6ecd8); --shade:light-dark(#4d3a22,#150e08); --cloud:light-dark(#fff6e2,#c9a877)} /* kata: art */
+.kp .kp-dusk{--sky:#412d47; --sky-ink:#f6e9d6; --shade:#0d070f} /* kata: art */
+.kp .kp-dawn{--sky:#3c3554; --sky-ink:#f6e9d6; --shade:#0b0914} /* kata: art */
+.kp .kp-night{--sky:#0f1f28; --sky-ink:#f3ead2; --shade:#03080b} /* kata: art */
 .kp .kp-hero{position:relative;z-index:1;padding:clamp(22px,3vw,34px) clamp(20px,3vw,36px) 0}
 /* The place names the sky, and opens the switcher. */
 .kp .kp-place{display:inline-flex;align-items:center;gap:6px;max-width:100%;height:40px;margin:0 0 14px -6px;padding:0 8px 0 14px;border-radius:var(--k-r-m);font-weight:var(--k-weight-title);
@@ -77,17 +77,17 @@
 .kp .kp-mosque path{fill:color-mix(in srgb,var(--sky) 8%,var(--shade))}
 .kp .kp-mosque .kp-finial{fill:none;stroke:color-mix(in srgb,var(--sky) 8%,var(--shade));stroke-width:2}
 .kp .kp-mosque .kp-lamp{fill:color-mix(in srgb,var(--sky) 55%,var(--shade))}
-.kp .kp-night .kp-lamp,.kp .kp-dusk .kp-lamp,.kp .kp-dawn .kp-lamp{fill:#f0b95c}
+.kp .kp-night .kp-lamp,.kp .kp-dusk .kp-lamp,.kp .kp-dawn .kp-lamp{fill:#f0b95c} /* kata: art */
 .kp .kp-path{fill:none;stroke:color-mix(in srgb,var(--sky-ink) 34%,transparent);stroke-width:2;stroke-dasharray:1 8}
-.kp .kp-lit{fill:#e3a13a}
+.kp .kp-lit{fill:#e3a13a} /* kata: art */
 .kp .kp-mark circle{fill:var(--sky);stroke:color-mix(in srgb,var(--sky-ink) 62%,transparent);stroke-width:2}
 .kp .kp-mark text,.kp .kp-edge,.kp .kp-scrub text{font-size:13px;font-weight:var(--k-weight-label);font-family:var(--k-face-label);fill:color-mix(in srgb,var(--sky-ink) 74%,transparent)}
 .kp .kp-mark-on circle{fill:var(--sky-ink);stroke:var(--sky-ink)}
 .kp .kp-mark-on text{fill:var(--sky-ink);font-weight:var(--k-weight-title)}
 .kp .kp-edge{fill:color-mix(in srgb,var(--on-land) 78%,transparent)}
 .kp .kp-edge tspan{fill:var(--on-land);font-weight:var(--k-weight-title);font-variant-numeric:tabular-nums}
-.kp .kp-sun .kp-halo{fill:color-mix(in srgb,#eeb04a 26%,transparent);transform-box:fill-box;transform-origin:center;animation:kp-breathe 6s ease-in-out infinite}
-.kp .kp-enso{fill:none;stroke:#b86a1c;stroke-width:2.4;opacity:.85}
+.kp .kp-sun .kp-halo{fill:color-mix(in srgb,#eeb04a 26%,transparent);transform-box:fill-box;transform-origin:center;animation:kp-breathe 6s ease-in-out infinite} /* kata: art */
+.kp .kp-enso{fill:none;stroke:#b86a1c;stroke-width:2.4;opacity:.85} /* kata: art */
 .kp .kp-moon .kp-halo{fill:color-mix(in srgb,var(--sand) 10%,transparent)}
 .kp .kp-moon-dark{fill:color-mix(in srgb,var(--sand) 16%,var(--sky))}
 .kp .kp-moon-lit{fill:var(--sand)}

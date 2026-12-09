@@ -136,7 +136,7 @@ export function ImportSheet({ onClose, open }: { onClose: () => void; open?: { s
       ? <><Seal tone="quiet" compact onClick={() => disconnect(step.service)}>Disconnect</Seal><Seal tone="quiet" compact onClick={() => setStep({ stage: "idle" })}>Back</Seal></>
       : <><Seal tone="quiet" compact onClick={onClose}>{busy ? "Hide" : "Cancel"}</Seal>{busy ? null : <Seal compact onClick={() => start({ url: url.trim() })} disabled={!links.test(url)}>Bring it in</Seal>}</>;
 
-  return <InkSheet title={step.stage === "pick" ? `Your ${names[step.service]} playlists` : "Bring a playlist in"} icon="download" tint="#946c25" onClose={onClose} actions={actions}>
+  return <InkSheet title={step.stage === "pick" ? `Your ${names[step.service]} playlists` : "Bring a playlist in"} icon="download" onClose={onClose} actions={actions}>
     {step.stage === "idle" || step.stage === "error"
       ? <form className="km-import" onSubmit={(e) => { e.preventDefault(); if (links.test(url)) void start({ url: url.trim() }); }}>
         <label className="field"><small>Playlist link</small>

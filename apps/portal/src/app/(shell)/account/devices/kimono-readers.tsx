@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { InkBlot, Seal } from "@kimono/ui";
+import { InkBlot, Seal, TINT } from "@kimono/ui";
 import { LineIcon } from "@/components/line-icon";
 import { auth } from "@/auth";
 import { listReaders, renameReader, revokeReader, ReadProblem } from "@/lib/kimono-read";
@@ -30,7 +30,7 @@ export async function KimonoReaders({ username }: { username: string }) {
       {readers.length ? "E-readers paired with your Kimono. Unpairing one signs it out at once." : <>No e-reader is paired. <a href="/read/setup">Set up Kimono Reader</a></>}
     </p>
     {readers.length ? <div className="seg">{readers.map((reader) => <div className="row" key={reader.id}>
-      <InkBlot tint="#5c4f7a" seed={reader.id}><LineIcon name="book" /></InkBlot>
+      <InkBlot tint={TINT.secondary} seed={reader.id}><LineIcon name="book" /></InkBlot>
       <form action={act} className="text" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <input type="hidden" name="id" value={reader.id} />
         <span style={{ flex: 1, minWidth: 160 }}>

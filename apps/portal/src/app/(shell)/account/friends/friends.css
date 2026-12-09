@@ -70,7 +70,7 @@
 .fr-note textarea { min-height: 64px; }
 
 /* 本 the Silkscreen Kimono: the crimson case itself, turning, and a verified line; no card */
-.fr-silkscreen { --crimson: #b0263c; display: flex; align-items: center; gap: 10px; text-align: left; }
+.fr-silkscreen { --crimson: #b0263c; display: flex; align-items: center; gap: 10px; text-align: left; } /* kata: art */
 .fr-ss-stage, .fr-ss-big { cursor: grab; touch-action: pan-y; opacity: 0; transition: opacity var(--k-t-seat); }
 .fr-ss-stage.is-ready, .fr-ss-big.is-ready { opacity: 1; }
 .fr-ss-stage { width: 66px; height: 88px; flex: none; border-radius: var(--k-r-m); }
@@ -130,7 +130,7 @@ button.you-picture .you-camera { width: 44px; height: 44px; }
 /* ───── Each app's rows in its own colour: Books in moss, Watch in suō ───── */
 .fr-app-books { --fr-base: var(--k-moss); }
 .fr-app-watch { --fr-base: var(--k-suo); }
-.fr-app-music { --fr-base: #2e5e8a; }
+.fr-app-music { --fr-base: #2e5e8a; } /* kata: identity */
 .fr-app-books, .fr-app-watch, .fr-app-music {
   --fr-accent: var(--fr-base);
   --fr-wash: color-mix(in srgb, var(--fr-base) 14%, var(--k-container-high));
@@ -347,8 +347,8 @@ button.you-picture .you-camera { width: 44px; height: 44px; }
 .le-star { width: 36px; height: 36px; }
 .le-star svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; transition: transform var(--k-t-fold) var(--k-spring); }
 .le-star:hover svg { transform: scale(1.15) rotate(-10deg); }
-.le-star.is-on { color: #d6a24a; }
-.le-star.is-on svg { fill: currentColor; }
+.le-star.is-on { color: #d6a24a; } /* kata: art */
+.le-star.is-on svg { fill: currentColor; } /* kata: art */
 .le-order { display: grid; }
 .le-order button { width: 28px; height: 18px; }
 .le-order button:disabled { opacity: .25; cursor: default; }

@@ -271,8 +271,8 @@ function Scene({ view, hour12, w, h }: { view: View; hour12: boolean; w: number;
 
   return <svg className="kp-art" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden onPointerMove={point} onPointerDown={point} onPointerLeave={() => setHover(null)} onPointerCancel={() => setHover(null)}>
     <defs dangerouslySetInnerHTML={{ __html: inkFilters(uid, 9)
-      + `<radialGradient id="sun-${uid}" cx="42%" cy="40%" r="70%"><stop offset="0" stop-color="#fbe6a2"></stop><stop offset=".6" stop-color="#eeb04a"></stop><stop offset="1" stop-color="#d98328"></stop></radialGradient>`
-      + `<radialGradient id="glow-${uid}"><stop offset="0" stop-color="#f2a65e" stop-opacity=".62"></stop><stop offset=".55" stop-color="#d9788a" stop-opacity=".2"></stop><stop offset="1" stop-color="#d9788a" stop-opacity="0"></stop></radialGradient>` }} />
+      + `<radialGradient id="sun-${uid}" cx="42%" cy="40%" r="70%"><stop offset="0" stop-color="#fbe6a2"></stop><stop offset=".6" stop-color="#eeb04a"></stop><stop offset="1" stop-color="#d98328"></stop></radialGradient>` // kata: art
+      + `<radialGradient id="glow-${uid}"><stop offset="0" stop-color="#f2a65e" stop-opacity=".62"></stop><stop offset=".55" stop-color="#d9788a" stop-opacity=".2"></stop><stop offset="1" stop-color="#d9788a" stop-opacity="0"></stop></radialGradient>` }} /> // kata: art
     {daytime
       ? <g className="kp-clouds">{art.clouds.map((c, i) => <path key={i} d={c.d} transform={`translate(${n1(c.x)} ${n1(c.y)}) scale(${n1(c.s * 2.8)} ${n1(c.s * .8)})`} filter={wash} />)}</g>
       : <g className="kp-stars">{art.stars.map((s, i) => <circle key={i} cx={n1(s.x)} cy={n1(s.y)} r={n1(s.r)} opacity={n1(s.o)} className={s.twinkle ? "kp-twinkle" : undefined} style={s.twinkle ? { animationDelay: `${n1(s.delay)}s` } : undefined} />)}</g>}
@@ -314,7 +314,7 @@ function Scene({ view, hour12, w, h }: { view: View; hour12: boolean; w: number;
 /* ───── rows ───── */
 
 /* Each prayer's puddle takes the colour of its sky. */
-const tints: Record<string, string> = { Fajr: "#7d74b3", Dhuhr: "#d9a441", Asr: "#dd8a45", Maghrib: "#b8506b" };
+const tints: Record<string, string> = { Fajr: "#7d74b3", Dhuhr: "#d9a441", Asr: "#dd8a45", Maghrib: "#b8506b" }; // kata: art
 
 function Row({ p, view, accent, iqama, hour12 }: { p: Prayer; view: View; accent: string; iqama: boolean; hour12: boolean }) {
   const state = stateOf(p, view);
@@ -451,7 +451,7 @@ function Picker({ mine, accent, onClose, onChosen }: { mine: Mine; accent: strin
   const list = found ?? mine.recent;
   const row = (p: Place) => { const on = mine.place?.id === p.id; return <li key={p.id}>
     <button type="button" className={cx("kp-result", on && "kp-on")} onClick={() => pick(p)} disabled={busy !== null}>
-      <InkBlot seed={p.id} tint={p.kind === "calculated" ? "#d9a441" : accent} className="kp-blot"><Line d={p.kind === "calculated" ? glyphs.pin : glyphs.dome} /></InkBlot>
+      <InkBlot seed={p.id} tint={p.kind === "calculated" ? "#d9a441" : accent} className="kp-blot"><Line d={p.kind === "calculated" ? glyphs.pin : glyphs.dome} /></InkBlot> // kata: art
       <span className="kp-result-text"><b>{p.name}</b><small>{[km(p), p.detail, kindLabel[p.kind]].filter(Boolean).join(" · ")}</small></span>
       {busy === p.id ? <MorphLoader tone="plain" label="Choosing" className="kp-spin" /> : on ? <Line d={glyphs.check} /> : null}
     </button>

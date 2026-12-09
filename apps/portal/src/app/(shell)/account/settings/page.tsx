@@ -49,7 +49,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
     <div className="label">Kimono</div>
     <div className="seg">
-      {row("/account/settings/changelog", "clock", "#6f6a8a", "What’s new", runningVersion() ?? undefined)}
+      {row("/account/settings/changelog", "clock", "#6f6a8a", "What’s new", runningVersion() ?? undefined)} // kata: identity
     </div>
 
     <div className="seg you-signout">

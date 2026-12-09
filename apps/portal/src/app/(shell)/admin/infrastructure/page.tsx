@@ -94,7 +94,7 @@ export default async function InfrastructurePage({ searchParams }: { searchParam
           const account = tunnel.configuration.ACCOUNT_NAME?.value;
           return <div className="card white connection-card" key={tunnel.id}>
             <div className="connection-head">
-              <InkBlot tint={tunnel.provider === "cloudflare" ? "#c25a00" : TINT.secondary} seed={`tunnel-${tunnel.id}`}><LineIcon name="cloud" /></InkBlot>
+              <InkBlot tint={tunnel.provider === "cloudflare" ? "#c25a00" : TINT.secondary} seed={`tunnel-${tunnel.id}`}><LineIcon name="cloud" /></InkBlot> // kata: identity
               <span className="connection-name"><b>{tunnel.name}</b><small>{provider}{account ? ` · ${account}` : ""}</small></span>
               <span className={connected && tunnel.enabled ? "k-ink-dot k-running" : connected ? "k-ink-dot" : "k-ink-dot k-wants"}>{connected && tunnel.enabled ? "Connected" : connected ? "Paused" : "Setup needed"}</span>
               <Crossing kind="kakejiku" className="iconbtn" href={`/admin/infrastructure?sheet=manage&id=${encodeURIComponent(tunnel.id)}`} aria-label={`Rename or delete ${tunnel.name}`}>⋯</Crossing>

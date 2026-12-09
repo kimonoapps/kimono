@@ -26,8 +26,8 @@ type Icon = Parameters<typeof LineIcon>[0]["name"];
 
 /* An area's mark, as a Settings row has one. Its app's colour when there is one. */
 const marks: Record<string, { icon: Icon; tint: string }> = {
-  ai: { icon: "send", tint: "#6f6a8a" }, watch: { icon: "film", tint: TINT.suo }, music: { icon: "music", tint: "#8a6a4d" },
-  books: { icon: "book", tint: TINT.secondary }, notes: { icon: "reader", tint: TINT.moss }, drive: { icon: "folder", tint: "#5a6672" },
+  ai: { icon: "send", tint: "#6f6a8a" }, watch: { icon: "film", tint: TINT.suo }, music: { icon: "music", tint: "#8a6a4d" }, // kata: identity
+  books: { icon: "book", tint: TINT.secondary }, notes: { icon: "reader", tint: TINT.moss }, drive: { icon: "folder", tint: "#5a6672" }, // kata: identity
   times: { icon: "moon", tint: TINT.moss }, tools: { icon: "cog", tint: TINT.quiet }, phone: { icon: "phone", tint: TINT.quiet },
   kimono: { icon: "home", tint: TINT.suo }, upkeep: { icon: "gear", tint: TINT.quiet },
 };

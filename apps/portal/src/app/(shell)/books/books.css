@@ -5,8 +5,8 @@
  * sits under .kb so nothing leaks either way.
  */
 .kb{
-  --k-primary:var(--k-app-accent); --k-on-primary:var(--k-on-accent); --star:#C9921F;
-  --page:#FBF6EA; --page-ink:#3A3A30;
+  --k-primary:var(--k-app-accent); --k-on-primary:var(--k-on-accent); --star:#C9921F; /* kata: art */
+  --page:#FBF6EA; --page-ink:#3A3A30; /* kata: art */
   --gutter:clamp(16px,3vw,40px);
   /* A card beside Kimono's rail, like Notes. */
   position:relative; height:calc(100dvh - 16px); margin:8px 8px 8px 0; border-radius:var(--k-r-l); overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;

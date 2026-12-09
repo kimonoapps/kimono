@@ -103,7 +103,7 @@ function edited(at: number, now: number) {
 const fullDate = (at: number) => new Date(at).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
 
 /** Each person's colour while writing together: the same everywhere they appear. */
-const inks = ["#c2577a", "#3f8a8f", "#b7792b", "#6a6fc4", "#5f8f4e", "#a05ab5", "#c4623f", "#2f7fb0"];
+const inks = ["#c2577a", "#3f8a8f", "#b7792b", "#6a6fc4", "#5f8f4e", "#a05ab5", "#c4623f", "#2f7fb0"]; // kata: art
 function inkOf(username: string) { let h = 0; for (const c of username.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0; return inks[h % inks.length]; }
 const firstName = (person: Person | undefined, username: string) => (person?.name?.trim() || username).split(/\s+/)[0];
 

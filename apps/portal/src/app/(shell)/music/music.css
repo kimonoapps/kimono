@@ -617,7 +617,7 @@ html:has(.km-np-in)::-webkit-scrollbar { display: none; }
    Every app's colour is rebuilt at one fixed tone, which turns yellow into
    khaki. Music sets its gold itself: gilt, warm and metallic rather than
    bright (bright reads yellow). The other roles still follow from it. */
-.app-frame.in-app[data-app="kimono-music"] { --k-app-accent: #946c25; }
+.app-frame.in-app[data-app="kimono-music"] { --k-app-accent: #946c25; } /* kata: identity */
 :root[data-theme="dark"] .app-frame.in-app[data-app="kimono-music"] { --k-app-accent: oklch(.74 .11 80); --k-suo: oklch(.76 .11 80); --k-accent-pale: oklch(.46 .07 80); --k-primary-container: oklch(.54 .09 80); --k-secondary-container: oklch(.43 .05 78); --k-app-text: oklch(.86 .08 82); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .app-frame.in-app[data-app="kimono-music"] { --k-app-accent: oklch(.74 .11 80); --k-suo: oklch(.76 .11 80); --k-accent-pale: oklch(.46 .07 80); --k-primary-container: oklch(.54 .09 80); --k-secondary-container: oklch(.43 .05 78); --k-app-text: oklch(.86 .08 82); }

@@ -5,7 +5,8 @@
   "scripts": {
     "build": "next build",
     "dev": "next dev",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-colours.mjs",
+    "check:colours": "node scripts/check-colours.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:tools": "node --test scripts/test-tools.mjs",

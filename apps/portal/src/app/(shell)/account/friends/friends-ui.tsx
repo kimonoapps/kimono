@@ -30,7 +30,7 @@ import { onKonami, playBadApple } from "./bad-apple";
 
 /* Each app's colour and mark on a profile: moss for Books, lapis for Music, rose for Watch. */
 /* Each app's own colour and mark, as the rail draws them: moss for Books, gold for Music, rose for Watch. */
-const appTint = (app: string) => (app === "books" ? TINT.moss : app === "music" ? "#946c25" : TINT.suo);
+const appTint = (app: string) => (app === "books" ? TINT.moss : app === "music" ? "#946c25" : TINT.suo); // kata: identity
 const appGlyph = (app: string): GlyphName => (app === "books" ? "book" : app === "music" ? "music" : "play");
 function AppMark({ app }: { app: string }) {
   return <svg className="line-icon fr-app-glyph" viewBox="0 0 100 100" aria-hidden="true"><Glyph name={appGlyph(app)} color="currentColor" scale={1.25} /></svg>;
@@ -195,7 +195,7 @@ export function FriendsView() {
 /** The colours a profile can wear (lib/friends/model.ts profileColors), each a pigment of the house. */
 export const profileColors: { id: ProfileColor; name: string; hex: string }[] = [
   { id: "suo", name: "Suō", hex: TINT.suo }, { id: "plum", name: "Plum", hex: TINT.plum }, { id: "moss", name: "Moss", hex: TINT.moss },
-  { id: "ai", name: "Indigo", hex: "#2e5e8a" }, { id: "kuchiba", name: "Kuchiba", hex: "#b8732c" }, { id: "sakura", name: "Sakura", hex: "#d77b8c" }, { id: "sumi", name: "Sumi", hex: "#3a3634" },
+  { id: "ai", name: "Indigo", hex: "#2e5e8a" }, { id: "kuchiba", name: "Kuchiba", hex: "#b8732c" }, { id: "sakura", name: "Sakura", hex: "#d77b8c" }, { id: "sumi", name: "Sumi", hex: "#3a3634" }, // kata: art
 ];
 const colorOf = (id: ProfileColor | null | undefined) => profileColors.find((c) => c.id === id) ?? profileColors[0];
 
