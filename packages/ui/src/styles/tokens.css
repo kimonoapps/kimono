@@ -160,10 +160,32 @@
   --k-spring: cubic-bezier(.38, 1.21, .22, 1);      /* Material's expressive spatial spring */
   --k-ease-out: var(--k-ease-leave);                /* older name */
 
-  /* type */
+  /* type: the faces Kimono owns (faces.css loads them). Nothing outside this
+     block names a family. */
   --k-display: "Shippori Mincho Kimono", "Hiragino Mincho ProN", "Yu Mincho", serif;
   --k-sans: "Zen Maru Gothic Kimono", "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
   --k-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --k-arabic: "Scheherazade New Kimono", "Scheherazade New", "Geeza Pro", "Noto Naskh Arabic", serif;
+
+  /* type roles (ADR 0007). Every piece of text wears one role: its face and
+     its weight. Nothing outside this block names a weight either, so changing
+     a typeface or a weight is one edit here. Sizes stay with the page. */
+  --k-face-name: var(--k-display);      /* names: the greeting, the wordmark, an app's name, a film's or show's title */
+  --k-weight-name: 600;                 /* Shippori carries only 600; a face swap sets both lines */
+  --k-face-headline: var(--k-display);  /* a page's title, a section's headline, the one sentence that matters */
+  --k-weight-headline: 600;
+  --k-face-title: var(--k-sans);        /* a row's, a card's or a dialog's title; a seal's word */
+  --k-weight-title: 700;
+  --k-face-label: var(--k-sans);        /* labels, tabs, chips, counts: 13px and under */
+  --k-weight-label: 700;
+  --k-face-body: var(--k-sans);         /* everything read */
+  --k-weight-body: 400;
+  --k-face-caption: var(--k-sans);      /* secondary lines: a date, a size, a who */
+  --k-weight-caption: 500;
+  --k-face-mono: var(--k-mono);         /* an address, a number, code */
+  --k-weight-mono: 400;
+  --k-face-arabic: var(--k-arabic);     /* Quranic text and hadith */
+  --k-weight-arabic: 400;
 
   /* The one Mincho weight loaded is 600. Nothing may ask for another and get
      a browser's faux bold. */
@@ -267,11 +289,23 @@
 .k-tray, .k-compartment, .k-door, .k-joint, .k-seal, .k-chip, .k-crossing, .k-joint-field, .k-field, .k-page-header,
 .k-tray *, .k-compartment *, .k-door *, .k-joint *, .k-crossing *, .k-field *, .k-page-header * { box-sizing: border-box; }
 
-/* ── type roles ── */
-.k-title { margin: 0; font: 600 40px/1.1 var(--k-display); letter-spacing: -.015em; color: var(--k-plum); }
-.k-heading { margin: 0; font: 600 28px/1.2 var(--k-display); letter-spacing: -.01em; color: var(--k-plum); }
-.k-label { font: 700 13px/16px var(--k-sans); letter-spacing: .03em; color: var(--k-on-surface-variant); }
-.k-caption { font: 500 12.5px/18px var(--k-sans); color: var(--k-on-surface-variant); }
+/* ── type roles ──
+   The role classes set a face and a weight and nothing else, so any size can
+   wear them. The set pieces below add the scale's sizes. */
+.k-type-name { font-family: var(--k-face-name); font-weight: var(--k-weight-name); }
+.k-type-headline { font-family: var(--k-face-headline); font-weight: var(--k-weight-headline); }
+.k-type-title { font-family: var(--k-face-title); font-weight: var(--k-weight-title); }
+.k-type-label { font-family: var(--k-face-label); font-weight: var(--k-weight-label); }
+.k-type-body { font-family: var(--k-face-body); font-weight: var(--k-weight-body); }
+.k-type-caption { font-family: var(--k-face-caption); font-weight: var(--k-weight-caption); }
+.k-type-mono { font-family: var(--k-face-mono); font-weight: var(--k-weight-mono); }
+.k-type-arabic { font-family: var(--k-face-arabic); font-weight: var(--k-weight-arabic); }
+
+.k-display { margin: 0; font: var(--k-weight-name) clamp(34px, 4.6vw, 46px)/1.08 var(--k-face-name); letter-spacing: -.015em; color: var(--k-plum); }
+.k-title { margin: 0; font: var(--k-weight-headline) 40px/1.1 var(--k-face-headline); letter-spacing: -.015em; color: var(--k-plum); }
+.k-heading { margin: 0; font: var(--k-weight-headline) 28px/1.2 var(--k-face-headline); letter-spacing: -.01em; color: var(--k-plum); }
+.k-label { font: var(--k-weight-label) 13px/16px var(--k-face-label); letter-spacing: .03em; color: var(--k-on-surface-variant); }
+.k-caption { font: var(--k-weight-caption) 12.5px/18px var(--k-face-caption); color: var(--k-on-surface-variant); }
 
 /* One block. Someone who asked for less motion gets the state, not the
    ceremony — in every primitive and every page at once. */

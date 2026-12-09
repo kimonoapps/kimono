@@ -120,25 +120,40 @@ of their name in plum Mincho, drawn by Kimono (`Portrait` in the Portal).
 ## Type
 
 Shippori Mincho names things; Zen Maru Gothic does the work (ADR 0005). The
-scale is the phone's.
+scale is the phone's. Every piece of text wears one **role** (ADR 0007): a face
+token and a weight token in `tokens.css`. Nothing else names a family or a
+weight, so changing a typeface or a weight is one edit there.
 
-| Role | Face | Size / line |
-| --- | --- | --- |
-| display | Mincho 600 | 52 / 56 · 42 / 46 · 34 / 38 |
-| headline | Mincho 600 | 30 / 34 · 26 / 31 · 22 / 27 |
-| title, large | Mincho 600 | 21 / 26 |
-| title | Gothic 700 | 16 / 22 · 14 / 20 |
-| body | Gothic | **16 / 24** · 14 / 20 · 12.5 / 18 |
-| label | Gothic 700 | 13 / 16 · 12 / 16 · 11 / 14 |
-| mono | `--k-mono` | 13, never smaller |
+| Role | Tokens | Face, weight | Sizes on the scale |
+| --- | --- | --- | --- |
+| name | `--k-face-name` `--k-weight-name` | Mincho 600 | the greeting 46 · a lockup 26 · a poster's title, any size |
+| headline | `--k-face-headline` `--k-weight-headline` | Mincho 600 | display 52 / 42 / 34 · headline 30 / 26 / 22 · title, large 21 |
+| title | `--k-face-title` `--k-weight-title` | Gothic 700 | 16 / 22 · 14 / 20 |
+| label | `--k-face-label` `--k-weight-label` | Gothic 700 | 13 / 16 · 12 / 16 · 11 / 14 |
+| body | `--k-face-body` `--k-weight-body` | Gothic 400 | **16 / 24** · 14 / 20 · 12.5 / 18 |
+| caption | `--k-face-caption` `--k-weight-caption` | Gothic 500 | 14 / 20 · 12.5 / 18 |
+| mono | `--k-face-mono` `--k-weight-mono` | `--k-mono` 400 | 13, never smaller |
+| arabic | `--k-face-arabic` `--k-weight-arabic` | Scheherazade 400 | Quranic text and hadith |
 
+```css
+.kb-card-title { font: var(--k-weight-title) 15px/1.25 var(--k-face-title); }
+```
+
+- **Name** is the greeting, the Kimono wordmark, an app's name in its lockup,
+  and a film's or show's title. It is its own role so the title face can
+  change in one place.
 - **Mincho names**: pages, apps, and the one sentence that matters. It is
   never body copy and never a row title.
+- **Titles are one weight.** No weight ramp, nothing bolder than its role.
 - **Body is 16px.** 14px is for secondary copy, and nothing is set at 12px.
 - **Mono is only ever an address, a number or code.**
 - Only Mincho 600 is loaded, and `font-synthesis: none` stops faux bold.
+- The faces load from `styles/faces.css`. The Books reader's reading fonts are
+  the reader's choice and stay outside the roles.
 
-`.k-title`, `.k-heading`, `.k-label` and `.k-caption` carry the common roles.
+`.k-type-name` … `.k-type-arabic` set a role and no size; `<Type role="…">` and
+`<Name>` render them. `.k-display`, `.k-title`, `.k-heading`, `.k-label` and
+`.k-caption` are the set pieces, with the scale's sizes.
 
 ## Space and size
 

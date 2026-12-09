@@ -1,0 +1,56 @@
+/*
+ * 字 The faces Kimono owns, served by the Portal from /fonts (ADR 0005, 0007).
+ * Each is a Latin (or Arabic) cut of about 12 KB. tokens.css names them as
+ * --k-display, --k-sans and --k-arabic; the type roles read those.
+ */
+
+@font-face {
+  font-family: "Zen Maru Gothic Kimono";
+  src: url("/fonts/zen-maru-gothic-latin-400-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Zen Maru Gothic Kimono";
+  src: url("/fonts/zen-maru-gothic-latin-500-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Zen Maru Gothic Kimono";
+  src: url("/fonts/zen-maru-gothic-latin-700-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Shippori Mincho Kimono";
+  src: url("/fonts/shippori-mincho-600-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+/* Quranic text and hadith in the chat (SIL Open Font Licence, public/fonts/scheherazade-new-LICENSE.txt). */
+@font-face {
+  font-family: "Scheherazade New Kimono";
+  src: url("/fonts/scheherazade-new-arabic-400-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+25CC;
+}
+
+@font-face {
+  font-family: "Scheherazade New Kimono";
+  src: url("/fonts/scheherazade-new-arabic-600-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+25CC;
+}

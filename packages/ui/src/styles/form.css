@@ -8,9 +8,9 @@
    ───────────────────────────────────────────────────────────── */
 
 .k-field { display: grid; gap: var(--k-space-2); }
-.k-field > span { font: 700 13px/1.4 var(--k-sans); letter-spacing: .02em; color: var(--k-on-surface-variant); }
-.k-field > span > em { margin-left: var(--k-space-2); font: 500 13px/1.4 var(--k-sans); color: color-mix(in srgb, var(--k-suo-deep) var(--k-tint), var(--k-night-ink)); }
-.k-field > small { font: 14px/1.45 var(--k-sans); color: var(--k-on-surface-variant); }
+.k-field > span { font: var(--k-weight-label) 13px/1.4 var(--k-face-label); letter-spacing: .02em; color: var(--k-on-surface-variant); }
+.k-field > span > em { margin-left: var(--k-space-2); font: var(--k-weight-caption) 13px/1.4 var(--k-face-caption); color: color-mix(in srgb, var(--k-suo-deep) var(--k-tint), var(--k-night-ink)); }
+.k-field > small { font: var(--k-weight-body) 14px/1.45 var(--k-face-body); color: var(--k-on-surface-variant); }
 
 .k-field input, .k-field select, .k-field textarea,
 .k-input {
@@ -23,7 +23,7 @@
   background: var(--k-container-highest);
   box-shadow: inset 0 -2px 0 transparent;
   color: var(--k-on-surface);
-  font: 16px/1.5 var(--k-sans);
+  font: var(--k-weight-body) 16px/1.5 var(--k-face-body);
   transition:
     border-color var(--k-t-state) var(--k-ease-settle),
     background-color var(--k-t-state) var(--k-ease-settle),

@@ -10,6 +10,9 @@
 
 export { cx } from "./cx";
 
+/* Type — every piece of text wears one role (ADR 0007). */
+export * from "./type";
+
 /* Identity — an app is a name and one accent; the rest is derived. */
 export * from "./accent";
 export * from "./bloom";

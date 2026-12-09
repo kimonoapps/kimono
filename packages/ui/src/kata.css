@@ -8,6 +8,7 @@
  */
 
 @import "./styles/tokens.css";
+@import "./styles/faces.css";
 @import "./styles/kumi.css";
 @import "./styles/door.css";
 @import "./styles/joint.css";

@@ -30,14 +30,14 @@
 }
 .k-section-header > h2 {
   min-width: 0; margin: 0; display: flex; align-items: baseline; gap: var(--k-space-2);
-  font: 600 22px/27px var(--k-display); letter-spacing: -.005em; color: var(--k-plum);
+  font: var(--k-weight-headline) 22px/27px var(--k-face-headline); letter-spacing: -.005em; color: var(--k-plum);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.k-section-count { font: 500 14px/20px var(--k-sans); color: var(--k-faint); letter-spacing: 0; }
+.k-section-count { font: var(--k-weight-caption) 14px/20px var(--k-face-caption); color: var(--k-faint); letter-spacing: 0; }
 .k-section-actions { flex: none; display: flex; align-items: center; gap: var(--k-space-3); }
 .k-see-all {
   border: 0; background: none; padding: var(--k-space-2) 0; cursor: pointer;
-  font: 700 14px/20px var(--k-sans); color: var(--k-accent-deep, var(--k-suo-deep)); text-decoration: none;
+  font: var(--k-weight-title) 14px/20px var(--k-face-title); color: var(--k-accent-deep, var(--k-suo-deep)); text-decoration: none;
   text-underline-offset: 4px;
 }
 .k-see-all:hover { text-decoration: underline; }
@@ -75,7 +75,7 @@
   display: flex; align-items: center; gap: var(--k-space-4);
   max-width: min(560px, calc(100vw - 32px)); padding: 12px 18px; border-radius: var(--k-r-m);
   background: var(--k-on-surface); color: var(--k-surface); box-shadow: var(--k-shadow-raised);
-  font: 600 14px/20px var(--k-sans);
+  font: var(--k-weight-title) 14px/20px var(--k-face-title);
   opacity: 0; transform: translate(-50%, 16px); pointer-events: none;
   transition: opacity var(--k-t-state), transform var(--k-t-seat) var(--k-spring);
 }
@@ -83,7 +83,7 @@
 .k-toast > span { min-width: 0; }
 .k-toast > button {
   flex: none; border: 0; background: none; padding: 4px 0; cursor: pointer;
-  font: 700 14px/20px var(--k-sans); color: inherit;
+  font: var(--k-weight-title) 14px/20px var(--k-face-title); color: inherit;
   text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px;
 }
 @media (prefers-reduced-motion: reduce) { .k-toast { transition: opacity var(--k-t-state); transform: translate(-50%, 0); } }
@@ -100,7 +100,7 @@
 .k-search > svg { width: 20px; height: 20px; flex: none; }
 .k-search > input {
   flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; padding: 0;
-  font: 16px/24px var(--k-sans); color: var(--k-on-surface);
+  font: var(--k-weight-body) 16px/24px var(--k-face-body); color: var(--k-on-surface);
 }
 .k-search > input::placeholder { color: var(--k-faint); }
 .k-search > input::-webkit-search-cancel-button { display: none; }
@@ -113,6 +113,6 @@
 
 /* 空 Nothing here yet: a Mincho line, a sentence, one thing to do. */
 .k-empty { display: grid; justify-items: center; gap: var(--k-space-2); padding: var(--k-space-7) var(--k-space-4); text-align: center; }
-.k-empty-title { margin: 0; font: 600 22px/27px var(--k-display); color: var(--k-plum); }
-.k-empty-body { margin: 0; max-width: 44ch; font: 16px/24px var(--k-sans); color: var(--k-on-surface-variant); }
+.k-empty-title { margin: 0; font: var(--k-weight-headline) 22px/27px var(--k-face-headline); color: var(--k-plum); }
+.k-empty-body { margin: 0; max-width: 44ch; font: var(--k-weight-body) 16px/24px var(--k-face-body); color: var(--k-on-surface-variant); }
 .k-empty-action { margin-top: var(--k-space-3); }

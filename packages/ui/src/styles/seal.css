@@ -32,7 +32,7 @@
   color: var(--k-on-accent);
   background: var(--k-accent);
   box-shadow: inset 0 -3px 0 var(--k-seal-base), 0 0 0 7px transparent;
-  font: 700 15px/1 var(--k-sans);
+  font: var(--k-weight-title) 15px/1 var(--k-face-title);
   letter-spacing: .04em;
   text-decoration: none;
   white-space: nowrap;
@@ -126,7 +126,7 @@
   border-radius: var(--k-r-s);
   background: var(--k-container-highest);
   color: var(--k-on-surface-variant);
-  font: 700 13px/16px var(--k-sans);
+  font: var(--k-weight-label) 13px/16px var(--k-face-label);
   letter-spacing: .02em;
   text-transform: none;
   white-space: nowrap;
@@ -139,7 +139,7 @@
 .k-chip.k-danger { background: var(--k-urushi); color: var(--k-urushi-text); }
 .k-chip.k-faint { color: var(--k-faint); }
 /* The one uppercase besides a label: an HTTP method, in mono. */
-.k-chip.k-method { font: 600 13px/16px var(--k-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--k-ink); }
+.k-chip.k-method { font: var(--k-weight-mono) 13px/16px var(--k-face-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--k-ink); }
 .k-chip.k-method.k-write { color: color-mix(in srgb, var(--k-suo-deep) var(--k-tint), var(--k-night-ink)); }
 .k-chip.k-method.k-destroy { background: var(--k-suo); color: var(--k-on-accent); }
-.k-chip > code { font: 600 13px/16px var(--k-mono); color: inherit; }
+.k-chip > code { font: var(--k-weight-mono) 13px/16px var(--k-face-mono); color: inherit; }

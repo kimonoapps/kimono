@@ -15,10 +15,10 @@
 .k-app-bloom > .k-app-bloom-flower { display: block; width: 100%; height: 100%; }
 .k-app-bloom > .k-app-bloom-icon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: block; object-fit: contain; pointer-events: none; }
 .k-app-lockup-word, .k-app-lockup-name { position: relative; top: -2px; }
-.k-app-lockup-word { font: 600 26px/1.15 var(--k-display); letter-spacing: .005em; color: var(--k-plum); }
+.k-app-lockup-word { font: var(--k-weight-name) 26px/1.15 var(--k-face-name); letter-spacing: .005em; color: var(--k-plum); }
 /* Equal type metrics keep both names aligned at the centre of the bloom. */
 .k-app-lockup-name {
-  font: 600 26px/1.15 var(--k-display);
+  font: var(--k-weight-name) 26px/1.15 var(--k-face-name);
   letter-spacing: .005em;
   text-transform: lowercase;
   color: var(--k-app-text, color-mix(in srgb, var(--k-app-accent) var(--k-app-ink), var(--k-night-ink)));
@@ -33,7 +33,7 @@
   padding: var(--k-space-7) 0 var(--k-space-5);
 }
 .k-app-header-identity { display: grid; gap: var(--k-space-2); min-width: 0; }
-.k-app-header-identity > p { margin: 0; max-width: 68ch; font: 16px/1.5 var(--k-sans); color: var(--k-ink-soft); }
+.k-app-header-identity > p { margin: 0; max-width: 68ch; font: var(--k-weight-body) 16px/1.5 var(--k-face-body); color: var(--k-ink-soft); }
 .k-app-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--k-space-3); }
 
 @media (max-width: 720px) {
@@ -71,4 +71,4 @@
 .kimono-mark-symbol { width: 40px; height: 40px; display: grid; place-items: center; color: var(--k-plum); }
 .kimono-mark-symbol img { width: 100%; height: 100%; display: block; object-fit: contain; }
 .kimono-branch { width: 100%; height: 100%; display: block; }
-.kimono-mark-word { color: var(--k-plum); font: 600 26px/1 var(--k-display); letter-spacing: .005em; }
+.kimono-mark-word { color: var(--k-plum); font: var(--k-weight-name) 26px/1 var(--k-face-name); letter-spacing: .005em; }
