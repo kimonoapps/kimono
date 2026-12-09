@@ -1,5 +1,5 @@
 import { Crossing } from "@/components/crossing";
-import { InkBlot } from "@kimono/ui";
+import { InkBlot, TINT } from "@kimono/ui";
 import { auth } from "@/auth";
 import { LineIcon } from "@/components/line-icon";
 import { AppShell } from "@/components/app-shell";
@@ -58,7 +58,7 @@ export default async function LinksPage() {
 /** One errand: an ink icon, what it is in a line, and the way there on the right. */
 function Destination({ name, description, href, action = "Open", icon }: Destination) {
   return <div className="row links-row">
-    <InkBlot tint={icon === "link" ? "#a84d63" : "#5c7150"} seed={name}><LineIcon name={icon} /></InkBlot>
+    <InkBlot tint={icon === "link" ? TINT.suo : TINT.moss} seed={name}><LineIcon name={icon} /></InkBlot>
     <span className="text"><b>{name}</b><small>{description}</small></span>
     {/* eslint-disable-next-line no-restricted-syntax -- Authentik's console opens in a new tab; there is no page change to make. */}
     <a className="k-seal k-tone-quiet links-go" href={href} target="_blank" rel="noreferrer">{action}<LineIcon name="out" /></a>

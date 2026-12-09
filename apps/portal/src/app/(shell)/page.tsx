@@ -10,7 +10,7 @@ import { homeLines } from "@/lib/home-lines";
 import { homeGlance } from "@/lib/home-glance";
 import { categorize } from "@/lib/app-categories";
 import { myApps } from "@/lib/my-apps";
-import { AppBloom, InkBlot } from "@kimono/ui";
+import { AppBloom, InkBlot, TINT } from "@kimono/ui";
 import { Portrait } from "@/components/portrait";
 import { FriendNow, isLiveNow } from "@/components/friend-now";
 import { portalOrigin } from "@/lib/account";
@@ -58,11 +58,11 @@ export default async function HomePage() {
           <div className="home-glances">
             {glance.chats ? <Glance app={byId.get("kimono-code")} title="Kimono AI" href="/code" note={glance.chatTotals?.working ? `${glance.chatTotals.working} working` : undefined}>
               {glance.chats.length ? glance.chats.slice(0, 3).map((chat) => <Line key={chat.id} href={codeHref({ w: chat.id })} mark={<span className={chat.working ? "home-dot is-live" : "home-dot"} />} title={chat.title} detail={[chat.project, chat.working ? "working" : ago(chat.at)].filter(Boolean).join(" · ")} />)
-                : <Line href="/code" mark={<InkBlot seed="new-chat" tint="#a84d63"><span className="home-plus">+</span></InkBlot>} title="Start a chat" />}
+                : <Line href="/code" mark={<InkBlot seed="new-chat" tint={TINT.suo}><span className="home-plus">+</span></InkBlot>} title="Start a chat" />}
             </Glance> : null}
             {glance.files ? <Glance app={byId.get("kimono-drive")} title="Recent in Drive" href="/drive/recent" note={glance.fileTotals?.today ? `${glance.fileTotals.today} today` : undefined}>
-              {glance.files.length ? glance.files.slice(0, 3).map((file) => <Line key={file.id} href={`/drive/${encodeURIComponent(file.spaceId)}?file=${encodeURIComponent(file.id)}`} mark={<InkBlot seed={file.id} tint="#8a7c77"><span className="home-ext">{extension(file.name)}</span></InkBlot>} title={file.name} detail={[file.space, ago(file.at)].filter(Boolean).join(" · ")} />)
-                : <Line href="/drive" mark={<InkBlot seed="drive-empty" tint="#a84d63"><span className="home-plus">+</span></InkBlot>} title="Add your first file" />}
+              {glance.files.length ? glance.files.slice(0, 3).map((file) => <Line key={file.id} href={`/drive/${encodeURIComponent(file.spaceId)}?file=${encodeURIComponent(file.id)}`} mark={<InkBlot seed={file.id} tint={TINT.quiet}><span className="home-ext">{extension(file.name)}</span></InkBlot>} title={file.name} detail={[file.space, ago(file.at)].filter(Boolean).join(" · ")} />)
+                : <Line href="/drive" mark={<InkBlot seed="drive-empty" tint={TINT.suo}><span className="home-plus">+</span></InkBlot>} title="Add your first file" />}
             </Glance> : null}
             {activity.length ? <Glance title="Friends" href="/account/friends">
               {activity.map((a) => <FriendLine key={`${a.from.username}:${a.app}:${a.itemId}`} activity={a} />)}
@@ -118,7 +118,7 @@ function Friends({ people, recent }: { people: FriendsNow; recent: ActivityView[
         <span className="home-person-name">{p.name?.split(" ")[0] || p.username}</span>
       </Crossing>)}
       <Crossing kind="kakejiku" href="/account/friends" className="home-person home-person-add" aria-label="Add friends">
-        <span className="home-person-face"><InkBlot seed="add-friend" tint="#a84d63"><span className="home-plus">+</span></InkBlot></span>
+        <span className="home-person-face"><InkBlot seed="add-friend" tint={TINT.suo}><span className="home-plus">+</span></InkBlot></span>
         <span className="home-person-name">{people.friends.length ? "Add" : "Add friends"}</span>
       </Crossing>
     </div>

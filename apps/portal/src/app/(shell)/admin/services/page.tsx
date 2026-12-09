@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { InkBlot, Seal } from "@kimono/ui";
+import { InkBlot, Seal, TINT } from "@kimono/ui";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/app-shell";
 import { Crossing } from "@/components/crossing";
@@ -57,7 +57,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
         {kimonoServices.map((service) => {
           const seen = describeService(byId.get(service.id));
           return <form action={restart} className="row" key={service.id}>
-            <InkBlot tint={!watched ? "#8a7c77" : seen.ok ? "#5c7150" : "#a84d63"} seed={service.id}><LineIcon name={service.id === "headscale" ? "shield" : service.id === "caddy" ? "cloud" : service.id === "postgresql" ? "archive" : service.id === "portal" ? "home" : "key"} /></InkBlot>
+            <InkBlot tint={!watched ? TINT.quiet : seen.ok ? TINT.moss : TINT.suo} seed={service.id}><LineIcon name={service.id === "headscale" ? "shield" : service.id === "caddy" ? "cloud" : service.id === "postgresql" ? "archive" : service.id === "portal" ? "home" : "key"} /></InkBlot>
             <span className="text"><b>{service.label}</b><small>{service.detail}{watched && byId.get(service.id)?.startedAt && seen.ok ? ` · up since ${when(byId.get(service.id)?.startedAt)}` : ""}</small></span>
             {watched ? <span className={seen.ok ? "k-ink-dot k-running" : "k-ink-dot k-wants"}>{seen.label}</span> : null}
             <Seal tone="quiet" type="submit" name="service" value={service.id} disabled={pending}>Restart</Seal>

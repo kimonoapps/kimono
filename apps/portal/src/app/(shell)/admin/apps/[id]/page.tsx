@@ -13,7 +13,7 @@ import {
   tunnelIsReady,
   tunnelZones,
 } from "@/lib/settings";
-import { AppBloom, Choice, InkBlot, InkCard, Seal } from "@kimono/ui";
+import { AppBloom, Choice, InkBlot, InkCard, Seal, TINT } from "@kimono/ui";
 import { Crossing } from "@/components/crossing";
 import { LineIcon } from "@/components/line-icon";
 import { JointSwitch } from "@/components/joint-switch";
@@ -215,7 +215,7 @@ export default async function AppManagementPage({
         {instance && selectedView === "setup" ? <>
           <form id="app-setup" action={saveSetup} className={split ? "cols wide" : "stack app-single"}>
             <div className="stack">
-              {problem ? <InkCard colour="#a84d63" seed={`app-problem-${id}`}><div className="card" style={{ background: "var(--k-primary-container)" }}>
+              {problem ? <InkCard colour={TINT.suo} seed={`app-problem-${id}`}><div className="card" style={{ background: "var(--k-primary-container)" }}>
                 <b style={{ color: "var(--k-on-primary-container)" }}>{instance.tunnelId ? "Its public connection is gone" : "It needs you"}</b>
                 <p style={{ color: "var(--k-on-primary-container)", fontSize: 15 }}>{problem}. Pick another connection below, or keep it private.</p>
               </div></InkCard> : null}
@@ -282,7 +282,7 @@ export default async function AppManagementPage({
         </div> : null}
 
         {instance && selectedView === "backups" ? (!backupConfig ? (
-          <div className="card app-start"><span className="row-lead"><InkBlot tint="#5c7150" seed="no-storage"><LineIcon name="archive" /></InkBlot><span><h3>No storage yet</h3><p className="lead">Connect storage, then choose what to keep from {instance.name}.</p></span></span><Crossing kind="kakejiku" className="k-seal" href="/admin/backups">Set up backups</Crossing></div>
+          <div className="card app-start"><span className="row-lead"><InkBlot tint={TINT.moss} seed="no-storage"><LineIcon name="archive" /></InkBlot><span><h3>No storage yet</h3><p className="lead">Connect storage, then choose what to keep from {instance.name}.</p></span></span><Crossing kind="kakejiku" className="k-seal" href="/admin/backups">Set up backups</Crossing></div>
         ) : !backup.items.length ? (
           <div className="card app-start"><h3>Unprotected</h3><p className="lead">This app declares nothing to back up, so its data is not kept.</p><Crossing kind="kakejiku" className="txt" href="/admin/backups">All backups</Crossing></div>
         ) : <>

@@ -1,5 +1,5 @@
 import { Crossing, CrossingSeal } from "@/components/crossing";
-import { AppBloom, Choice, InkBlot, InkCard, Seal } from "@kimono/ui";
+import { AppBloom, Choice, InkBlot, InkCard, Seal, TINT } from "@kimono/ui";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/app-shell";
 import { HoldSeal } from "@/components/hold-seal";
@@ -79,7 +79,7 @@ export default async function InfrastructurePage({ searchParams }: { searchParam
       </div>
       {query.saved && !query.sheet ? <p role="status" className="app-notice">Connection saved.</p> : null}
       {query.error && !query.sheet ? <p role="alert" className="app-notice is-error">{query.error}</p> : null}
-      {deploymentState === "failed" ? <InkCard colour="#a84d63" seed="deploy-failed"><div className="card" style={{ background: "var(--k-primary-container)", color: "var(--k-on-primary-container)" }}>
+      {deploymentState === "failed" ? <InkCard colour={TINT.suo} seed="deploy-failed"><div className="card" style={{ background: "var(--k-primary-container)", color: "var(--k-on-primary-container)" }}>
         <b>The server couldn&rsquo;t apply your latest changes</b>
         {deployment?.message ? <p style={{ fontSize: 15 }}>{deployment.message}</p> : null}
         {deployment?.failedActions?.length ? <ul className="plan-warnings">{deployment.failedActions.map((action) => <li key={action}>{action}</li>)}</ul> : null}
@@ -94,7 +94,7 @@ export default async function InfrastructurePage({ searchParams }: { searchParam
           const account = tunnel.configuration.ACCOUNT_NAME?.value;
           return <div className="card white connection-card" key={tunnel.id}>
             <div className="connection-head">
-              <InkBlot tint={tunnel.provider === "cloudflare" ? "#c25a00" : "#74565c"} seed={`tunnel-${tunnel.id}`}><LineIcon name="cloud" /></InkBlot>
+              <InkBlot tint={tunnel.provider === "cloudflare" ? "#c25a00" : TINT.secondary} seed={`tunnel-${tunnel.id}`}><LineIcon name="cloud" /></InkBlot>
               <span className="connection-name"><b>{tunnel.name}</b><small>{provider}{account ? ` · ${account}` : ""}</small></span>
               <span className={connected && tunnel.enabled ? "k-ink-dot k-running" : connected ? "k-ink-dot" : "k-ink-dot k-wants"}>{connected && tunnel.enabled ? "Connected" : connected ? "Paused" : "Setup needed"}</span>
               <Crossing kind="kakejiku" className="iconbtn" href={`/admin/infrastructure?sheet=manage&id=${encodeURIComponent(tunnel.id)}`} aria-label={`Rename or delete ${tunnel.name}`}>⋯</Crossing>
@@ -106,8 +106,8 @@ export default async function InfrastructurePage({ searchParams }: { searchParam
             </div>
           </div>;
         })}
-        <InkCard colour="#4e2b37" seed="add-connection" className="connection-add-ink"><div className="card connection-add">
-          <InkBlot tint="#74565c" seed="add-connection"><LineIcon name="plus" /></InkBlot>
+        <InkCard colour={TINT.plum} seed="add-connection" className="connection-add-ink"><div className="card connection-add">
+          <InkBlot tint={TINT.secondary} seed="add-connection"><LineIcon name="plus" /></InkBlot>
           <b>Add a connection</b>
           <p>Sign in to Cloudflare and Kimono creates a tunnel with its own credentials.</p>
           <CrossingSeal href="/admin/infrastructure/cloudflare">Connect Cloudflare</CrossingSeal>
@@ -116,8 +116,8 @@ export default async function InfrastructurePage({ searchParams }: { searchParam
 
       <div className="label">For troubleshooting</div>
       <div className="seg">
-        <Crossing kind="kakejiku" className="row" href="/admin/infrastructure?sheet=tokens"><InkBlot tint="#8a7c77" seed="tokens"><LineIcon name="key" /></InkBlot><span className="text"><b>Tokens and direct connections</b><small>Tunnel tokens, credentials files, add a direct connection</small></span><span className="go" /></Crossing>
-        <Crossing kind="kakejiku" className="row" href="/admin/infrastructure?sheet=runtime"><InkBlot tint="#8a7c77" seed="runtime"><LineIcon name="gear" /></InkBlot><span className="text"><b>Server runtime</b><small>{Object.keys(plan.compose.services).length} services · {plan.warnings.length} warning{plan.warnings.length === 1 ? "" : "s"} · raw plan</small></span><span className="go" /></Crossing>
+        <Crossing kind="kakejiku" className="row" href="/admin/infrastructure?sheet=tokens"><InkBlot tint={TINT.quiet} seed="tokens"><LineIcon name="key" /></InkBlot><span className="text"><b>Tokens and direct connections</b><small>Tunnel tokens, credentials files, add a direct connection</small></span><span className="go" /></Crossing>
+        <Crossing kind="kakejiku" className="row" href="/admin/infrastructure?sheet=runtime"><InkBlot tint={TINT.quiet} seed="runtime"><LineIcon name="gear" /></InkBlot><span className="text"><b>Server runtime</b><small>{Object.keys(plan.compose.services).length} services · {plan.warnings.length} warning{plan.warnings.length === 1 ? "" : "s"} · raw plan</small></span><span className="go" /></Crossing>
       </div>
 
       {managed ? <div className="scrim open"><div className="sheet">

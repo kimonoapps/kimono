@@ -2,7 +2,7 @@ import { auth } from "@/auth";
 import { AppShell } from "@/components/app-shell";
 import { Crossing } from "@/components/crossing";
 import { LineIcon } from "@/components/line-icon";
-import { AppBloom, InkBlot, InkCard, Seal } from "@kimono/ui";
+import { AppBloom, InkBlot, InkCard, Seal, TINT } from "@kimono/ui";
 import { appIdentity, appRegistry } from "@/lib/apps";
 import { getPlatformSettings } from "@/lib/settings";
 import { scanAppDefinitions } from "@/lib/definitions";
@@ -80,10 +80,10 @@ export default async function BackupsPage({ searchParams }: { searchParams: Prom
   const busy = status?.state === "running";
   const ready = Boolean(config?.recoverySaved) && !busy;
   const hero = {
-    running: { background: "var(--k-tertiary-container)", color: "var(--k-on-tertiary-container)", ink: "#5c7150", icon: "check" as const, title: busy ? "Backing up now" : "Nightly, and up to date" },
-    wants: { background: "var(--k-primary-container)", color: "var(--k-on-primary-container)", ink: "#a84d63", icon: "bell" as const, title: "Backups need you" },
-    private: { background: "var(--k-container)", color: "var(--k-on-surface)", ink: "#4e2b37", icon: "archive" as const, title: config?.recoverySaved ? "Paused" : "Save the recovery kit" },
-    quiet: { background: "var(--k-container)", color: "var(--k-on-surface)", ink: "#4e2b37", icon: "cloud" as const, title: "Not set up yet" },
+    running: { background: "var(--k-tertiary-container)", color: "var(--k-on-tertiary-container)", ink: TINT.moss, icon: "check" as const, title: busy ? "Backing up now" : "Nightly, and up to date" },
+    wants: { background: "var(--k-primary-container)", color: "var(--k-on-primary-container)", ink: TINT.suo, icon: "bell" as const, title: "Backups need you" },
+    private: { background: "var(--k-container)", color: "var(--k-on-surface)", ink: TINT.plum, icon: "archive" as const, title: config?.recoverySaved ? "Paused" : "Save the recovery kit" },
+    quiet: { background: "var(--k-container)", color: "var(--k-on-surface)", ink: TINT.plum, icon: "cloud" as const, title: "Not set up yet" },
   }[health.state];
   const lastLine = config ? [`Last upload ${when(status?.lastSuccess) || "never"}`, health.state === "running" ? health.line : null, status?.lastCheck ? `checked ${when(status.lastCheck)}` : null].filter(Boolean).join(" · ") : health.line;
   const heroCard = <div className="hero backup-hero" style={{ background: hero.background, color: hero.color }}>
@@ -113,7 +113,7 @@ export default async function BackupsPage({ searchParams }: { searchParams: Prom
         <div><div className="label">{config ? `Apps · ${protectedCount} of ${cards.length} protected` : "Apps · nothing kept yet"}</div>
           <div className="seg">
             {cards.map((card) => <Crossing className="row" kind="kakejiku" href={`/admin/apps/${card.id}?view=backups`} key={card.id}>
-              {card.identity ? <AppBloom className="bloom" identity={card.identity} glyphHref={card.iconUrl || undefined} size="mark" /> : <InkBlot tint="#8a7c77" seed={card.id}><LineIcon name="folder" /></InkBlot>}
+              {card.identity ? <AppBloom className="bloom" identity={card.identity} glyphHref={card.iconUrl || undefined} size="mark" /> : <InkBlot tint={TINT.quiet} seed={card.id}><LineIcon name="folder" /></InkBlot>}
               <span className="text"><b>{card.name}</b><small>{card.detail}</small></span>
               <span className={card.dot}>{card.label}</span>
             </Crossing>)}
@@ -121,7 +121,7 @@ export default async function BackupsPage({ searchParams }: { searchParams: Prom
         <div className="stack"><div className="label">Where and when</div>
           <div className="card backup-where">
             {config ? <>
-              <div className="where-row"><InkBlot tint="#74565c" seed="b2"><LineIcon name="cloud" /></InkBlot><span><b>Backblaze B2</b><small><code>{config.bucket}</code> · folder <code>{config.prefix}</code></small></span><Crossing kind="kakejiku" className="txt" href="/admin/backups?sheet=storage">Change</Crossing></div>
+              <div className="where-row"><InkBlot tint={TINT.secondary} seed="b2"><LineIcon name="cloud" /></InkBlot><span><b>Backblaze B2</b><small><code>{config.bucket}</code> · folder <code>{config.prefix}</code></small></span><Crossing kind="kakejiku" className="txt" href="/admin/backups?sheet=storage">Change</Crossing></div>
               <div className="where-row"><span><b>{config.enabled ? `Nightly at ${String(config.hourUTC).padStart(2, "0")}:00 UTC` : "Schedule paused"}</b><small>Keeps {config.daily} daily, {config.weekly} weekly, {config.monthly} monthly</small></span><span className={config.enabled ? "k-ink-dot k-running" : "k-ink-dot"}>{config.enabled ? "On" : "Paused"}</span></div>
               <div className="where-row"><span><b>Recovery kit</b><small>{config.recoverySaved ? "Stored off this server" : "Not confirmed yet; nothing runs until it is"}</small></span>{config.recoverySaved ? <span className="chip t-ter">Saved</span> : <Crossing kind="kakejiku" className="txt" href="/admin/backups?sheet=storage">Confirm</Crossing>}</div>
               <form action={run} className="where-row"><span><b>Stored data</b><small>{status?.lastCheck ? `Last checked ${when(status.lastCheck)}` : "Never checked"}</small></span><button className="txt" name="action" value="check" type="submit" disabled={!ready}>Check now</button></form>

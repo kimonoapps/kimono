@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Choice, InkBlot } from "@kimono/ui";
+import { Choice, InkBlot, TINT } from "@kimono/ui";
 import { LineIcon } from "./line-icon";
 
 /* Light, dark, or as the device is: kept in this browser, and put on <html> before the page paints. */
@@ -41,7 +41,7 @@ export function AppearanceRow() {
     if (next === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = next;
   };
   return <div className="row you-appearance">
-    <InkBlot tint="#8a7c77" seed="appearance"><LineIcon name="moon" /></InkBlot>
+    <InkBlot tint={TINT.quiet} seed="appearance"><LineIcon name="moon" /></InkBlot>
     <span className="text"><b>Appearance</b></span>
     <Choice compact aria-label="Appearance" value={look} onChange={choose} options={[{ value: "system", label: "As the device is" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} />
   </div>;

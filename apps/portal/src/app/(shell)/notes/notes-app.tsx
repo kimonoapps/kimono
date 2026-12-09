@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from "react-dom";
 import { usePathname, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { Choice, cx, InkBlot, InkPortraitFrame, InkLoader, Seal, Toast as KataToast, type ToastMessage } from "@kimono/ui";
+import { Choice, cx, InkBlot, InkPortraitFrame, InkLoader, Seal, Toast as KataToast, type ToastMessage, TINT } from "@kimono/ui";
 import { HoldSeal } from "@/components/hold-seal";
 import { InkCrest } from "@/components/ink-crest";
 import { Portrait as Face } from "@/components/portrait";
@@ -29,7 +29,7 @@ import { drive, type Crests } from "../drive/api";
 const NoteBody = dynamic(() => import("./editor").then((m) => m.NoteBody), { ssr: false, loading: () => <div className="nt-body nt-body-wait" /> });
 
 const oops = "That didn't work.";
-const tint = { quiet: "#8a7c77" };
+const tint = { quiet: TINT.quiet };
 const still = () => typeof window === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches;
 const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 

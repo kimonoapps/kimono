@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { InkBlot, Seal } from "@kimono/ui";
+import { InkBlot, Seal, TINT } from "@kimono/ui";
 import { Crossing } from "@/components/crossing";
 import { LineIcon } from "@/components/line-icon";
 import { HoldSeal } from "@/components/hold-seal";
@@ -47,7 +47,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
     {sessions.length ? <div className="seg">{sessions.map((item) => {
       const text = describe(item), phone = /phone|android|ios|mobile/i.test(`${item.device} ${item.os}`);
       return <div className="row swipe" key={item.id}>
-        <InkBlot tint={phone ? "#a84d63" : "#5c7150"} seed={item.id}><LineIcon name={phone ? "phone" : "laptop"} /></InkBlot>
+        <InkBlot tint={phone ? TINT.suo : TINT.moss} seed={item.id}><LineIcon name={phone ? "phone" : "laptop"} /></InkBlot>
         <span className="text"><b>{text.title}</b><small>{text.detail}</small></span>
         <form action={endOne}><input type="hidden" name="id" value={item.id} /><Seal tone="danger" compact className="reveal" type="submit">Sign out</Seal></form>
       </div>;

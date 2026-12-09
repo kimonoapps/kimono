@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { InkBlot, Seal } from "@kimono/ui";
+import { InkBlot, Seal, TINT } from "@kimono/ui";
 import { Crossing, CrossingSeal } from "@/components/crossing";
 import { LineIcon } from "@/components/line-icon";
 import { auth } from "@/auth";
@@ -52,7 +52,7 @@ export default async function TwoStepPage({ searchParams }: { searchParams: Prom
     </p>
 
     {methods.length ? <div className="seg">{methods.map((method) => <div className="row" key={`${method.kind}:${method.id}`}>
-      <InkBlot tint={method.kind === "totp" ? "#5c7150" : "#74565c"} seed={method.id}><LineIcon name={method.kind === "webauthn" ? "key" : "shield"} /></InkBlot>
+      <InkBlot tint={method.kind === "totp" ? TINT.moss : TINT.secondary} seed={method.id}><LineIcon name={method.kind === "webauthn" ? "key" : "shield"} /></InkBlot>
       <span className="text">
         <b>{method.name && method.name.toLowerCase() !== "totp device" ? method.name : names[method.kind]}</b>
         <small>{[method.created ? `Added ${day.format(method.created)}` : "", method.used ? `last used ${day.format(method.used)}` : ""].filter(Boolean).join(", ")}</small>

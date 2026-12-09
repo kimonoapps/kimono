@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Glyph, InkBlot, InkPortraitFrame, Seal, type GlyphName } from "@kimono/ui";
+import { Glyph, InkBlot, InkPortraitFrame, Seal, type GlyphName, TINT } from "@kimono/ui";
 import { Crossing, CrossingSeal } from "@/components/crossing";
 import { InkSheet } from "@/components/ink-sheet";
 import { JointSwitch } from "@/components/joint-switch";
@@ -30,7 +30,7 @@ import { onKonami, playBadApple } from "./bad-apple";
 
 /* Each app's colour and mark on a profile: moss for Books, lapis for Music, rose for Watch. */
 /* Each app's own colour and mark, as the rail draws them: moss for Books, gold for Music, rose for Watch. */
-const appTint = (app: string) => (app === "books" ? "#5c7150" : app === "music" ? "#946c25" : "#a84d63");
+const appTint = (app: string) => (app === "books" ? TINT.moss : app === "music" ? "#946c25" : TINT.suo);
 const appGlyph = (app: string): GlyphName => (app === "books" ? "book" : app === "music" ? "music" : "play");
 function AppMark({ app }: { app: string }) {
   return <svg className="line-icon fr-app-glyph" viewBox="0 0 100 100" aria-hidden="true"><Glyph name={appGlyph(app)} color="currentColor" scale={1.25} /></svg>;
@@ -194,7 +194,7 @@ export function FriendsView() {
 
 /** The colours a profile can wear (lib/friends/model.ts profileColors), each a pigment of the house. */
 export const profileColors: { id: ProfileColor; name: string; hex: string }[] = [
-  { id: "suo", name: "Suō", hex: "#a84d63" }, { id: "plum", name: "Plum", hex: "#4e2b37" }, { id: "moss", name: "Moss", hex: "#5c7150" },
+  { id: "suo", name: "Suō", hex: TINT.suo }, { id: "plum", name: "Plum", hex: TINT.plum }, { id: "moss", name: "Moss", hex: TINT.moss },
   { id: "ai", name: "Indigo", hex: "#2e5e8a" }, { id: "kuchiba", name: "Kuchiba", hex: "#b8732c" }, { id: "sakura", name: "Sakura", hex: "#d77b8c" }, { id: "sumi", name: "Sumi", hex: "#3a3634" },
 ];
 const colorOf = (id: ProfileColor | null | undefined) => profileColors.find((c) => c.id === id) ?? profileColors[0];
@@ -363,7 +363,7 @@ export function ProfileView({ username, home = false, standalone = false }: { us
     {p.open && !closedToFriends && p.recommendations.length ? <div className="fr-body">
       {p.recommendations.length ? <section className="fr-group fr-card">
         <div className="fr-app-head">
-          <InkBlot tint="#a84d63" seed="recommends"><LineIcon name="send" /></InkBlot>
+          <InkBlot tint={TINT.suo} seed="recommends"><LineIcon name="send" /></InkBlot>
           <h2>Recommends</h2>
         </div>
         <div className="fr-shelf k-inkbar">{p.recommendations.map((r) => <Tile key={r.id} item={r}>
@@ -581,7 +581,7 @@ export function InvisibleRow() {
   const [me, setMe] = useState<{ username: string; invisible: boolean } | null>(null);
   useEffect(() => { call<Profile>("/api/v1/profile").then((p) => setMe({ username: p.username, invisible: p.open ? p.privacy?.invisible ?? false : false }), () => {}); }, []);
   return <Crossing kind="kakejiku" className="row you-invisible" href={me ? `/account/people/${encodeURIComponent(me.username)}?sheet=privacy` : "/account"}>
-    <InkBlot tint="#74565c" seed="invisible"><LineIcon name={me?.invisible ? "lock" : "eye"} /></InkBlot>
+    <InkBlot tint={TINT.secondary} seed="invisible"><LineIcon name={me?.invisible ? "lock" : "eye"} /></InkBlot>
     <span className="text"><b>Who sees what</b><small>{me === null ? " " : me.invisible ? "Invisible: friends only see your name and picture" : "Friends see your profile, as you choose"}</small></span>
     <LineIcon name="out" />
   </Crossing>;

@@ -13,6 +13,20 @@
 
 export const INK = "#4e2b37";
 
+/**
+ * Kata's roles as hex, for marks drawn in JS (InkBlot tint, InkCard colour,
+ * loaders) that mix their own washes and so cannot read a CSS variable.
+ * The same values as tokens.css; read these rather than copying a hex.
+ */
+export const TINT = {
+  suo: "#a84d63",
+  plum: "#4e2b37",
+  moss: "#5c7150",
+  secondary: "#74565c",
+  quiet: "#8a7c77",
+  inkSoft: "#5b524d",
+} as const;
+
 /** A small, seedable random source, so a mark is hand-drawn but stable between server and browser. */
 export function inkRandom(seed: number) {
   let state = seed >>> 0;

@@ -1,5 +1,5 @@
 import { Crossing } from "@/components/crossing";
-import { InkBlot, Seal } from "@kimono/ui";
+import { InkBlot, Seal, TINT } from "@kimono/ui";
 import { LineIcon } from "@/components/line-icon";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/app-shell";
@@ -77,7 +77,7 @@ export default async function VpnPage({ searchParams }: { searchParams: Promise<
               : devices.length
                 ? <div className="seg devices">
                     {devices.map((device) => <div className="row swipe" key={device.id}>
-                      <InkBlot tint={device.online ? "#5c7150" : "#8a7c77"} seed={device.id}><LineIcon name={isPhone(device.name) ? "phone" : "laptop"} /></InkBlot>
+                      <InkBlot tint={device.online ? TINT.moss : TINT.quiet} seed={device.id}><LineIcon name={isPhone(device.name) ? "phone" : "laptop"} /></InkBlot>
                       <span className="text"><b>{device.name}</b><small>{device.addresses[0] ? <code>{device.addresses[0]}</code> : null}{device.addresses[0] ? " · " : ""}{describeLastSeen(device)}{describeExpiry(device.expiry) ? ` · ${describeExpiry(device.expiry)}` : ""}</small></span>
                       <span className={device.online ? "k-ink-dot k-running" : "k-ink-dot"}>{device.online ? "Connected" : "Offline"}</span>
                       <form action={act} className="reveal">
@@ -92,7 +92,7 @@ export default async function VpnPage({ searchParams }: { searchParams: Promise<
             <div className="label">Meshes you can reach</div>
             {hosts.length
               ? <div className="seg">{hosts.map((host) => <Crossing kind="kakejiku" className="row" key={host.username} href="/vpn/people">
-                  <InkBlot tint="#5c7150" seed={host.username}><LineIcon name="user" /></InkBlot>
+                  <InkBlot tint={TINT.moss} seed={host.username}><LineIcon name="user" /></InkBlot>
                   <span className="text"><b>{host.displayName}&rsquo;s devices</b><small>@{host.username} invited you</small></span><span className="go" />
                 </Crossing>)}</div>
               : <p className="lead vpn-none">Nobody has invited you yet. <Crossing kind="kakejiku" href="/vpn/people">Invite someone</Crossing></p>}
