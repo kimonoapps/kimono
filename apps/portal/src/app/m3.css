@@ -519,7 +519,7 @@ label.opt { margin: 0; }
 .person-meter small, .person-grant small, .person-give > small, .person-note { font-size: 13px; color: var(--k-on-surface-variant); margin: 0; }
 .person-meter .bar { display: block; height: 6px; border-radius: 3px; background: var(--k-container-highest); overflow: hidden; }
 .person-meter .bar i { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: var(--k-primary); }
-.person-meter .bar.is-full i { background: var(--error, var(--primary)); }
+.person-meter .bar.is-full i { background: var(--k-primary); }
 .person-give { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .person-give > small { margin-right: auto; }
 .person-grant { display: flex; align-items: center; gap: 10px; }

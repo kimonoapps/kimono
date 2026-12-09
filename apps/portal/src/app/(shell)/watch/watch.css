@@ -7,8 +7,7 @@
  */
 .kw{
   color-scheme: dark;
-  /* Kata's night (the .k-night class beside .kw), named the way this sheet reads it. */
-  --bg:var(--k-container-lowest);
+
   --gutter-l:max(16px, env(safe-area-inset-left, 0px)); --gutter-r:max(16px, env(safe-area-inset-right, 0px));
   position:fixed; inset:0; z-index:45; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;
   margin:0; background:var(--k-container-lowest); color:var(--k-on-surface); font-family:var(--k-face-body); font-size:16px; line-height:normal; -webkit-font-smoothing:antialiased;
@@ -346,7 +345,7 @@
 .kw .kw-subs span{display:inline;font-size:clamp(17px,2.6vw,30px);font-weight:var(--k-weight-caption);line-height:1.5;padding:.08em .4em;background:color-mix(in srgb, var(--k-scrim) 55%, transparent);color:var(--k-paper-lift);box-decoration-break:clone;-webkit-box-decoration-break:clone;border-radius:var(--k-r-xs)}
 .kw .kw-skip{position:absolute;right:max(28px, env(safe-area-inset-right,0px));bottom:calc(max(14px, env(safe-area-inset-bottom,0px)) + 120px);height:48px;padding:0 22px;border-radius:var(--k-r-m);background:color-mix(in srgb, var(--k-on-surface) 92%, transparent);color:var(--k-surface);font-weight:var(--k-weight-title);font-size:16px;display:flex;align-items:center;gap:8px;opacity:0;transform:translateY(12px);transition:opacity var(--k-t-fold),transform var(--k-t-seat) var(--k-spring);pointer-events:none;overflow:hidden}
 .kw .kw-skip.kw-on{opacity:1;transform:none;pointer-events:auto}
-.kw .kw-skip::before{content:"";position:absolute;inset:0;transform:scaleX(var(--left,1));transform-origin:left;background:color-mix(in srgb, var(--k-suo-deep) 18%, transparent);will-change:transform}
+.kw .kw-skip::before{content:"";position:absolute;inset:0;transform:scaleX(var(--left, 1));transform-origin:left;background:color-mix(in srgb, var(--k-suo-deep) 18%, transparent);will-change:transform}
 .kw .kw-skip>*{position:relative}
 .kw .kw-ripple{position:absolute;top:0;bottom:0;width:38%;display:grid;place-items:center;pointer-events:none;opacity:0}
 .kw .kw-ripple.kw-l{left:0;border-radius:0 50% 50% 0 / 0 50% 50% 0}
@@ -647,7 +646,7 @@
 .kw .kw-stats-x{position:absolute;right:6px;top:4px;background:none;border:0;color:var(--k-faint);font-size:18px;cursor:pointer}
 
 .kw .kw-floats{position:absolute;right:max(36px, env(safe-area-inset-right,0px));bottom:150px;width:120px;height:0;z-index:5;pointer-events:none}
-.kw .kw-floats span{position:absolute;bottom:0;right:var(--x,0);display:grid;justify-items:center;font-size:34px;line-height:1;animation:kw-float 2.8s var(--k-ease-settle) forwards}
+.kw .kw-floats span{position:absolute;bottom:0;right:var(--x, 0);display:grid;justify-items:center;font-size:34px;line-height:1;animation:kw-float 2.8s var(--k-ease-settle) forwards}
 .kw .kw-floats small{font-size:11px;font-weight:var(--k-weight-label);color:var(--k-on-surface-variant);margin-top:4px;text-shadow:0 1px 4px color-mix(in srgb, var(--k-scrim) 80%, transparent)}
 @keyframes kw-float{0%{transform:translateY(0) scale(.5);opacity:0}12%{transform:translateY(-20px) scale(1.1);opacity:1}70%{opacity:1}100%{transform:translateY(-240px) scale(1);opacity:0}}
 @media (prefers-reduced-motion:reduce){.kw .kw-floats span{animation-duration:1.6s}}
@@ -969,7 +968,7 @@
 /* The player's controls cast a soft shadow in their own shape, as on the phone, so they read on bright frames. */
 .kw .kw-p-top .kw-ic,.kw .kw-p-mid .kw-ic,.kw .kw-p-bot .kw-ic{filter:drop-shadow(0 2px 4px color-mix(in srgb, var(--k-scrim) 60%, transparent))}
 .kw .kw-p-top,.kw .kw-p-mid,.kw .kw-p-bot{text-shadow:0 1px 6px color-mix(in srgb, var(--k-scrim) 70%, transparent)}
-.kw .kw-fr-recs q{display:block;margin-top:2px;color:var(--fg-1, inherit);font-style:italic}
+.kw .kw-fr-recs q{display:block;margin-top:2px;color:inherit;font-style:italic}
 
 /* Progress is the ink wave (InkWave), as on the phone; over a picture it's light, with a shadow to read on any frame. */
 .kw .kw-th .kw-bar,.kw .kw-fr-shot .kw-bar,.kw .kw-frpop-what .kw-bar{color:var(--k-on-surface);filter:drop-shadow(0 1px 2px color-mix(in srgb, var(--k-scrim) 70%, transparent))}

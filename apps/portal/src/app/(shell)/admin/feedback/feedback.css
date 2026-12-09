@@ -51,7 +51,7 @@
 .fb-reply-said b { font-weight: var(--k-weight-title); font-size: 15px; }
 .fb-reply-said p { margin: 0; font-size: 14px; color: var(--k-on-surface-variant); white-space: pre-wrap; }
 .fb-state { justify-self: start; padding: 3px 10px; border-radius: 999px; font: var(--k-weight-label) 12px/1.4 var(--k-face-label); background: var(--k-tertiary-container); color: var(--k-on-tertiary-container); }
-.fb-reply.is-ignored .fb-state { background: var(--surface-variant, var(--sc-high)); color: var(--k-on-surface-variant); }
+.fb-reply.is-ignored .fb-state { background: var(--k-container-high); color: var(--k-on-surface-variant); }
 .fb-reply.is-sent .fb-reply-acts { flex: none; }
 /* Where an entry was left, on its row; one dealt with sits back. */
 .fb-status { flex: none; padding: 3px 10px; border-radius: 999px; font: var(--k-weight-label) 12px/1.4 var(--k-face-label); background: var(--k-tertiary-container); color: var(--k-on-tertiary-container); }

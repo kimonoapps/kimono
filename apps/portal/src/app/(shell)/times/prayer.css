@@ -8,14 +8,14 @@
 .kp{
   --k-primary:var(--k-app-accent); --k-on-primary:#fffdf8;
   /* The accent as ink: deep enough to read on paper by day, pale enough by night. */
-  --mark:color-mix(in srgb,var(--primary) 78%,var(--fg)); --bleed:var(--primary);
-  --tint:color-mix(in srgb,var(--primary) 16%,var(--surface));
+  --mark:color-mix(in srgb,var(--k-primary) 78%,var(--k-on-surface)); --bleed:var(--k-primary);
+  --tint:color-mix(in srgb,var(--k-primary) 16%,var(--k-container));
   --gutter:clamp(16px,3vw,40px);
   position:relative; height:calc(100dvh - 16px); margin:8px 8px 8px 0; border-radius:16px; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;
   background:var(--k-container-low); color:var(--k-on-surface); font-family:var(--k-face-body); font-size:16px; line-height:1.45; -webkit-font-smoothing:antialiased;
 }
-:root[data-theme="dark"] .kp{--mark:color-mix(in srgb,var(--primary) 45%,var(--fg));--bleed:var(--mark)}
-@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .kp{--mark:color-mix(in srgb,var(--primary) 45%,var(--fg));--bleed:var(--mark)} }
+:root[data-theme="dark"] .kp{--mark:color-mix(in srgb,var(--k-primary) 45%,var(--k-on-surface));--bleed:var(--mark)}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .kp{--mark:color-mix(in srgb,var(--k-primary) 45%,var(--k-on-surface));--bleed:var(--mark)} }
 @media (max-width:759px){ .kp{ height:auto; min-height:100dvh; margin:0; border-radius:0; overflow:visible } }
 .kp *,.kp *::before,.kp *::after{box-sizing:border-box}
 .kp :where(h1,h2,h3,p){margin:0;letter-spacing:normal;color:inherit;font-size:inherit;font-weight:inherit}
