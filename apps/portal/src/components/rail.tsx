@@ -238,5 +238,5 @@ function PinMenu({ x, y, label, onClose, children }: { x: number; y: number; lab
 
 /** Kimono's ink branch, small, for the top of the rail. */
 function Branch() {
-  return <svg viewBox="1 12 111 106" aria-hidden="true"><path fill="currentColor" d={KIMONO_BRANCH_PATH}/></svg>;
+  return <svg viewBox="1 12 111 106" aria-hidden="true"><path fill="currentColor" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" d={KIMONO_BRANCH_PATH}/></svg>;
 }
