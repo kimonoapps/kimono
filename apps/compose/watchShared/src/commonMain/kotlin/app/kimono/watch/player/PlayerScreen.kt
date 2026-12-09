@@ -286,6 +286,23 @@ fun PlayerScreen(
         })
         onDispose { stop() }
     }
+    /* "Watching …" on Discord, when the person turned it on: what's on, and where, every few seconds (a seek moves its clock). */
+    val discord = app.kimono.watch.LocalWatch.current.discord
+    if (discord != null) {
+        DisposableEffect(discord) { onDispose { discord.show(null) } }
+        LaunchedEffect(discord) {
+            while (isActive) {
+                val s = vm.state.value
+                val page = s.page
+                discord.show(if (page == null || s.loading) null else app.kimono.watch.NowWatching(
+                    title = page.title.name,
+                    detail = if (s.isFilm) null else listOfNotNull(s.label, s.current?.name?.takeIf { it.isNotBlank() }).joinToString(" · ").ifBlank { null },
+                    art = page.title.poster,
+                    position = engine.position, duration = engine.duration, playing = engine.playing || engine.playWhenReady))
+                delay(3000)
+            }
+        }
+    }
     /* Where playback is, four times a second. */
     LaunchedEffect(Unit) {
         while (isActive) {
