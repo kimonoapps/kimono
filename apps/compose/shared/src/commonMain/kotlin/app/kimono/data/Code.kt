@@ -485,6 +485,8 @@ class Code(private val session: Session, private val platform: Platform? = null)
         platform?.readKept(STATE)?.let { text ->
             runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull()?.forEach { (key, value) -> (value as? JsonPrimitive)?.content?.let { state[key] = it } }
         }
+        /* An older version kept the last chat between launches. */
+        keep("last-chat", null)
     }
 
     /*
@@ -506,11 +508,13 @@ class Code(private val session: Session, private val platform: Platform? = null)
         }
     }
     /** Forgets everything kept about one chat, once it's deleted. */
-    fun forgetChat(id: String) { state.keys.filter { it.endsWith(":$id") }.forEach { keep(it, null) }; if (state[LAST_CHAT] == id) keep(LAST_CHAT, null) }
-    /** The chat open last, which Kimono AI opens on; null for none, or once it's gone. */
-    var lastChat: String?
-        get() = state[LAST_CHAT]
-        set(id) = keep(LAST_CHAT, id)
+    fun forgetChat(id: String) { state.keys.filter { it.endsWith(":$id") }.forEach { keep(it, null) }; if (lastChat == id) lastChat = null }
+    /**
+     * The chat open last in this run of the app, which Kimono AI goes back to as you move between
+     * apps; null for none, or once it's gone. Not kept between launches: opened afresh, Kimono AI
+     * starts on a new chat.
+     */
+    var lastChat: String? = null
     suspend fun chooseModel(m: String) { _model.value = m; platform?.keep("kimono.ai.model", m) }
     suspend fun chooseEffort(e: String) { _effort.value = e; platform?.keep("kimono.ai.effort", e) }
 
@@ -920,7 +924,6 @@ class Code(private val session: Session, private val platform: Platform? = null)
         const val MAX_FILES = 20
         const val LARGEST_ATTACHMENT = 4L * 1024 * 1024 * 1024
         const val APP_ID = "kimono-code"
-        private const val LAST_CHAT = "last-chat"
     }
 }
 

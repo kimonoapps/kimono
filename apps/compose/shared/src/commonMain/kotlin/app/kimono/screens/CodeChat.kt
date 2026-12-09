@@ -184,7 +184,13 @@ import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.layout
+import app.kimono.ui.sideways
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.key
@@ -622,17 +628,26 @@ private fun ChatBody(code: Code, drive: Drive, platform: Platform, marks: AiMark
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     /* Swiping the conversation left slides it over to show when each message was sent, as in Messages; let go and it slides back. */
     val reveal = remember { androidx.compose.animation.core.Animatable(0f) }
+    val sidewaysTouch = remember { app.kimono.ui.SidewaysTouch() }
     val shownAt = remember(flat.size) { now() }
     /* A tap on the conversation itself (not on something in it) puts the keyboard away, ending a rename as tapping away does on the website. */
     Column(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { focusManager.clearFocus() }) }) {
         /* Measured, so on an iPad the conversation stays a readable column, centred, while it still scrolls from either edge. */
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) {
             val reach = 72.dp.toPx()
-            detectHorizontalDragGestures(
-                onDragEnd = { scope.launch { reveal.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = .8f)) } },
-                onDragCancel = { scope.launch { reveal.animateTo(0f) } },
-            ) { change, dx -> if (dx < 0 || reveal.value > 0f) { change.consume(); scope.launch { reveal.snapTo((reveal.value - dx / reach).coerceIn(0f, 1f)) } } }
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                /* A touch on a wide table, code or maths is that block's, to scroll it sideways: the times stay put. */
+                if (sidewaysTouch.held) return@awaitEachGesture
+                val start = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
+                horizontalDrag(start.id) { change ->
+                    val dx = change.positionChange().x
+                    if (dx < 0 || reveal.value > 0f) { change.consume(); scope.launch { reveal.snapTo((reveal.value - dx / reach).coerceIn(0f, 1f)) } }
+                }
+                scope.launch { reveal.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = .8f)) }
+            }
         }) {
+            androidx.compose.runtime.CompositionLocalProvider(app.kimono.ui.LocalSidewaysTouch provides sidewaysTouch) {
             val side = app.kimono.ui.gutter(maxWidth, app.kimono.ui.Readable.Text, least = 16.dp)
             LazyColumn(state = list, contentPadding = PaddingValues(horizontal = side, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize().keyboardAwayOnDrag()) {
                 if (items.isEmpty() && !w.running) item(key = "empty") { Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { InkLoader() } }
@@ -666,6 +681,7 @@ private fun ChatBody(code: Code, drive: Drive, platform: Platform, marks: AiMark
                 shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, shadowElevation = 2.dp,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
             ) { Text("Latest ↓", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)) }
+            }
         }
         /* The composer lines up under the conversation's column (its own 16dp sides included). */
         if (w.canWrite) Box(Modifier.readable(app.kimono.ui.Readable.Text + 32.dp)) { Composer(code, drive, platform, marks, w, lastContext, usageTop, standIn = asked?.takeIf { it.question.id != sentQuestion && !w.running }?.let { draft -> @Composable {
@@ -784,14 +800,39 @@ private fun Working(code: Code, doing: CodeEvent.Phase?, artifact: Boolean) {
         }
         else -> null
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.heightIn(min = 26.dp).semantics(mergeDescendants = true) { contentDescription = words ?: "Working" }) {
+    /* With nothing in particular to report, a word for its thinking, changing every few seconds. */
+    val thought = if (words == null) thinkingWord() else null
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.heightIn(min = 26.dp).semantics(mergeDescendants = true) { contentDescription = words ?: thought ?: "Working" }) {
         androidx.compose.material3.LoadingIndicator(Modifier.size(20.dp), color = MaterialTheme.colorScheme.primary)
         androidx.compose.animation.AnimatedContent(
-            targetState = words,
+            targetState = words ?: thought,
             transitionSpec = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) },
             label = "now",
-        ) { w -> if (w != null) Text(w, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        ) { w ->
+            when {
+                w == null -> {}
+                w == words -> Text(w, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else -> NowWords("thinking", w)
+            }
+        }
     }
+}
+
+/* What its thinking is called while it has nothing else to say: one at a time, as Claude announces its own. */
+private val thinkingWords = listOf(
+    "Thinking", "Reckoning", "Pondering", "Mulling", "Musing", "Considering", "Ruminating", "Deliberating", "Contemplating",
+    "Puzzling", "Cogitating", "Noodling", "Percolating", "Brewing", "Simmering", "Marinating", "Weaving", "Untangling",
+    "Figuring", "Conjuring", "Divining", "Wondering", "Stewing", "Dreaming up",
+)
+
+/** The word for now: Thinking first, then another every few seconds, never the same twice running. */
+@Composable
+private fun thinkingWord(): String {
+    var at by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) { delay(3200); at = (at + 1 + kotlin.random.Random.nextInt(thinkingWords.size - 1)) % thinkingWords.size }
+    }
+    return thinkingWords[at] + "…"
 }
 
 /* Thinking is the working ink, a little toward ai (indigo). */
@@ -1381,7 +1422,7 @@ private fun ToolRow(code: Code, marks: AiMarks, call: ToolCall, open: (String) -
 /** What a write or an edit changed, as "+ added" and "- removed" lines. */
 @Composable
 private fun DiffLines(lines: List<String>, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Urushi).verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Urushi).verticalScroll(rememberScrollState()).sideways().padding(vertical = 8.dp)) {
         Column {
             lines.forEach { line ->
                 val add = line.startsWith("+ "); val del = line.startsWith("- ")
@@ -2329,7 +2370,7 @@ private fun Changes(code: Code, w: CodeWorkspace, lastSeq: Long) {
 
 @Composable
 internal fun Lacquer(text: String, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Urushi).verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp)) {
+    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Urushi).verticalScroll(rememberScrollState()).sideways().padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(text, fontFamily = mono, fontSize = 12.sp, color = Kata.urushiText, softWrap = false)
     }
 }
@@ -2437,14 +2478,29 @@ private fun MdText(text: String, style: TextStyle, codeBg: Color, link: Color, m
     val content = remember(maths, measurer, dark) {
         maths.withIndex().mapNotNull { (k, tex) -> measurer.inlineContent("\\textstyle ${mathSource(tex)}", config, dark)?.let { "math$k" to it } }.toMap()
     }
-    Text(annotated, style = style, inlineContent = content + tipContent, modifier = modifier)
+    /* Maths wider than the line can't wrap: the paragraph takes that width and scrolls sideways, so its end can be read. */
+    val widest = content.values.maxOfOrNull { it.placeholder.width }
+    val fontSize = style.fontSize
+    Text(annotated, style = style, inlineContent = content + tipContent, modifier = modifier
+        .layout { measurable, constraints ->
+            /* its room, handed down as a least width through the scroll, which lifts the most */
+            val placed = measurable.measure(if (constraints.hasBoundedWidth) constraints.copy(minWidth = constraints.maxWidth) else constraints)
+            layout(placed.width, placed.height) { placed.place(0, 0) }
+        }
+        .sideways()
+        .layout { measurable, constraints ->
+            val maths = widest?.let { if (it.isEm) it.value * fontSize.toPx() else if (it.isSp) it.toPx() else 0f } ?: 0f
+            val room = constraints.minWidth
+            val placed = measurable.measure(if (room > 0) constraints.copy(minWidth = 0, maxWidth = maxOf(room, kotlin.math.ceil(maths).toInt())) else constraints)
+            layout(placed.width, placed.height) { placed.place(0, 0) }
+        })
 }
 
 /** Maths on a line of its own: centred, scrolling sideways when wide. */
 @Composable
 private fun MathBlock(tex: String, style: TextStyle) {
     val config = remember(style.fontSize, style.color) { mathConfig(style) }
-    Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().sideways().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
         Latex(mathSource(tex.trim()), config = config)
     }
 }
@@ -2586,7 +2642,7 @@ private fun Markdown(source: String, fadeTail: Boolean = false, tip: Boolean = f
                             if (!cells.all { Regex("^:?-{2,}:?$").matches(it) }) rows += cells
                             i++
                         }
-                        Column(Modifier.horizontalScroll(rememberScrollState()).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))) {
+                        Column(Modifier.sideways().border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))) {
                             rows.forEachIndexed { r, row ->
                                 Row(Modifier.background(if (r == 0) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent)) {
                                     row.forEach { cell -> MdText(cell, MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface, fontWeight = if (r == 0) FontWeight.SemiBold else null), codeBg, link, Modifier.width(130.dp).padding(horizontal = 10.dp, vertical = 7.dp)) }
