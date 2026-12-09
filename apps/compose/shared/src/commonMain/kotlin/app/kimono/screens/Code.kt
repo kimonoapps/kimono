@@ -62,7 +62,6 @@ import androidx.compose.material3.Text
 import app.kimono.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -518,7 +517,7 @@ private class Held(val name: String, val size: Long, val file: PickedFile? = nul
  * Under it, the person's own use, and a few apps they could connect.
  */
 @Composable
-fun NewChatScreen(code: Code, drive: Drive, platform: Platform, admin: Boolean, folderId: String?, back: () -> Unit, menu: (() -> Unit)? = null, name: String? = null, open: (String) -> Unit, started: (CodeWorkspace) -> Unit) {
+fun NewChatScreen(code: Code, drive: Drive, platform: Platform, admin: Boolean, folderId: String?, back: () -> Unit, menu: (() -> Unit)? = null, open: (String) -> Unit, started: (CodeWorkspace) -> Unit) {
     val scope = rememberCoroutineScope()
     var onProject by remember { mutableStateOf(admin && code.workOnProject) }
     var repos by remember { mutableStateOf<List<CodeRepository>?>(null) }
@@ -597,8 +596,7 @@ fun NewChatScreen(code: Code, drive: Drive, platform: Platform, admin: Boolean, 
         /* As in any chat, the box sits at the bottom, over the keyboard; what's above it scrolls. */
         Column(Modifier.padding(padding).fillMaxSize().imePadding()) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (onProject) Text("What should we build?", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 8.dp))
-            else Introduction(platform, name)
+            Text(if (onProject) "What should we build?" else "What can I do for you?", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 8.dp))
             if (folder != null && !onProject) Note("folder", "In ${folder!!.name}")
             if (onProject) {
                 if (naming != null || repos?.isEmpty() == true) {
@@ -682,30 +680,6 @@ fun NewChatScreen(code: Code, drive: Drive, platform: Platform, admin: Boolean, 
     if (choosing) FromDriveSheet(drive, onDismiss = { choosing = false }) { nodes ->
         choosing = false
         nodes.take(Code.MAX_FILES - held.size).forEach { held += Held(it.name, it.size, node = it.id) }
-    }
-}
-
-/**
- * Its introduction, at the head of a new chat: a greeting for the hour, who it is and what it
- * does, then its question. It settles in each time the screen opens, so Kimono AI greets you
- * whenever the app starts.
- */
-@Composable
-private fun Introduction(platform: Platform, name: String?) {
-    val hello = remember(name) {
-        val at = now()
-        val greeting = when ((((at + platform.utcOffsetMillis(at)) / 3_600_000) % 24).toInt()) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
-        if (name != null) "$greeting, $name." else "$greeting."
-    }
-    val shown = remember { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(Unit) { shown.animateTo(1f, androidx.compose.animation.core.tween(600)) }
-    Column(
-        Modifier.padding(top = 8.dp).graphicsLayer { alpha = shown.value; translationY = (1f - shown.value) * 12.dp.toPx() },
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(hello, style = MaterialTheme.typography.headlineMedium)
-        Text("I’m Kimono AI. Ask me anything, hand me files to work on, or have me make something for you: a document, a picture, an app.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("What can I do for you?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
     }
 }
 

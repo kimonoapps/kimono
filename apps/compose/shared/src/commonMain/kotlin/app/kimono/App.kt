@@ -265,7 +265,7 @@ private fun SignedIn(session: Session, platform: Platform, profile: AccountProfi
         nav.navigate(to) { if (swap && here in chats) popUpTo(here!!) { inclusive = true }; launchSingleTop = true }
     }
     /* Kimono's own apps open their screens here when the phone has them; anything else, its phone app or its website. */
-    /* Kimono AI opens on a new chat, with its introduction; once you've been in a chat this run, on that chat. */
+    /* Kimono AI opens on a new chat; once you've been in a chat this run, on that chat. */
     fun aiHome() { val last = code.lastChat; if (last != null) goTab("code/$last") else goTab("code") }
     fun openApp(target: app.kimono.data.LauncherApp) {
         when {
@@ -376,7 +376,7 @@ private fun SignedIn(session: Session, platform: Platform, profile: AccountProfi
             composable("code") {
                 AppAccentTheme(aiAccent()) {
                     AiDrawer(code, admin, null, ::aiGo) { menu ->
-                        app.kimono.screens.NewChatScreen(code, model.drive, platform, admin, null, back = { nav.popBackStack() }, menu = menu, name = me?.name?.substringBefore(' ')?.takeIf { it.isNotBlank() }, open = ::aiGo) { made ->
+                        app.kimono.screens.NewChatScreen(code, model.drive, platform, admin, null, back = { nav.popBackStack() }, menu = menu, open = ::aiGo) { made ->
                             nav.navigate("code/${made.id}") { popUpTo("code") { inclusive = true } }
                         }
                     }
