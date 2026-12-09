@@ -918,7 +918,7 @@ const links = EditorView.domEventHandlers({
 const look = EditorView.theme({
   "&": { color: "var(--k-on-surface)", backgroundColor: "transparent", fontSize: "16px" },
   "&.cm-focused": { outline: "none" },
-  ".cm-scroller": { fontFamily: "var(--k-sans)", lineHeight: "1.65", overflow: "visible" },
+  ".cm-scroller": { fontFamily: "var(--k-face-body)", lineHeight: "1.65", overflow: "visible" },
   ".cm-content": { padding: "0 0 30vh", caretColor: "var(--k-app-accent)" },
   ".cm-line": { padding: "0" },
   ".cm-cursor": { borderLeftColor: "var(--k-app-accent)", borderLeftWidth: "2px" },
