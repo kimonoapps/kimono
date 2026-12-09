@@ -430,7 +430,7 @@ code, pre, kbd { font-family: var(--k-face-mono); font-variant-numeric: tabular-
 /* A sakura sun over faint seigaiha waves, inside a thin frame, on four
    bands of kimono colour. */
 .login-art { min-height: 100vh; position: relative; overflow: hidden; background: #f5dfe3; } /* kata: art */
-.login-art::before { position: absolute; inset: 0; content: ""; opacity: .25; background: radial-gradient(circle at 50% 100%, transparent 0 34px, var(--k-plum) 35px 36px, transparent 37px 49px, var(--k-plum) 50px 51px, transparent 52px) 0 0/72px 36px; }
+.login-art::before { position: absolute; inset: 0; content: ""; opacity: .25; background: radial-gradient(circle at 50% 100%, transparent 0 34px, #4e2b37 35px 36px, transparent 37px 49px, #4e2b37 50px 51px, transparent 52px) 0 0/72px 36px; } /* kata: art */
 .login-art::after { position: absolute; inset: 7%; border: 1px solid rgba(43, 29, 34, .16); content: ""; } /* kata: art */
 .sun-disc { position: absolute; width: min(27vw, 390px); aspect-ratio: 1; top: 48%; left: 51%; border-radius: 50%; background: color-mix(in srgb, var(--k-sakura) 82%, white); box-shadow: 0 0 0 30px color-mix(in srgb, var(--k-paper-lift) 18%, transparent); transform: translate(-50%, -50%); }
 /* The 404: the same sun, set behind the folds. */

@@ -232,6 +232,7 @@
   --k-faint: #b9a69f;
   --k-plum: #f2e1ca;
   --k-suo: #d06a82;
+  --k-on-accent: #2a1218;   /* night seals are pale, so their ink is dark */
   --k-suo-deep: #f2a7b8;
   --k-suo-pad: #5f2535;
   --k-suo-wash: #3a2229;
@@ -279,6 +280,7 @@
     --k-faint: #b9a69f;
     --k-plum: #f2e1ca;
     --k-suo: #d06a82;
+    --k-on-accent: #2a1218;   /* night seals are pale, so their ink is dark */
     --k-suo-deep: #f2a7b8;
     --k-suo-pad: #5f2535;
     --k-suo-wash: #3a2229;

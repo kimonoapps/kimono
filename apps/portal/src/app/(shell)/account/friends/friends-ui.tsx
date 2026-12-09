@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Glyph, InkBlot, InkPortraitFrame, Seal, type GlyphName, TINT } from "@kimono/ui";
+import { BackGlyph, Glyph, InkBlot, InkPortraitFrame, PageHeader, Seal, type GlyphName, TINT } from "@kimono/ui";
 import { Crossing, CrossingSeal } from "@/components/crossing";
 import { InkSheet } from "@/components/ink-sheet";
 import { JointSwitch } from "@/components/joint-switch";
@@ -141,7 +141,7 @@ export function FriendsView() {
   };
 
   return <div className="you fr">
-    <div className="fr-top"><Crossing kind="kakejiku" className="fr-back" href="/account" aria-label="Back"><LineIcon name="back" /></Crossing><h1>Friends</h1></div>
+    <PageHeader back={<Crossing kind="kakejiku" className="k-back" href="/account" aria-label="Back"><BackGlyph /></Crossing>} title="Friends" />
     {problem ? <p className="fr-problem" role="alert">{problem}</p> : null}
     {list?.asked.length ? <>
       <div className="label">Asked to be friends</div>
