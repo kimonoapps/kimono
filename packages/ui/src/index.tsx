@@ -15,6 +15,8 @@ export * from "./type";
 
 /* Identity — an app is a name and one accent; the rest is derived. */
 export * from "./accent";
+export * from "./theme";
+export * from "./accent-scope";
 export * from "./bloom";
 export * from "./ink";
 export * from "./ink-marks";

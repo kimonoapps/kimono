@@ -1,5 +1,5 @@
-import type { CSSProperties, ReactNode } from "react";
-import { accentRamp, AppLockup, type AppIdentity } from "@kimono/ui";
+import type { ReactNode } from "react";
+import { accentStyle, AppLockup, type AppIdentity } from "@kimono/ui";
 import "../../(shell)/code/code.css";
 
 /*
@@ -8,12 +8,7 @@ import "../../(shell)/code/code.css";
  * a slim bar above, and what the link opens below it.
  */
 export function LinkFrame({ app, actions, children }: { app: AppIdentity; actions?: ReactNode; children: ReactNode }) {
-  const ramp = accentRamp(app.accent);
-  const palette = {
-    "--k-app-base": ramp.deep,
-    "--k-app-tint": ramp.tint,
-  } as CSSProperties;
-  return <div className="app-frame in-app ai-share" style={palette}>
+  return <div className="app-frame in-app k-accent ai-share" style={accentStyle(app.accent)}>
     <header className="ai-share-bar"><AppLockup identity={app} />{actions ? <span className="ai-share-acts">{actions}</span> : null}</header>
     <main className="ai-share-main">{children}</main>
   </div>;

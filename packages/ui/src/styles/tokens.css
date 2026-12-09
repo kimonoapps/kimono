@@ -23,6 +23,7 @@
   /* pigments */
   --k-plum: #4e2b37;             /* Mincho display text and the wordmark */
   --k-on-wash: #4e2b37;          /* marks inside a watercolour wash: the wash stays pale by night, so this stays deep */
+  --k-wash-paper: #fff8f4;      /* the paper a watercolour wash bleeds into: pale by night too, so --k-on-wash reads on it */
   --k-suo: #a84d63;              /* the action colour: primary fill, focus, error text */
   --k-suo-deep: #7e3448;
   --k-suo-pad: #5f2535;          /* the ink pad a pressed seal sits on */
@@ -103,6 +104,9 @@
   /* The app's own colour, injected by the shell. Permitted on the bloom, the
      lockup name, the selection marker and an eight percent selection wash. */
   --k-app-accent: var(--k-suo);
+  /* its coloured text (softened by night) and its selection marker; an accent scope re-declares both */
+  --k-app-text: color-mix(in srgb, var(--k-app-accent) var(--k-app-ink), var(--k-night-ink));
+  --k-app-mark: var(--k-app-accent);
   /* how much of the app's colour is in its coloured text: all of it on paper, half by night (softened with cream) */
   --k-app-ink: 100%;
   /* Coloured text (suō, an app's accent): itself on paper; by night softened with cream to a rose that reads on the dark. */

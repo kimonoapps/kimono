@@ -19,13 +19,33 @@ export const INK = "#4e2b37";
  * The same values as tokens.css; read these rather than copying a hex.
  */
 export const TINT = {
-  suo: "#a84d63",
-  plum: "#4e2b37",
-  moss: "#5c7150",
-  secondary: "#74565c",
-  quiet: "#8a7c77",
-  inkSoft: "#5b524d",
+  suo: "var(--k-suo)",
+  plum: "var(--k-plum)",
+  moss: "var(--k-moss)",
+  secondary: "var(--k-secondary)",
+  quiet: "var(--k-faint)",
+  inkSoft: "var(--k-on-surface-variant)",
 } as const;
+
+/** The paper a mark drawn in the page washes towards: a Kata token (pale by night too, so the mark's ink reads). Standalone SVGs keep `#ffffff`. */
+export const INK_PAPER = "var(--k-wash-paper)";
+
+const isHex = (colour: string) => /^#[0-9a-f]{6}$/i.test(colour);
+
+/**
+ * `t` of the way from `a` to `b`. Two hexes mix to a hex, so an SVG served as a
+ * file (a bloom, a crest) stays plain; anything else (a Kata role) mixes in
+ * the browser, so the mark follows light and dark.
+ */
+export function inkMix(a: string, b: string, t: number) {
+  if (isHex(a) && isHex(b)) return mixHex(a, b, t);
+  return `color-mix(in srgb, ${a} ${Math.round((1 - t) * 1000) / 10}%, ${b})`;
+}
+
+/** An SVG paint: a presentation attribute for a hex or keyword, a style for a CSS value (attributes can't read var()). */
+export function paint(property: string, colour: string) {
+  return isHex(colour) || /^[a-z]+$/i.test(colour) ? `${property}="${colour}"` : `style="${property}:${colour}"`;
+}
 
 /** A small, seedable random source, so a mark is hand-drawn but stable between server and browser. */
 export function inkRandom(seed: number) {
@@ -59,13 +79,13 @@ export function inkFilters(unique: string, seed = 4) {
 }
 
 /** A wash: paper at the heart, the colour gathering towards the rim. */
-export function washGradient(id: string, light: string, mid: string, deep: string, cy = "75%") {
-  return `<radialGradient id="${id}" cx="50%" cy="${cy}" r="75%"><stop offset="0" stop-color="#fff8f4"></stop><stop offset=".5" stop-color="${light}"></stop><stop offset=".9" stop-color="${mid}"></stop><stop offset="1" stop-color="${deep}"></stop></radialGradient>`;
+export function washGradient(id: string, light: string, mid: string, deep: string, cy = "75%", paper = "#fff8f4") {
+  return `<radialGradient id="${id}" cx="50%" cy="${cy}" r="75%"><stop offset="0" ${paint("stop-color", paper)}></stop><stop offset=".5" ${paint("stop-color", light)}></stop><stop offset=".9" ${paint("stop-color", mid)}></stop><stop offset="1" ${paint("stop-color", deep)}></stop></radialGradient>`;
 }
 
 /** Attributes for a brush line: a little heavier or lighter each time, lifting off now and then. */
 export function brushAttributes(random: InkRandom, unique: string, weight = 1, colour = INK) {
-  return `fill="none" stroke="${colour}" stroke-width="${(between(random, 2.2, 3.2) * weight).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${between(random, 70, 120).toFixed(0)} ${between(random, 4, 9).toFixed(0)}" opacity=".85" filter="url(#ink-brush-${unique})"`;
+  return `fill="none" ${paint("stroke", colour)} stroke-width="${(between(random, 2.2, 3.2) * weight).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${between(random, 70, 120).toFixed(0)} ${between(random, 4, 9).toFixed(0)}" opacity=".85" filter="url(#ink-brush-${unique})"`;
 }
 
 /** An open brush ring round (50, 50): an ensō with a gap where the brush lifted. */
@@ -111,7 +131,7 @@ export function petalPathInk(random: InkRandom) {
 /** One whole inked petal as an <svg>, washed in `colour`. */
 export function petalSvg(seed: number, colour = "#c75f78") {
   const random = inkRandom(seed), unique = `p${seed.toString(36)}`, d = petalPathInk(random);
-  return `<svg viewBox="0 0 100 100" aria-hidden="true" style="overflow:visible"><defs>${inkFilters(unique, 3 + seed % 40)}${washGradient(`g-${unique}`, mixHex(colour, "#ffffff", .78), mixHex(colour, "#ffffff", .5), mixHex(colour, "#ffffff", .15), "80%")}</defs>`
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" style="overflow:visible"><defs>${inkFilters(unique, 3 + seed % 40)}${washGradient(`g-${unique}`, inkMix(colour, "#ffffff", .78), inkMix(colour, "#ffffff", .5), inkMix(colour, "#ffffff", .15), "80%")}</defs>`
     + `<path d="${d}" fill="url(#g-${unique})" filter="url(#ink-wash-${unique})" opacity=".95"></path><path d="${d}" ${brushAttributes(random, unique)}></path></svg>`;
 }
 

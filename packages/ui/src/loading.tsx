@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cx } from "./cx";
-import { inkBrushD, inkFilters, inkRandom, mixHex, washGradient, type InkPoint } from "./ink";
+import { inkBrushD, inkFilters, inkMix, inkRandom, washGradient, INK_PAPER, type InkPoint } from "./ink";
 
 /*
  * How Kimono waits (docs/design-system.md, "Waiting"):
@@ -75,10 +75,10 @@ export function MorphLoader({ tone = "wash", ink, label = "Loading", className }
     {tone === "wash"
       ? <>
           <defs dangerouslySetInnerHTML={{ __html: inkFilters(unique, 21) + (ink
-            ? washGradient(`lw-${unique}`, mixHex(ink, "#ffffff", .62), mixHex(ink, "#ffffff", .22), mixHex(ink, "#000000", .22), "60%")
+            ? washGradient(`lw-${unique}`, inkMix(ink, INK_PAPER, .62), inkMix(ink, INK_PAPER, .22), inkMix(ink, "black", .22), "60%", INK_PAPER)
             : washGradient(`lw-${unique}`, "#eab0be", "#cf7088", "#8f3c52", "60%")) }}/>
           <path className="shape" d={first} fill={`url(#lw-${unique})`} filter={`url(#ink-wash-${unique})`} opacity=".95"/>
-          <path className="shape" d={first} fill="none" stroke={ink ? mixHex(ink, "#000000", .45) : "#4e2b37"} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="70 4" opacity=".8" filter={`url(#ink-fine-${unique})`}/>
+          <path className="shape" d={first} fill="none" style={{ stroke: ink ? inkMix(ink, "black", .45) : "var(--k-plum)" }} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="70 4" opacity=".8" filter={`url(#ink-fine-${unique})`}/>
         </>
       : <path className="shape" d={first} fill="currentColor"/>}
   </svg>;

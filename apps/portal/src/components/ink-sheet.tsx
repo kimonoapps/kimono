@@ -2,9 +2,8 @@
 
 import { useEffect, useId, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { blotPath, inkFilters, inkRandom, InkBlot } from "@kimono/ui";
+import { blotPath, inkFilters, inkRandom, InkBlot, theme } from "@kimono/ui";
 import { LineIcon, type LineIconName } from "./line-icon";
-import { useAppTint } from "./app-tint";
 
 function seedOf(text: string) {
   let hash = 2166136261;
@@ -27,7 +26,7 @@ export function InkSheet({ title, icon, tint: given, onClose, actions, children,
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  const app = useAppTint();
+  const app = theme.accent.value;
   const tint = given ?? app;
   const unique = useId().replaceAll(":", "");
   const random = inkRandom(seedOf(`bleed:${title}`));

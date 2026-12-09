@@ -191,65 +191,8 @@
 @media (max-width: 720px) { .app-offer-card { grid-template-columns: auto minmax(0, 1fr); } .app-offer-card .k-seal { display: none; } }
 
 /* Coloured text in the app's own colour (a link, the lockup name, a current room). */
-.app-frame { --k-app-text: color-mix(in srgb, var(--k-app-accent) var(--k-app-ink), var(--k-night-ink)); }
 
-/* ── inside an app, the app's colour takes the pink roles ──
-   Home, You and Admin are the house and wear suō. Inside Code, Drive, Tools or
-   VPN, every tint, link, selection and seal comes from that app's own colour,
-   so nothing on the page is pink beside teal. Danger stays suō-deep. */
-.app-frame.in-app {
-  --k-app-accent: var(--k-app-base);
-  --k-suo: color-mix(in srgb, var(--k-app-accent) 88%, var(--k-ink));
-  --k-primary-container: color-mix(in srgb, var(--k-app-accent) 16%, var(--k-container-lowest));
-  --k-on-primary-container: color-mix(in srgb, var(--k-app-accent) 62%, var(--k-ink));
-  --k-secondary-container: color-mix(in srgb, var(--k-app-accent) 11%, var(--k-container-lowest));
-  --k-on-secondary-container: color-mix(in srgb, var(--k-app-accent) 55%, var(--k-ink));
-  --k-app-mark: var(--k-app-accent);
-  --k-accent: var(--k-app-accent);
-  --k-accent-deep: color-mix(in srgb, var(--k-app-accent) 82%, var(--k-ink));
-  --k-accent-pale: var(--k-app-tint, var(--k-sakura-wash));
-  --k-primary: var(--k-suo);
-}
-
-/* By night the app's deep colour is too dark to mix from: every role is
-   rebuilt from its hue at light tones, so even Drive's indigo reads on the
-   dark; seals go pale with dark ink on them, as Material does by night. */
-/* The app's colour itself is lifted too, so every rule that mixes from it
-   (a tone, a wash, a marker) starts from a colour that reads on the dark. */
-:root[data-theme="dark"] .app-frame.in-app {
-  --k-app-accent: oklch(from var(--k-app-base) .72 .11 h);
-  --k-app-tone: oklch(from var(--k-app-base) .38 .06 h);
-  --k-app-tone-deep: oklch(from var(--k-app-base) .44 .07 h);
-  --k-suo: oklch(from var(--k-app-base) .76 .12 h);
-  --k-on-accent: oklch(from var(--k-app-accent) .2 .04 h);
-  --k-accent: var(--k-suo);
-  --k-accent-deep: oklch(from var(--k-app-accent) .68 .12 h);
-  --k-accent-pale: oklch(from var(--k-app-accent) .44 .07 h);
-  --k-primary-container: oklch(from var(--k-app-accent) .54 .1 h);
-  --k-on-primary-container: oklch(from var(--k-app-accent) .96 .03 h);
-  --k-secondary-container: oklch(from var(--k-app-accent) .48 .05 h);
-  --k-on-secondary-container: oklch(from var(--k-app-accent) .96 .03 h);
-  --k-app-text: oklch(from var(--k-app-accent) .86 .08 h);
-  --k-app-mark: var(--k-suo);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .app-frame.in-app {
-    --k-app-accent: oklch(from var(--k-app-base) .72 .11 h);
-    --k-app-tone: oklch(from var(--k-app-base) .38 .06 h);
-    --k-app-tone-deep: oklch(from var(--k-app-base) .44 .07 h);
-    --k-suo: oklch(from var(--k-app-base) .76 .12 h);
-  --k-on-accent: oklch(from var(--k-app-accent) .2 .04 h);
-    --k-accent: var(--k-suo);
-    --k-accent-deep: oklch(from var(--k-app-accent) .68 .12 h);
-    --k-accent-pale: oklch(from var(--k-app-accent) .44 .07 h);
-    --k-primary-container: oklch(from var(--k-app-accent) .54 .1 h);
-    --k-on-primary-container: oklch(from var(--k-app-accent) .96 .03 h);
-    --k-secondary-container: oklch(from var(--k-app-accent) .48 .05 h);
-    --k-on-secondary-container: oklch(from var(--k-app-accent) .96 .03 h);
-    --k-app-text: oklch(from var(--k-app-accent) .86 .08 h);
-    --k-app-mark: var(--k-suo);
-  }
-}
+/* Inside an app, the app's colour takes the pink roles: Kata's `.k-accent` scope (styles/accent.css). */
 
 /* Inside an app the page is the same paper as Home, so moving between them
    never changes the ground under you; only the accent roles above change. */

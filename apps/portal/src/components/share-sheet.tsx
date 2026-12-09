@@ -1,8 +1,7 @@
 "use client";
 
-import { Choice, cx, InkBlot, Seal } from "@kimono/ui";
+import { Choice, cx, InkBlot, Seal, theme, TINT } from "@kimono/ui";
 import { useState, type ReactNode } from "react";
-import { useAppTint } from "./app-tint";
 import { InkSheet } from "./ink-sheet";
 import { LineIcon } from "./line-icon";
 import { usePeopleBook, type Person } from "./people-search";
@@ -71,7 +70,7 @@ export function ShareSheet({ name, me, owner, people, through = [], lead, canCha
   loading?: boolean;
   onClose: () => void;
 }) {
-  const tint = useAppTint();
+  const tint = theme.accent.value;
   const book = usePeopleBook();
   const [copied, setCopied] = useState(false);
   const isMe = (u: string) => u.toLowerCase() === me.toLowerCase();
@@ -121,7 +120,7 @@ export function ShareSheet({ name, me, owner, people, through = [], lead, canCha
       {link && canChange ? <section className={cx("share-general", `is-${stage}`)} aria-label="General access">
         <h4>General access</h4>
         <div className="share-general-row">
-          <InkBlot tint={stage === "only" ? "#8a8079" : tint} seed={`link:${stage}`} className="share-general-mark">
+          <InkBlot tint={stage === "only" ? TINT.quiet : tint} seed={`link:${stage}`} className="share-general-mark">
             <LineIcon name={stage === "only" ? "lock" : stage === "some" ? "people" : "link"} />
           </InkBlot>
           <div className="share-general-say">
