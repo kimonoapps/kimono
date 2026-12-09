@@ -2,8 +2,7 @@
 .kimono-read h1 { margin: 0 0 6px; }
 .kimono-read .lede { color: var(--k-on-surface-variant); margin: 0 0 22px; }
 .kimono-read ol { padding-left: 22px; display: grid; gap: 14px; margin: 0 0 26px; }
-.kimono-read .code { font: var(--k-weight-mono) 32px/1.2 var(--k-face-mono); letter-spacing: 0.2em; text-align: center; padding: 14px; border-radius: 14px; background: rgba(0,0,0,.05); margin: 0 0 18px; }
+.kimono-read .code { font: var(--k-weight-mono) 32px/1.2 var(--k-face-mono); letter-spacing: 0.2em; text-align: center; padding: 14px; border-radius: var(--k-r-l); background: color-mix(in srgb, var(--k-scrim) 5%, transparent); margin: 0 0 18px; }
 .kimono-read form { display: grid; gap: 12px; }
-.kimono-read input[type=text] { font: inherit; font-size: 20px; letter-spacing: 0.15em; text-transform: uppercase; padding: 12px 14px; border-radius: 12px; border: 1px solid #bbb; background: transparent; color: inherit; }
-.kimono-read .go { display: block; text-align: center; padding: 14px; border-radius: 999px; background: var(--k-primary); color: var(--k-on-primary); text-decoration: none; font-weight: var(--k-weight-title); }
+.kimono-read input[type=text] { font: inherit; font-size: 20px; letter-spacing: 0.15em; text-transform: uppercase; padding: 12px 14px; border-radius: var(--k-r-m); border: 1px solid var(--k-hair-deep); background: transparent; color: inherit; }
 .kimono-read .note { font-size: 14px; color: var(--k-on-surface-variant); margin-top: 14px; }

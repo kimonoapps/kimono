@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Seal } from "@kimono/ui";
+import { Seal, SealLink } from "@kimono/ui";
 import { auth } from "@/auth";
 import { approvePairing, pairingFor, ReadProblem } from "@/lib/kimono-read";
 import "../read.css";
@@ -32,7 +32,7 @@ export default async function PairPage({ searchParams }: { searchParams: Search 
   if (query.done) return <div className="kimono-read">
     <h1>Paired</h1>
     <p className="lede">Your Kimono Reader is yours now. It shows your shelf and keeps your place in Kimono Books.</p>
-    <a className="go" href="/books">Open Kimono Books</a>
+    <SealLink href="/books">Open Kimono Books</SealLink>
   </div>;
 
   let found: ReturnType<typeof pairingFor> | null = null, problem = query.error ?? null;
