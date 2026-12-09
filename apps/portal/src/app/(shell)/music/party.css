@@ -20,7 +20,7 @@
 @keyframes km-chip-in { from { opacity: 0; transform: translateY(12px) scale(.96); } }
 .km-party-chip.km-on { background: var(--k-container-high); color: var(--k-on-surface); }
 .km-party-chip .portrait { box-shadow: 0 0 0 2px var(--k-tertiary-container); }
-.km-party-unread { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--k-accent); color: var(--k-on-accent); font-size: 12px; }
+.km-party-unread { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--k-r-m); background: var(--k-accent); color: var(--k-on-accent); font-size: 12px; }
 
 /* Reactions rise from the chip and fade. */
 .km-party-floats { position: fixed; z-index: 42; right: 16px; bottom: calc(var(--km-bar-h, 88px) + 56px); width: 180px; height: 260px; pointer-events: none; }
@@ -85,8 +85,6 @@
 /* Friends' cards: join a party they're in. */
 .km-friend-join { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; border-radius: var(--k-r-s); background: var(--k-tertiary-container); color: var(--k-on-tertiary-container); font: var(--k-weight-label) 13px/16px var(--k-face-label); text-decoration: none !important; }
 .km-friend-join:hover { filter: brightness(1.06); }
-.km-friend-actions { display: flex; gap: 6px; }
-.km-friend-actions > * { flex: 1; }
 .km-sent-note { margin: 0; padding: 8px 10px; border-radius: var(--k-r-m); background: var(--k-container); font-size: 14px; line-height: 19px; color: var(--k-on-surface); }
 
 @media (max-width: 720px) {

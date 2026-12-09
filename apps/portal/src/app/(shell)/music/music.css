@@ -63,7 +63,7 @@
 .km-head-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--k-on-surface-variant); font-size: 15px; }
 .km-head-meta a { color: var(--k-on-surface); font-weight: var(--k-weight-title); }
 .km-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: var(--k-space-3); }
-.km-head-actions .k-seal .km-icon, .km-lib-head .k-seal .km-icon, .km-lib-actions .k-seal .km-icon { width: 20px; height: 20px; margin-right: 6px; }
+.km-head-actions .k-seal .km-icon { width: 20px; height: 20px; margin-right: 6px; }
 .km-tags { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .km-tag { padding: 3px 10px; border-radius: var(--k-r-s); background: var(--k-container-highest); font: var(--k-weight-label) 13px/18px var(--k-face-label); color: var(--k-on-surface-variant); }
 
@@ -91,7 +91,7 @@
 .km-song-n { width: 28px; text-align: center; font: var(--k-weight-caption) 15px/20px var(--k-face-caption); font-variant-numeric: tabular-nums; color: var(--k-on-surface-variant); }
 .km-song-art { width: 44px; height: 44px; }
 .km-song-mark { position: absolute; left: 2px; width: 24px; height: 24px; opacity: 0; color: var(--k-on-surface); }
-.km-song-play:has(.km-song-art) .km-song-mark { left: 10px; color: #fff; filter: drop-shadow(0 1px 3px rgba(0,0,0,.6)); }
+.km-song-play:has(.km-song-art) .km-song-mark { left: 10px; color: var(--k-paper-lift); filter: drop-shadow(0 1px 3px color-mix(in srgb, var(--k-scrim) 60%, transparent)); }
 .km-song-play:has(.km-song-n):has(.km-song-art) .km-song-mark { left: 2px; color: var(--k-on-surface); filter: none; }
 .km-song:hover .km-song-mark, .km-song-play:focus-visible .km-song-mark { opacity: 1; }
 .km-song:hover .km-song-play:has(.km-song-n) .km-song-n, .km-song-play:focus-visible .km-song-n { opacity: 0; }
@@ -105,11 +105,11 @@
 .km-song-loved { width: 16px; height: 16px; color: var(--k-accent); }
 .km-song .km-iconbtn { opacity: 0; }
 .km-song:hover .km-iconbtn, .km-song:focus-within .km-iconbtn, .km-song .km-iconbtn[aria-expanded="true"] { opacity: 1; }
-.km-explicit { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 8px; vertical-align: 2px; border-radius: 3px; background: var(--k-container-highest); font: var(--k-weight-label) 10px/1 var(--k-face-label); color: var(--k-on-surface-variant); text-decoration: none; }
+.km-explicit { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 8px; vertical-align: 2px; border-radius: var(--k-r-xs); background: var(--k-container-highest); font: var(--k-weight-label) 10px/1 var(--k-face-label); color: var(--k-on-surface-variant); text-decoration: none; }
 
 /* The playing mark: three bars that move while it plays. */
 .km-bars { display: inline-flex; align-items: flex-end; gap: 2px; width: 16px; height: 14px; }
-.km-bars i { flex: 1; height: 100%; border-radius: 1px; background: var(--k-accent); transform-origin: bottom; animation: km-bar 1s var(--k-ease-settle) infinite alternate; }
+.km-bars i { flex: 1; height: 100%; border-radius: var(--k-r-xs); background: var(--k-accent); transform-origin: bottom; animation: km-bar 1s var(--k-ease-settle) infinite alternate; }
 .km-bars i:nth-child(2) { animation-delay: -.35s; }
 .km-bars i:nth-child(3) { animation-delay: -.7s; }
 @keyframes km-bar { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
@@ -123,8 +123,8 @@
 .km-iconbtn.km-small .km-icon { width: 20px; height: 20px; }
 /* A toggle that's on is a seal pressed into the paper: sunk, its carved ring
    and its mark inked in the app's colour. */
-.km-iconbtn.km-on, .km-iconbtn.km-on:hover { background: color-mix(in srgb, var(--k-ink) 7%, transparent); color: var(--k-accent); box-shadow: inset 0 2px 3px color-mix(in srgb, #000 22%, transparent); }
-.km-iconbtn.km-on::before { content: ""; position: absolute; inset: 4px; border: 1px solid color-mix(in srgb, var(--k-accent) 55%, transparent); border-radius: calc(var(--k-r-m) - 3px); pointer-events: none; }
+.km-iconbtn.km-on, .km-iconbtn.km-on:hover { background: color-mix(in srgb, var(--k-ink) 7%, transparent); color: var(--k-accent); box-shadow: inset 0 2px 3px color-mix(in srgb, var(--k-scrim) 22%, transparent); }
+.km-iconbtn.km-on::before { content: ""; position: absolute; inset: 4px; border: 1px solid color-mix(in srgb, var(--k-accent) 55%, transparent); border-radius: calc(var(--k-r-m) - var(--k-r-xs)); pointer-events: none; }
 
 /* Ratings: the three marks as one object, a tray with nothing else in it. The
    one set stands on a wash of ink, in the accent. */
@@ -144,8 +144,8 @@
 .km-rates-md .km-rate { width: 40px; height: 40px; }
 .km-rates-md .km-icon, .km-rates-lg .km-icon { width: 22px; height: 22px; }
 .km-rates-lg { gap: 4px; padding: 3px; }
-.km-rates-lg .km-rate { width: 44px; height: 44px; border-radius: 10px; }
-.km-rate-love.km-on { animation: km-love .42s var(--k-spring); }
+.km-rates-lg .km-rate { width: 44px; height: 44px; border-radius: var(--k-r-m); }
+.km-rate-love.km-on { animation: km-love var(--k-t-seat) var(--k-spring); }
 @keyframes km-love { 40% { transform: scale(1.25); } }
 
 /* ── Menus ────────────────────────────────────────────────────────────── */
@@ -191,26 +191,16 @@
   position: absolute; right: 8px; bottom: 8px;
   display: grid; place-items: center; width: 48px; height: 46px; padding: 0; border: 0; border-radius: var(--k-r-m);
   background: var(--k-accent); color: var(--k-on-accent);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--k-accent) 72%, var(--k-ink)), 0 8px 18px -6px rgba(0,0,0,.45);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--k-accent) 72%, var(--k-ink)), 0 8px 18px -6px color-mix(in srgb, var(--k-scrim) 45%, transparent);
   opacity: 0; transform: translateY(8px); transition: opacity var(--k-t-state) var(--k-ease-settle), transform var(--k-t-fold) var(--k-spring); cursor: pointer;
 }
-.km-card-play::before { content: ""; position: absolute; inset: 4px; border: 1px solid rgba(255, 253, 248, .32); border-radius: calc(var(--k-r-m) - 3px); pointer-events: none; }
+.km-card-play::before { content: ""; position: absolute; inset: 4px; border: 1px solid color-mix(in srgb, var(--k-paper-lift) 32%, transparent); border-radius: calc(var(--k-r-m) - var(--k-r-xs)); pointer-events: none; }
 .km-card:hover .km-card-play, .km-card-play:focus-visible { opacity: 1; transform: none; }
 .km-card-play:active { transform: translateY(3px); box-shadow: 0 0 0 color-mix(in srgb, var(--k-accent) 72%, var(--k-ink)); }
 .km-card-play[disabled] { opacity: 1; cursor: progress; }
 .km-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: var(--k-space-5) var(--k-space-4); }
 
 /* Home: jump back in, as quick tiles. */
-.km-jump-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--k-space-2) var(--k-space-3); }
-.km-jump-tile { position: relative; display: flex; align-items: center; gap: var(--k-space-3); min-width: 0; padding: 0 12px 0 0; border: 0; border-radius: var(--k-r-m); background: var(--k-container-low); color: inherit; text-align: left; overflow: hidden; cursor: pointer; transition: background var(--k-t-state) var(--k-ease-settle); }
-.km-jump-tile:hover { background: var(--k-container); }
-.km-jump-tile .km-cover { border-radius: 0; }
-.km-jump-name { display: grid; min-width: 0; flex: 1; }
-.km-jump-name > span:first-child { font: var(--k-weight-title) 15px/20px var(--k-face-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.km-jump-by { font-size: 13px; color: var(--k-on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.km-jump-mark { opacity: 0; color: var(--k-accent); transition: opacity var(--k-t-state); }
-.km-jump-tile:hover .km-jump-mark, .km-jump-tile.km-now .km-jump-mark { opacity: 1; }
-.km-jump-tile.km-now .km-jump-name > span:first-child { color: var(--k-accent); }
 /* The chart reads down, then across: 1 to 5, then 6 to 10. */
 .km-chart-songs { display: block; columns: 2 400px; column-gap: var(--k-space-5); }
 .km-chart-songs .km-song { break-inside: avoid; }
@@ -219,7 +209,7 @@
 .km-genre-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--k-space-3); }
 .km-genre { position: relative; display: flex; align-items: flex-start; height: 96px; padding: 14px 16px; border-radius: var(--k-r-m); background: var(--k-container); overflow: hidden; font: var(--k-weight-title) 16px/22px var(--k-face-title); }
 .km-genre:hover { background: var(--k-container-high); text-decoration: none !important; }
-.km-genre-art { position: absolute; right: -14px; bottom: -14px; width: 84px; height: 84px; transform: rotate(18deg); border-radius: var(--k-r-s); box-shadow: 0 6px 16px -6px rgba(0,0,0,.4); }
+.km-genre-art { position: absolute; right: -14px; bottom: -14px; width: 84px; height: 84px; transform: rotate(18deg); border-radius: var(--k-r-s); box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--k-scrim) 40%, transparent); }
 
 /* Home: hello, and the quick way back to your things. */
 .km-hello { display: flex; align-items: center; gap: var(--k-space-4); padding-top: var(--k-space-3); }
@@ -277,12 +267,6 @@
 .km-best-name { font: var(--k-weight-headline) 30px/34px var(--k-face-headline); color: var(--k-plum); }
 
 /* Library */
-.km-lib-head { display: flex; align-items: center; justify-content: space-between; gap: var(--k-space-4); flex-wrap: wrap; }
-.km-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: calc(-1 * var(--k-space-4)); }
-.km-chip { height: 36px; padding: 0 16px; border: 0; border-radius: var(--k-r-s); background: var(--k-container-highest); font: var(--k-weight-title) 14px/20px var(--k-face-title); color: var(--k-on-surface-variant); cursor: pointer; transition: background var(--k-t-state); }
-.km-chip:hover { color: var(--k-on-surface); }
-.km-chip.km-on { background: var(--k-secondary-container); color: var(--k-on-secondary-container); }
-.km-lib-actions { display: flex; gap: 12px; margin-bottom: var(--k-space-3); }
 
 /* ── The bar ──────────────────────────────────────────────────────────── */
 
@@ -298,8 +282,8 @@
 .km-bar a:hover { text-decoration: underline; }
 .km-bar-song { display: flex; align-items: center; gap: var(--k-space-3); min-width: 0; }
 .km-bar-art { position: relative; flex: none; padding: 0; border: 0; border-radius: var(--k-r-s); background: none; cursor: pointer; }
-.km-bar-art .km-cover { box-shadow: 0 4px 12px -4px rgba(0,0,0,.35); }
-.km-bar-art-mark { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; padding: 1px; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; opacity: 0; transition: opacity var(--k-t-state); }
+.km-bar-art .km-cover { box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--k-scrim) 35%, transparent); }
+.km-bar-art-mark { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; padding: 1px; border-radius: 50%; background: color-mix(in srgb, var(--k-scrim) 55%, transparent); color: var(--k-paper-lift); opacity: 0; transition: opacity var(--k-t-state); }
 .km-bar-art:hover .km-bar-art-mark, .km-bar-art:focus-visible .km-bar-art-mark { opacity: 1; }
 .km-bar-name { display: grid; min-width: 0; }
 .km-bar-title { padding: 0; border: 0; background: none; text-align: left; font: var(--k-weight-title) 15px/20px var(--k-face-title); color: var(--k-on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
@@ -315,7 +299,7 @@
   box-shadow: 0 3px 0 color-mix(in srgb, var(--k-accent) 72%, var(--k-ink));
   transition: transform var(--k-t-tap) var(--k-ease-settle), box-shadow var(--k-t-tap), background var(--k-t-state);
 }
-.km-playbtn::before { content: ""; position: absolute; inset: 4px; border: 1px solid rgba(255, 253, 248, .32); border-radius: calc(var(--k-r-m) - 3px); pointer-events: none; }
+.km-playbtn::before { content: ""; position: absolute; inset: 4px; border: 1px solid color-mix(in srgb, var(--k-paper-lift) 32%, transparent); border-radius: calc(var(--k-r-m) - var(--k-r-xs)); pointer-events: none; }
 .km-playbtn:hover { background: var(--k-accent-deep); }
 .km-playbtn:active { transform: translateY(3px); box-shadow: 0 0 0 color-mix(in srgb, var(--k-accent) 72%, var(--k-ink)); }
 .km-playbtn:focus-visible { outline: 2px solid var(--k-accent); outline-offset: 3px; }
@@ -337,7 +321,7 @@
 .km-bar-line-arriving { opacity: .7; transition: width var(--k-t-fold) var(--k-ease-settle); }
 
 .km-slider { position: relative; height: 20px; display: grid; align-items: center; cursor: pointer; touch-action: none; outline: 0; }
-.km-slider-rail { position: relative; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--k-on-surface) 16%, transparent); overflow: hidden; }
+.km-slider-rail { position: relative; height: 4px; border-radius: var(--k-r-xs); background: color-mix(in srgb, var(--k-on-surface) 16%, transparent); overflow: hidden; }
 .km-slider-fill { position: absolute; inset: 0 auto 0 0; width: var(--km-fill); background: var(--k-on-surface-variant); border-radius: inherit; }
 .km-slider:hover .km-slider-fill, .km-slider.km-dragging .km-slider-fill, .km-slider:focus-visible .km-slider-fill { background: var(--k-accent); }
 .km-slider-knob { position: absolute; left: var(--km-fill); width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--k-on-surface); opacity: 0; transform: scale(.6); transition: opacity var(--k-t-state), transform var(--k-t-state) var(--k-spring); pointer-events: none; }
@@ -355,7 +339,7 @@
 .km-np a { color: inherit; text-decoration: none; }
 .km-np a:hover { text-decoration: underline; }
 .km-np-in { animation: km-np-in var(--k-t-seat) var(--k-spring); }
-.km-np-out { animation: km-np-out 200ms var(--k-ease-leave) forwards; }
+.km-np-out { animation: km-np-out var(--k-t-state) var(--k-ease-leave) forwards; }
 @keyframes km-np-in { from { opacity: 0; transform: translateY(40px); } }
 @keyframes km-np-out { to { opacity: 0; transform: translateY(32px); } }
 .km-np-close { position: absolute; top: var(--k-space-4); right: var(--k-space-4); }
@@ -366,11 +350,11 @@
 .km-np-by { margin: 0; font-size: 16px; color: var(--k-on-surface-variant); }
 
 /* Lyrics: the sung line in ink, what's been sung fades, what's coming waits in grey. */
-.km-lyrics { align-self: stretch; overflow-y: auto; padding: 30vh 0 40vh; scrollbar-width: none; mask-image: linear-gradient(transparent, #000 18%, #000 78%, transparent); }
+.km-lyrics { align-self: stretch; overflow-y: auto; padding: 30vh 0 40vh; scrollbar-width: none; mask-image: linear-gradient(transparent, var(--k-scrim) 18%, var(--k-scrim) 78%, transparent); }
 .km-lyrics::-webkit-scrollbar { display: none; }
 .km-line { display: block; width: 100%; margin: 0; padding: 8px 0; border: 0; background: none; text-align: left; cursor: pointer;
   font: var(--k-weight-title) clamp(22px, 2.4vw, 32px)/1.3 var(--k-face-title); color: color-mix(in srgb, var(--k-on-surface) 32%, transparent);
-  transition: color 320ms var(--k-ease-settle), transform 420ms var(--k-spring); transform-origin: left center; }
+  transition: color var(--k-t-fold) var(--k-ease-settle), transform var(--k-t-seat) var(--k-spring); transform-origin: left center; }
 .km-line:hover { color: color-mix(in srgb, var(--k-on-surface) 60%, transparent); }
 .km-line-past { color: color-mix(in srgb, var(--k-on-surface) 48%, transparent); }
 .km-line-now { color: var(--k-on-surface); transform: scale(1.03); }
@@ -420,7 +404,7 @@
 
 .km-toast {
   position: fixed; z-index: 70; left: 50%; bottom: calc(var(--km-bar-h, 88px) + 16px); max-width: calc(100vw - 32px);
-  padding: 12px 18px; border-radius: var(--k-r-m); background: var(--k-urushi); color: #f7eee8; font: var(--k-weight-caption) 15px/20px var(--k-face-caption);
+  padding: 12px 18px; border-radius: var(--k-r-m); background: var(--k-urushi); color: var(--k-container); font: var(--k-weight-caption) 15px/20px var(--k-face-caption);
   box-shadow: var(--k-shadow-raised); opacity: 0; pointer-events: none; transform: translate(-50%, 12px); transition: opacity var(--k-t-state), transform var(--k-t-fold) var(--k-spring);
 }
 .km-toast.km-on { opacity: 1; transform: translate(-50%, 0); }
@@ -462,14 +446,12 @@
   .km-song .km-iconbtn { opacity: 1; }
   .km-chart-songs { columns: 1; }
   .km-shelf-row { --km-card: 148px; }
-  .km-jump-grid { grid-template-columns: 1fr 1fr; }
   .km-quick { grid-template-columns: 1fr 1fr; gap: 8px; }
   .km-quick-tile { height: 56px; font-size: 13px; }
   .km-quick-art, .km-quick-tile .km-cover.km-quick-art, .km-quick-tile .km-mosaic.km-quick-art { width: 56px; height: 56px; }
   .km-you-head { align-items: center; text-align: center; }
   .km-you-head .km-head-text { justify-items: center; }
   .km-you-head .km-head-meta, .km-you-head .km-head-actions { justify-content: center; }
-  .km-jump-mark { display: none; }
   .km-card-play { display: none; }
   /* Above the phone's bottom bar, reaching to its edge. */
   .km-bar { left: 8px; right: 8px; bottom: calc(76px + 6px); height: 64px; padding: 0 6px 0 8px; border-radius: var(--k-r-m); grid-template-columns: minmax(0, 1fr) auto; box-shadow: var(--k-shadow-raised); overflow: hidden; }
@@ -501,7 +483,7 @@
 /* A song's page: its words, set as a quiet column. */
 .km-words { display: grid; gap: 2px; max-width: 640px; }
 .km-words p { margin: 0; font: var(--k-weight-title) 18px/1.55 var(--k-face-title); color: var(--k-on-surface); }
-.km-words-short { mask-image: linear-gradient(#000 70%, transparent); }
+.km-words-short { mask-image: linear-gradient(var(--k-scrim) 70%, transparent); }
 
 /* ── The player's controls ────────────────────────────────────────────────
    The bar in three groups: the song and how you feel about it; playing; and
@@ -526,12 +508,12 @@
   transition: transform var(--k-t-tap) var(--k-ease-settle), box-shadow var(--k-t-tap) var(--k-ease-settle), color var(--k-t-state), background var(--k-t-state);
 }
 .km-leaf .km-icon, .km-ordertoggle .km-icon { width: 20px; height: 20px; }
-.km-leaf::before, .km-ordertoggle::before { content: ""; position: absolute; inset: 4px; border: 1px solid transparent; border-radius: calc(var(--k-r-m) - 3px); pointer-events: none; transition: border-color var(--k-t-state), inset var(--k-t-tap); }
+.km-leaf::before, .km-ordertoggle::before { content: ""; position: absolute; inset: 4px; border: 1px solid transparent; border-radius: calc(var(--k-r-m) - var(--k-r-xs)); pointer-events: none; transition: border-color var(--k-t-state), inset var(--k-t-tap); }
 .km-leaf:active, .km-ordertoggle:active { transform: translateY(3px); box-shadow: inset 0 0 0 var(--km-seal-base); }
 .km-leaf.km-on, .km-ordertoggle.km-on {
   color: var(--k-accent);
   background: color-mix(in srgb, var(--k-ink) 6%, var(--k-container-highest));
-  box-shadow: inset 0 2px 4px color-mix(in srgb, #000 24%, transparent);
+  box-shadow: inset 0 2px 4px color-mix(in srgb, var(--k-scrim) 24%, transparent);
 }
 .km-leaf.km-on::before, .km-ordertoggle.km-on::before { inset: 5px; border-color: color-mix(in srgb, var(--k-accent) 55%, transparent); }
 /* No words for this song: the block stands, its word faint; it still opens the song. */
@@ -553,8 +535,8 @@
 .km-toast { display: flex; align-items: center; gap: 14px; }
 .km-toast-offer { padding: 8px 8px 8px 18px; }
 .km-toast.km-on.km-toast-offer { pointer-events: auto; }
-.km-toast-action { height: 32px; padding: 0 10px; border: 0; border-radius: var(--k-r-s); background: none; color: color-mix(in srgb, var(--k-accent) 60%, #fff); font: var(--k-weight-title) 14px/1 var(--k-face-title); white-space: nowrap; cursor: pointer; }
-.km-toast-action:hover { background: rgba(255, 255, 255, .1); }
+.km-toast-action { height: 32px; padding: 0 10px; border: 0; border-radius: var(--k-r-s); background: none; color: color-mix(in srgb, var(--k-accent) 60%, var(--k-paper-lift)); font: var(--k-weight-title) 14px/1 var(--k-face-title); white-space: nowrap; cursor: pointer; }
+.km-toast-action:hover { background: color-mix(in srgb, var(--k-paper-lift) 10%, transparent); }
 
 /* Now Playing: a header of where it's from and what to do; the song; and its lyrics or what's next. */
 .km-np { grid-template-rows: 64px minmax(0, 1fr); row-gap: 0; align-items: stretch; padding-top: 0; padding-bottom: var(--k-space-4); }
@@ -607,7 +589,7 @@ html:has(.km-np-in)::-webkit-scrollbar { display: none; }
   /* Lyrics or what's next scroll in the art's place; the name and the controls stay put. */
   .km-np-side { order: 1; display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; padding-top: var(--k-space-2); }
   .km-np-side > .km-lyrics, .km-np-side > .km-queue-body { flex: 1; min-height: 0; overflow-y: auto; }
-  .km-np-side > .km-lyrics { padding: 6vh 0 18vh; mask-image: linear-gradient(transparent, #000 8%, #000 82%, transparent); }
+  .km-np-side > .km-lyrics { padding: 6vh 0 18vh; mask-image: linear-gradient(transparent, var(--k-scrim) 8%, var(--k-scrim) 82%, transparent); }
   .km-np-side > .km-lyrics-quiet { padding: 0; mask-image: none; }
   .km-np-view-song .km-np-side { display: none; }
   .km-np-view-lyrics .km-np-art, .km-np-view-queue .km-np-art { display: none; }
@@ -643,13 +625,13 @@ html:has(.km-np-in)::-webkit-scrollbar { display: none; }
 
 /* ── Shared playlists ─────────────────────────────────────────────────── */
 .km-pl-with { display: inline-flex; align-items: center; gap: 8px; margin-right: 10px; vertical-align: middle; }
-.km-pl-invite { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 18px; padding: 14px 16px; border-radius: 10px 22px 10px 22px; background: color-mix(in srgb, var(--k-accent) 12%, var(--k-surface)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--k-accent) 35%, transparent); animation: km-rise .45s var(--k-spring) both; }
+.km-pl-invite { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 18px; padding: 14px 16px; border-radius: var(--k-r-m) var(--k-r-l-plus) var(--k-r-m) var(--k-r-l-plus); background: color-mix(in srgb, var(--k-accent) 12%, var(--k-surface)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--k-accent) 35%, transparent); animation: km-rise var(--k-t-seat) var(--k-spring) both; }
 .km-pl-invite p { flex: 1; min-width: 180px; margin: 0; font: var(--k-weight-body) 15px/21px var(--k-face-body); color: var(--k-on-surface); }
 .km-pl-invite .k-ink-portrait { width: 48px; height: 48px; flex: none; }
 @keyframes km-rise { from { opacity: 0; transform: translateY(8px); } }
 .km-share { display: grid; gap: 14px; }
 .km-share-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.km-share-modes button { display: grid; gap: 4px; justify-items: start; padding: 12px 14px; border: 0; border-radius: var(--k-r-l); background: var(--k-container-highest); color: var(--k-on-surface); text-align: left; cursor: pointer; transition: background .2s, box-shadow .2s; }
+.km-share-modes button { display: grid; gap: 4px; justify-items: start; padding: 12px 14px; border: 0; border-radius: var(--k-r-l); background: var(--k-container-highest); color: var(--k-on-surface); text-align: left; cursor: pointer; transition: background var(--k-t-state), box-shadow var(--k-t-state); }
 .km-share-modes b { font: var(--k-weight-title) 15px/20px var(--k-face-title); }
 .km-share-modes small { font-size: 12.5px; line-height: 17px; color: var(--k-on-surface-variant); }
 .km-share-modes button.is-on { background: var(--k-secondary-container); box-shadow: inset 0 0 0 2px var(--k-accent); }
@@ -679,11 +661,11 @@ html:has(.km-np-in)::-webkit-scrollbar { display: none; }
 .km-slider-is-wave { height: 24px; }
 .km-slider-wave { display: block; }
 .km-slider-wave .k-wave { height: 14px; color: var(--k-accent); }
-.km-slider-is-wave .km-slider-knob { width: 5px; height: 22px; margin-left: -2.5px; border-radius: 3px; background: var(--k-accent); opacity: 1; transform: none; box-shadow: 0 0 0 3px var(--k-surface-container, var(--k-surface)); }
+.km-slider-is-wave .km-slider-knob { width: 5px; height: 22px; margin-left: -2.5px; border-radius: var(--k-r-xs); background: var(--k-accent); opacity: 1; transform: none; box-shadow: 0 0 0 3px var(--k-surface-container, var(--k-surface)); }
 .km-slider-is-wave:hover .km-slider-knob, .km-slider-is-wave.km-dragging .km-slider-knob { transform: scaleY(1.15); }
 
 /* Search as you type: the last results stay, faded a little, until the new ones arrive. */
-.km-results { transition: opacity .2s; }
+.km-results { transition: opacity var(--k-t-state); }
 .km-results.is-stale { opacity: .55; }
 
 /* ── Bringing a playlist in ───────────────────────────────────────────── */
@@ -693,7 +675,7 @@ html:has(.km-np-in)::-webkit-scrollbar { display: none; }
 /* Before the playlist has a name: a status line, in the body face. */
 .km-import-reading { margin: 0; font: var(--k-weight-caption) 15px/22px var(--k-face-caption); color: var(--k-on-surface-variant); }
 .km-import-count, .km-import-note { margin: 0; font: var(--k-weight-caption) 14px/20px var(--k-face-caption); color: var(--k-on-surface-variant); }
-.km-import-problem { margin: 0; font: var(--k-weight-caption) 14px/20px var(--k-face-caption); color: var(--k-error, #b3261e); }
+.km-import-problem { margin: 0; font: var(--k-weight-caption) 14px/20px var(--k-face-caption); color: var(--k-suo); }
 .km-import-wave { width: 100%; }
 .km-import-missed summary { cursor: pointer; font: var(--k-weight-title) 14px/20px var(--k-face-title); color: var(--k-on-surface-variant); }
 .km-import-missed ul { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; max-height: 40vh; overflow-y: auto; }
@@ -705,7 +687,7 @@ html:has(.km-np-in)::-webkit-scrollbar { display: none; }
 .km-import-mine { display: grid; gap: 4px; }
 .km-import-mine button { display: flex; align-items: center; gap: 12px; padding: 6px; border: 0; border-radius: var(--k-r-m); background: none; color: var(--k-on-surface); text-align: left; cursor: pointer; transition: background var(--k-t-state); }
 .km-import-mine button:hover { background: var(--k-container-highest); }
-.km-import-mine img, .km-import-none { width: 48px; height: 48px; flex: none; border-radius: var(--k-r-s); object-fit: cover; background: color-mix(in srgb, #946c25 18%, var(--k-container-high)); }
+.km-import-mine img, .km-import-none { width: 48px; height: 48px; flex: none; border-radius: var(--k-r-s); object-fit: cover; background: color-mix(in srgb, var(--k-app-accent) 18%, var(--k-container-high)); }
 .km-import-mine span { display: grid; min-width: 0; }
 .km-import-mine b { font: var(--k-weight-title) 15px/20px var(--k-face-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .km-import-mine small { font-size: 13px; color: var(--k-on-surface-variant); }
@@ -742,14 +724,14 @@ html:has(.km-np-in)::-webkit-scrollbar { display: none; }
 /* Your top three carry a seal with their place, stamped a little crooked. */
 .km-again-rank {
   position: absolute; left: 6px; top: 6px; display: grid; place-items: center; width: 26px; height: 26px;
-  border: 2px solid color-mix(in srgb, white 70%, transparent); border-radius: 5px; background: var(--k-suo); color: white;
-  font: var(--k-weight-headline) 14px/1 var(--k-face-headline); transform: rotate(-6deg); box-shadow: 0 2px 6px -2px rgba(0,0,0,.4);
+  border: 2px solid color-mix(in srgb, white 70%, transparent); border-radius: var(--k-r-xs); background: var(--k-suo); color: white;
+  font: var(--k-weight-headline) 14px/1 var(--k-face-headline); transform: rotate(-6deg); box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--k-scrim) 40%, transparent);
 }
 .km-again-tile:nth-child(2) .km-again-rank { transform: rotate(4deg); }
 .km-again-tile:nth-child(3) .km-again-rank { transform: rotate(-2deg); }
 .km-again-on { position: absolute; right: 6px; bottom: 6px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--k-surface) 88%, transparent); }
 .km-again-dots { display: flex; justify-content: center; gap: 6px; margin-top: var(--k-space-2); }
-.km-again-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--k-outline-variant); transition: width var(--k-t-state) var(--k-ease-settle), background var(--k-t-state) var(--k-ease-settle); }
+.km-again-dots i { width: 6px; height: 6px; border-radius: var(--k-r-xs); background: var(--k-outline-variant); transition: width var(--k-t-state) var(--k-ease-settle), background var(--k-t-state) var(--k-ease-settle); }
 .km-again-dots i.is-on { width: 18px; background: var(--k-accent); }
 @media (min-width: 721px) { .km-again-dots { display: none; } }
 /* Wide screens: two whole pages across the width, turned one at a time. */
@@ -764,9 +746,9 @@ html:has(.km-np-in)::-webkit-scrollbar { display: none; }
 
 /* Why a song won't play: each step the server took, what it said. */
 .km-why { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; min-width: min(560px, 80vw); }
-.km-why li { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px 4px 12px 4px; background: var(--k-container-low); }
+.km-why li { display: grid; gap: 4px; padding: 10px 12px; border-radius: var(--k-r-m) var(--k-r-xs) var(--k-r-m) var(--k-r-xs); background: var(--k-container-low); }
 .km-why li b { font: var(--k-weight-title) 13.5px/1.3 var(--k-face-title); }
-.km-why li.is-ok b { color: color-mix(in srgb, #6f9a5a 80%, var(--k-on-surface)); }
+.km-why li.is-ok b { color: color-mix(in srgb, var(--k-moss) 80%, var(--k-on-surface)); }
 .km-why li.is-off b { color: var(--k-suo); }
 .km-why code { font: var(--k-weight-mono) 12.5px/1.45 var(--k-face-mono); color: var(--k-on-surface-variant); white-space: pre-wrap; word-break: break-word; }
 .km-why-wait, .km-why-problem { margin: 0; color: var(--k-on-surface-variant); }
