@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from "react-dom";
 import { usePathname, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { Choice, cx, InkBlot, InkPortraitFrame, InkLoader, Seal } from "@kimono/ui";
+import { Choice, cx, InkBlot, InkPortraitFrame, InkLoader, Seal, Toast as KataToast, type ToastMessage } from "@kimono/ui";
 import { HoldSeal } from "@/components/hold-seal";
 import { InkCrest } from "@/components/ink-crest";
 import { Portrait as Face } from "@/components/portrait";
@@ -200,6 +200,7 @@ export function NotesApp({ me, publicLinks }: { me: string; publicLinks: boolean
     }
   }, [facesFor, me, facesAsked]);
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(null), toast.ms ?? 6000); return () => clearTimeout(timer); }, [toast]);
+  const said = useMemo<ToastMessage | null>(() => toast ? { text: toast.text, at: Date.now(), action: toast.action ? { label: toast.action.label, onClick: toast.action.run } : undefined } : null, [toast]);
 
   const place = useMemo<Place>(() => {
     if (!lib || !placeId) return { kind: "all" };
@@ -392,10 +393,7 @@ export function NotesApp({ me, publicLinks }: { me: string; publicLinks: boolean
       onClose={(changed) => { const id = sharingThing.id; setSharing(null); if (changed) { setArriving(id); setTimeout(() => setArriving(null), 900); setFacesAsked((n) => n + 1); } }} /> : null}
     {leavingThing ? <LeaveSheet thing={leavingThing} me={me} onClose={() => setLeaving(null)} onToast={setToast}
       onLeft={() => { if (leavingThing.kind === "note" && openId === leavingThing.id) goTo({ in: placeId }); else if (leavingThing.kind === "notebook") openPlace(null); void load(); }} /> : null}
-    {toast ? <div className="nt-snack" role="status">
-      <span>{toast.text}</span>
-      {toast.action ? <button type="button" className="nt-snack-act" onClick={() => { const run = toast.action!.run; setToast(null); run(); }}>{toast.action.label}</button> : null}
-    </div> : null}
+    <KataToast toast={said} />
   </div>;
 }
 
