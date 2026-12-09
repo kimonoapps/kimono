@@ -38,8 +38,8 @@ export function InkSheet({ title, icon, tint: given, onClose, actions, children,
   }, [onClose]);
   /* The wash is the tint bled into the sheet's own paper, so it reads by day and by night. */
   const bleed = `<defs>${inkFilters(unique, 13)}</defs>`
-    + `<path d="${blotPath(random, 22, 20, 30)}" style="fill: color-mix(in srgb, ${tint} 10%, var(--sc-low))" filter="url(#ink-wash-${unique})"></path>`
-    + `<path d="${blotPath(random, 14, 12, 19)}" style="fill: color-mix(in srgb, ${tint} 16%, var(--sc-low))" filter="url(#ink-wash-${unique})" opacity=".8"></path>`;
+    + `<path d="${blotPath(random, 22, 20, 30)}" style="fill: color-mix(in srgb, ${tint} 10%, var(--k-container-low))" filter="url(#ink-wash-${unique})"></path>`
+    + `<path d="${blotPath(random, 14, 12, 19)}" style="fill: color-mix(in srgb, ${tint} 16%, var(--k-container-low))" filter="url(#ink-wash-${unique})" opacity=".8"></path>`;
   /* On the page's own top layer: opened from inside a row, it was drawn under the rows after it. */
   const sheet = <div className="scrim open ink-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <div className={["sheet ink-sheet", className].filter(Boolean).join(" ")} role="dialog" aria-modal="true" aria-label={title}>

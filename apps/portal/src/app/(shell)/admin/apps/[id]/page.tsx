@@ -215,9 +215,9 @@ export default async function AppManagementPage({
         {instance && selectedView === "setup" ? <>
           <form id="app-setup" action={saveSetup} className={split ? "cols wide" : "stack app-single"}>
             <div className="stack">
-              {problem ? <InkCard colour="#a84d63" seed={`app-problem-${id}`}><div className="card" style={{ background: "var(--primary-container)" }}>
-                <b style={{ color: "var(--on-primary-container)" }}>{instance.tunnelId ? "Its public connection is gone" : "It needs you"}</b>
-                <p style={{ color: "var(--on-primary-container)", fontSize: 15 }}>{problem}. Pick another connection below, or keep it private.</p>
+              {problem ? <InkCard colour="#a84d63" seed={`app-problem-${id}`}><div className="card" style={{ background: "var(--k-primary-container)" }}>
+                <b style={{ color: "var(--k-on-primary-container)" }}>{instance.tunnelId ? "Its public connection is gone" : "It needs you"}</b>
+                <p style={{ color: "var(--k-on-primary-container)", fontSize: 15 }}>{problem}. Pick another connection below, or keep it private.</p>
               </div></InkCard> : null}
               {id === "kimono-portal" ? <div className="card"><h3>Address</h3><label className="field"><small>Base domain</small><input name="baseDomain" defaultValue={settings.baseDomain} required /></label><p className="lead">App short names are placed beneath this domain.</p></div> : null}
               {id !== "kimono-portal" && !definition.spec.portalPath ? <div className="card"><h3>Who can reach it</h3>

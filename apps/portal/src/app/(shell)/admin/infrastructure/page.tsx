@@ -79,7 +79,7 @@ export default async function InfrastructurePage({ searchParams }: { searchParam
       </div>
       {query.saved && !query.sheet ? <p role="status" className="app-notice">Connection saved.</p> : null}
       {query.error && !query.sheet ? <p role="alert" className="app-notice is-error">{query.error}</p> : null}
-      {deploymentState === "failed" ? <InkCard colour="#a84d63" seed="deploy-failed"><div className="card" style={{ background: "var(--primary-container)", color: "var(--on-primary-container)" }}>
+      {deploymentState === "failed" ? <InkCard colour="#a84d63" seed="deploy-failed"><div className="card" style={{ background: "var(--k-primary-container)", color: "var(--k-on-primary-container)" }}>
         <b>The server couldn&rsquo;t apply your latest changes</b>
         {deployment?.message ? <p style={{ fontSize: 15 }}>{deployment.message}</p> : null}
         {deployment?.failedActions?.length ? <ul className="plan-warnings">{deployment.failedActions.map((action) => <li key={action}>{action}</li>)}</ul> : null}

@@ -141,8 +141,8 @@ export default async function PhoneAppPage({ searchParams }: { searchParams: Pro
       <div className="cols">
         {platforms.map(({ platform, label }, index) => {
           const release = releases.find((r) => r.platform === platform);
-          const tone = index === 0 ? { background: "var(--tertiary-container)", color: "var(--on-tertiary-container)" } : { background: "var(--secondary-container)" };
-          if (!release) return <div className="card release-card" key={platform} style={{ background: "var(--sc)" }}><span className="eyebrow">{label}</span><span className="release-version is-none">Not built</span><small>No {label} app was built for this release.</small></div>;
+          const tone = index === 0 ? { background: "var(--k-tertiary-container)", color: "var(--k-on-tertiary-container)" } : { background: "var(--k-secondary-container)" };
+          if (!release) return <div className="card release-card" key={platform} style={{ background: "var(--k-container)" }}><span className="eyebrow">{label}</span><span className="release-version is-none">Not built</span><small>No {label} app was built for this release.</small></div>;
           /* Every build offered so far, up to this one; the minimum is one of them. */
           const builds = seen.filter((s) => s.platform === platform && s.build <= release.build);
           const set = minimum[platform];

@@ -80,10 +80,10 @@ export default async function BackupsPage({ searchParams }: { searchParams: Prom
   const busy = status?.state === "running";
   const ready = Boolean(config?.recoverySaved) && !busy;
   const hero = {
-    running: { background: "var(--tertiary-container)", color: "var(--on-tertiary-container)", ink: "#5c7150", icon: "check" as const, title: busy ? "Backing up now" : "Nightly, and up to date" },
-    wants: { background: "var(--primary-container)", color: "var(--on-primary-container)", ink: "#a84d63", icon: "bell" as const, title: "Backups need you" },
-    private: { background: "var(--sc)", color: "var(--on-surface)", ink: "#4e2b37", icon: "archive" as const, title: config?.recoverySaved ? "Paused" : "Save the recovery kit" },
-    quiet: { background: "var(--sc)", color: "var(--on-surface)", ink: "#4e2b37", icon: "cloud" as const, title: "Not set up yet" },
+    running: { background: "var(--k-tertiary-container)", color: "var(--k-on-tertiary-container)", ink: "#5c7150", icon: "check" as const, title: busy ? "Backing up now" : "Nightly, and up to date" },
+    wants: { background: "var(--k-primary-container)", color: "var(--k-on-primary-container)", ink: "#a84d63", icon: "bell" as const, title: "Backups need you" },
+    private: { background: "var(--k-container)", color: "var(--k-on-surface)", ink: "#4e2b37", icon: "archive" as const, title: config?.recoverySaved ? "Paused" : "Save the recovery kit" },
+    quiet: { background: "var(--k-container)", color: "var(--k-on-surface)", ink: "#4e2b37", icon: "cloud" as const, title: "Not set up yet" },
   }[health.state];
   const lastLine = config ? [`Last upload ${when(status?.lastSuccess) || "never"}`, health.state === "running" ? health.line : null, status?.lastCheck ? `checked ${when(status.lastCheck)}` : null].filter(Boolean).join(" · ") : health.line;
   const heroCard = <div className="hero backup-hero" style={{ background: hero.background, color: hero.color }}>

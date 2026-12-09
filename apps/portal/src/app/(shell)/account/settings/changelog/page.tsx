@@ -26,6 +26,6 @@ export default async function ChangelogPage({ searchParams }: { searchParams: Pr
       <Link href={here} scroll={false} aria-current={area ? undefined : "page"}>All</Link>
       {tabs.map((tab) => <Link key={tab.id} href={`${here}?in=${tab.id}`} scroll={false} aria-current={area === tab.id ? "page" : undefined}>{tab.name}</Link>)}
     </nav> : null}
-    {first.releases.length ? <Releases key={area ?? "all"} first={first} area={area} /> : <p style={{ color: "var(--on-surface-variant)", padding: "0 0 14px 12px" }}>Nothing yet.</p>}
+    {first.releases.length ? <Releases key={area ?? "all"} first={first} area={area} /> : <p style={{ color: "var(--k-on-surface-variant)", padding: "0 0 14px 12px" }}>Nothing yet.</p>}
   </div>;
 }

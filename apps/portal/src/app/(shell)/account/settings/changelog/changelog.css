@@ -9,28 +9,28 @@
 
 .whats-new .wn-release { margin-top: 40px; content-visibility: auto; contain-intrinsic-size: auto 720px; }
 .whats-new .wn-tabs + .wn-release, .whats-new .topbar + .wn-release { margin-top: 28px; }
-.whats-new .wn-title { margin-left: 12px; font-weight: var(--k-weight-body); color: var(--on-surface-variant); }
+.whats-new .wn-title { margin-left: 12px; font-weight: var(--k-weight-body); color: var(--k-on-surface-variant); }
 .whats-new .wn-release h2 { margin: 0 0 6px 20px; font-size: 24px; line-height: 1.15; letter-spacing: -.01em; font-variant-numeric: lining-nums; }
 /* When it came out, how much changed, who wrote it: one quiet line. */
-.whats-new .wn-about { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .35em; margin: 0 20px; font-size: 14px; line-height: 1.5; color: var(--on-surface-variant); }
+.whats-new .wn-about { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .35em; margin: 0 20px; font-size: 14px; line-height: 1.5; color: var(--k-on-surface-variant); }
 
 /* A new phone app to get is the one thing here to act on: the newest release offers it, earlier ones only say so. */
-.whats-new .wn-get { display: flex; align-items: center; gap: 12px; min-height: 56px; margin-top: 16px; padding: 10px 20px; border-radius: 24px; background: var(--secondary-container); color: var(--on-secondary-container); font-size: 16px; text-decoration: none; transition: border-radius .35s var(--spring); }
+.whats-new .wn-get { display: flex; align-items: center; gap: 12px; min-height: 56px; margin-top: 16px; padding: 10px 20px; border-radius: 24px; background: var(--k-secondary-container); color: var(--k-on-secondary-container); font-size: 16px; text-decoration: none; transition: border-radius .35s var(--k-spring); }
 .whats-new .wn-get:hover { border-radius: 18px; }
 .whats-new .wn-get .line-icon { width: 22px; height: 22px; flex: none; }
 .whats-new .wn-get span { flex: 1; min-width: 0; }
 /* It only says so; the chevron is the way to the app page, as on a Settings row. */
 .whats-new .wn-get i { flex: none; width: 9px; height: 9px; margin-right: 4px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; rotate: -45deg; opacity: .7; }
-.whats-new .wn-got { display: flex; align-items: center; gap: 8px; margin: 4px 20px 0; font-size: 14px; color: var(--on-surface-variant); }
+.whats-new .wn-got { display: flex; align-items: center; gap: 8px; margin: 4px 20px 0; font-size: 14px; color: var(--k-on-surface-variant); }
 .whats-new .wn-got .line-icon { width: 16px; height: 16px; flex: none; }
 
 /* An area: headed as a Settings row is, by its ink blot and name; then its lines in the house's list shape. */
 .whats-new .wn-group { margin-top: 22px; }
-.whats-new .wn-group h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px 12px; font-family: inherit; font-weight: var(--k-weight-title); font-size: 16px; line-height: 1.2; color: var(--on-surface); }
+.whats-new .wn-group h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px 12px; font-family: inherit; font-weight: var(--k-weight-title); font-size: 16px; line-height: 1.2; color: var(--k-on-surface); }
 .whats-new .wn-group h3 .k-ink-blot { width: 32px; height: 32px; }
 .whats-new .wn-group h3 .k-ink-blot .line-icon { width: 17px; height: 17px; }
 .whats-new .wn-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
-.whats-new .wn-group li { background: var(--sc); border-radius: 6px; overflow: hidden; }
+.whats-new .wn-group li { background: var(--k-container); border-radius: 6px; overflow: hidden; }
 .whats-new .wn-group li:first-child { border-top-left-radius: 24px; border-top-right-radius: 24px; }
 .whats-new .wn-group li:last-child { border-bottom-left-radius: 24px; border-bottom-right-radius: 24px; }
 
@@ -38,15 +38,15 @@
 .whats-new .wn-line, .whats-new summary { display: flex; align-items: center; gap: 16px; min-height: 52px; padding: 12px 20px; font-size: 16px; line-height: 1.4; list-style: none; }
 .whats-new summary::-webkit-details-marker { display: none; }
 .whats-new summary { cursor: pointer; transition: background-color .2s; }
-.whats-new summary:hover { background: var(--sc-high); }
+.whats-new summary:hover { background: var(--k-container-high); }
 .whats-new .wn-what { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
-.whats-new .wn-what i { margin-left: 10px; font-style: normal; font-weight: var(--k-weight-label); font-size: 13px; color: var(--on-surface-variant); }
-.whats-new .wn-open { flex: none; width: 9px; height: 9px; margin-right: 4px; border-right: 2px solid var(--on-surface-variant); border-bottom: 2px solid var(--on-surface-variant); rotate: 45deg; translate: 0 -2px; transition: rotate .25s, translate .25s; }
+.whats-new .wn-what i { margin-left: 10px; font-style: normal; font-weight: var(--k-weight-label); font-size: 13px; color: var(--k-on-surface-variant); }
+.whats-new .wn-open { flex: none; width: 9px; height: 9px; margin-right: 4px; border-right: 2px solid var(--k-on-surface-variant); border-bottom: 2px solid var(--k-on-surface-variant); rotate: 45deg; translate: 0 -2px; transition: rotate .25s, translate .25s; }
 .whats-new details[open] .wn-open { rotate: 225deg; translate: 0 3px; }
-.whats-new details p { margin: -4px 0 0; padding: 0 48px 16px 20px; font-size: 14px; line-height: 1.55; color: var(--on-surface-variant); overflow-wrap: anywhere; text-wrap: pretty; }
+.whats-new details p { margin: -4px 0 0; padding: 0 48px 16px 20px; font-size: 14px; line-height: 1.55; color: var(--k-on-surface-variant); overflow-wrap: anywhere; text-wrap: pretty; }
 
 .whats-new .wn-by { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: inherit; color: inherit; text-decoration: none; }
-.whats-new .wn-line .wn-by, .whats-new summary .wn-by { font-size: 13px; color: var(--on-surface-variant); }
-.whats-new a.wn-by:hover { color: var(--on-surface); text-decoration: underline; }
+.whats-new .wn-line .wn-by, .whats-new summary .wn-by { font-size: 13px; color: var(--k-on-surface-variant); }
+.whats-new a.wn-by:hover { color: var(--k-on-surface); text-decoration: underline; }
 
 .whats-new .wn-more { display: grid; justify-items: center; margin-top: 36px; }

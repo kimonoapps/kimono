@@ -6,7 +6,7 @@
 
 .km {
   --km-bar-h: 88px;
-  --km-gutter: var(--k-shell-gutter, 32px);
+  --km-gutter: var(--k-shell-gutter);
   padding: 0 var(--km-gutter) calc(var(--km-bar-h) + var(--k-space-6));
   min-height: 100vh;
   color: var(--k-on-surface);
@@ -35,7 +35,7 @@
 .km-tabs { display: flex; gap: 4px; margin-left: var(--k-space-3); }
 .km-tabs a { padding: 10px 16px; border-radius: var(--k-r-full); font: var(--k-weight-title) 14px/20px var(--k-face-title); color: var(--k-on-surface-variant); }
 .km-tabs a:hover { text-decoration: none; background: var(--k-container); color: var(--k-on-surface); }
-.km-tabs a[aria-current="page"] { background: var(--k-secondary-container); color: var(--k-on-secondary-container, var(--k-plum)); }
+.km-tabs a[aria-current="page"] { background: var(--k-secondary-container); color: var(--k-on-secondary-container); }
 
 /* ── Pages ────────────────────────────────────────────────────────────── */
 
@@ -190,7 +190,7 @@
 .km-card-play {
   position: absolute; right: 8px; bottom: 8px;
   display: grid; place-items: center; width: 48px; height: 46px; padding: 0; border: 0; border-radius: var(--k-r-m);
-  background: var(--k-accent); color: var(--k-on-accent, #fff);
+  background: var(--k-accent); color: var(--k-on-accent);
   box-shadow: 0 3px 0 color-mix(in srgb, var(--k-accent) 72%, var(--k-ink)), 0 8px 18px -6px rgba(0,0,0,.45);
   opacity: 0; transform: translateY(8px); transition: opacity var(--k-t-state) var(--k-ease-settle), transform var(--k-t-fold) var(--k-spring); cursor: pointer;
 }
@@ -250,7 +250,7 @@
 .km-friend-name small { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; color: var(--k-on-surface-variant); }
 .km-live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--k-moss); box-shadow: 0 0 0 0 color-mix(in srgb, var(--k-moss) 60%, transparent); animation: km-live 1.8s var(--k-ease-settle) infinite; }
 @keyframes km-live { 70% { box-shadow: 0 0 0 6px transparent; } }
-.km-live .km-friend-name small { color: var(--k-on-tertiary-container, var(--k-moss)); }
+.km-live .km-friend-name small { color: var(--k-on-tertiary-container); }
 .km-friend-song { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px; border: 0; border-radius: var(--k-r-m); background: var(--k-container); color: inherit; text-align: left; cursor: pointer; transition: background var(--k-t-state); }
 .km-friend-song:hover { background: var(--k-container-high); }
 .km-friend-song > span { display: grid; min-width: 0; }
@@ -281,7 +281,7 @@
 .km-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: calc(-1 * var(--k-space-4)); }
 .km-chip { height: 36px; padding: 0 16px; border: 0; border-radius: var(--k-r-s); background: var(--k-container-highest); font: var(--k-weight-title) 14px/20px var(--k-face-title); color: var(--k-on-surface-variant); cursor: pointer; transition: background var(--k-t-state); }
 .km-chip:hover { color: var(--k-on-surface); }
-.km-chip.km-on { background: var(--k-secondary-container); color: var(--k-on-secondary-container, var(--k-plum)); }
+.km-chip.km-on { background: var(--k-secondary-container); color: var(--k-on-secondary-container); }
 .km-lib-actions { display: flex; gap: 12px; margin-bottom: var(--k-space-3); }
 
 /* ── The bar ──────────────────────────────────────────────────────────── */
@@ -311,12 +311,12 @@
 /* Play is the bar's one seal: a carved block on its base, pressed down to play. */
 .km-playbtn {
   position: relative; display: grid; place-items: center; width: 48px; height: 44px; padding: 0; border: 0;
-  border-radius: var(--k-r-m); background: var(--k-accent); color: var(--k-on-accent, #fff); cursor: pointer;
+  border-radius: var(--k-r-m); background: var(--k-accent); color: var(--k-on-accent); cursor: pointer;
   box-shadow: 0 3px 0 color-mix(in srgb, var(--k-accent) 72%, var(--k-ink));
   transition: transform var(--k-t-tap) var(--k-ease-settle), box-shadow var(--k-t-tap), background var(--k-t-state);
 }
 .km-playbtn::before { content: ""; position: absolute; inset: 4px; border: 1px solid rgba(255, 253, 248, .32); border-radius: calc(var(--k-r-m) - 3px); pointer-events: none; }
-.km-playbtn:hover { background: var(--k-accent-deep, var(--k-accent)); }
+.km-playbtn:hover { background: var(--k-accent-deep); }
 .km-playbtn:active { transform: translateY(3px); box-shadow: 0 0 0 color-mix(in srgb, var(--k-accent) 72%, var(--k-ink)); }
 .km-playbtn:focus-visible { outline: 2px solid var(--k-accent); outline-offset: 3px; }
 .km-playbtn .km-icon { width: 26px; height: 26px; }
@@ -420,7 +420,7 @@
 
 .km-toast {
   position: fixed; z-index: 70; left: 50%; bottom: calc(var(--km-bar-h, 88px) + 16px); max-width: calc(100vw - 32px);
-  padding: 12px 18px; border-radius: var(--k-r-m); background: var(--k-urushi, #2a1d22); color: #f7eee8; font: var(--k-weight-caption) 15px/20px var(--k-face-caption);
+  padding: 12px 18px; border-radius: var(--k-r-m); background: var(--k-urushi); color: #f7eee8; font: var(--k-weight-caption) 15px/20px var(--k-face-caption);
   box-shadow: var(--k-shadow-raised); opacity: 0; pointer-events: none; transform: translate(-50%, 12px); transition: opacity var(--k-t-state), transform var(--k-t-fold) var(--k-spring);
 }
 .km-toast.km-on { opacity: 1; transform: translate(-50%, 0); }
@@ -493,7 +493,7 @@
 .km-pillbtn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 10px; border: 0; border-radius: var(--k-r-s); background: none; color: var(--k-on-surface-variant); font: var(--k-weight-label) 13px/16px var(--k-face-label); cursor: pointer; transition: background var(--k-t-state), color var(--k-t-state); }
 .km-pillbtn .km-icon { width: 20px; height: 20px; }
 .km-pillbtn:hover { background: color-mix(in srgb, var(--k-on-surface) 8%, transparent); color: var(--k-on-surface); }
-.km-pillbtn.km-on { background: var(--k-secondary-container); color: var(--k-on-secondary-container, var(--k-on-surface)); }
+.km-pillbtn.km-on { background: var(--k-secondary-container); color: var(--k-on-secondary-container); }
 .km-pillbtn:focus-visible { outline: 2px solid var(--k-accent); outline-offset: 2px; }
 /* A press doesn't leave a ring: only keys do. */
 .km-iconbtn:focus:not(:focus-visible), .km-pillbtn:focus:not(:focus-visible) { outline: none; }
@@ -643,16 +643,16 @@ html:has(.km-np-in)::-webkit-scrollbar { display: none; }
 
 /* ── Shared playlists ─────────────────────────────────────────────────── */
 .km-pl-with { display: inline-flex; align-items: center; gap: 8px; margin-right: 10px; vertical-align: middle; }
-.km-pl-invite { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 18px; padding: 14px 16px; border-radius: 10px 22px 10px 22px; background: color-mix(in srgb, var(--k-accent, #946c25) 12%, var(--k-surface)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--k-accent, #946c25) 35%, transparent); animation: km-rise .45s var(--k-spring, ease) both; }
+.km-pl-invite { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 18px; padding: 14px 16px; border-radius: 10px 22px 10px 22px; background: color-mix(in srgb, var(--k-accent) 12%, var(--k-surface)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--k-accent) 35%, transparent); animation: km-rise .45s var(--k-spring) both; }
 .km-pl-invite p { flex: 1; min-width: 180px; margin: 0; font: var(--k-weight-body) 15px/21px var(--k-face-body); color: var(--k-on-surface); }
 .km-pl-invite .k-ink-portrait { width: 48px; height: 48px; flex: none; }
 @keyframes km-rise { from { opacity: 0; transform: translateY(8px); } }
 .km-share { display: grid; gap: 14px; }
 .km-share-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.km-share-modes button { display: grid; gap: 4px; justify-items: start; padding: 12px 14px; border: 0; border-radius: var(--k-r-l, 16px); background: var(--k-container-highest); color: var(--k-on-surface); text-align: left; cursor: pointer; transition: background .2s, box-shadow .2s; }
+.km-share-modes button { display: grid; gap: 4px; justify-items: start; padding: 12px 14px; border: 0; border-radius: var(--k-r-l); background: var(--k-container-highest); color: var(--k-on-surface); text-align: left; cursor: pointer; transition: background .2s, box-shadow .2s; }
 .km-share-modes b { font: var(--k-weight-title) 15px/20px var(--k-face-title); }
 .km-share-modes small { font-size: 12.5px; line-height: 17px; color: var(--k-on-surface-variant); }
-.km-share-modes button.is-on { background: var(--k-secondary-container); box-shadow: inset 0 0 0 2px var(--k-accent, #946c25); }
+.km-share-modes button.is-on { background: var(--k-secondary-container); box-shadow: inset 0 0 0 2px var(--k-accent); }
 .km-share-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 0; font: var(--k-weight-label) 13px/18px var(--k-face-label); letter-spacing: .04em; text-transform: uppercase; color: var(--k-on-surface-variant); }
 .km-share-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .km-share-list li { display: flex; align-items: center; gap: 12px; padding: 6px 2px; }
@@ -663,7 +663,7 @@ html:has(.km-np-in)::-webkit-scrollbar { display: none; }
 .km-share-list li > span > small { font-size: 12.5px; color: var(--k-on-surface-variant); }
 
 /* Home: a mix or two beside the chart, rather than a shelf with one card in it. */
-.km-duo { display: grid; gap: var(--k-space-5, 24px); }
+.km-duo { display: grid; gap: var(--k-space-5); }
 .km-duo.is-single { display: contents; }
 @media (min-width: 900px) {
   .km-duo:not(.is-single) { grid-template-columns: 240px minmax(0, 1fr); column-gap: 40px; align-items: start; }
@@ -721,7 +721,7 @@ html:has(.km-np-in)::-webkit-scrollbar { display: none; }
 .km-again-turn .km-iconbtn:disabled { opacity: .35; cursor: default; background: none; }
 .km-again-next .km-icon { transform: scaleX(-1); }
 .km-again-row {
-  display: grid; grid-auto-flow: column; grid-auto-columns: min(480px, 82%); column-gap: var(--k-space-5, 24px);
+  display: grid; grid-auto-flow: column; grid-auto-columns: min(480px, 82%); column-gap: var(--k-space-5);
   overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
   margin: 0 calc(-1 * var(--km-gutter)); padding: 4px var(--km-gutter) 8px; scroll-padding: 0 var(--km-gutter);
   scrollbar-width: none;
@@ -742,18 +742,18 @@ html:has(.km-np-in)::-webkit-scrollbar { display: none; }
 /* Your top three carry a seal with their place, stamped a little crooked. */
 .km-again-rank {
   position: absolute; left: 6px; top: 6px; display: grid; place-items: center; width: 26px; height: 26px;
-  border: 2px solid color-mix(in srgb, white 70%, transparent); border-radius: 5px; background: var(--k-suo, var(--k-accent)); color: white;
+  border: 2px solid color-mix(in srgb, white 70%, transparent); border-radius: 5px; background: var(--k-suo); color: white;
   font: var(--k-weight-headline) 14px/1 var(--k-face-headline); transform: rotate(-6deg); box-shadow: 0 2px 6px -2px rgba(0,0,0,.4);
 }
 .km-again-tile:nth-child(2) .km-again-rank { transform: rotate(4deg); }
 .km-again-tile:nth-child(3) .km-again-rank { transform: rotate(-2deg); }
 .km-again-on { position: absolute; right: 6px; bottom: 6px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--k-surface) 88%, transparent); }
 .km-again-dots { display: flex; justify-content: center; gap: 6px; margin-top: var(--k-space-2); }
-.km-again-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--k-outline-variant, var(--k-container-highest)); transition: width var(--k-t-state) var(--k-ease-settle), background var(--k-t-state) var(--k-ease-settle); }
+.km-again-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--k-outline-variant); transition: width var(--k-t-state) var(--k-ease-settle), background var(--k-t-state) var(--k-ease-settle); }
 .km-again-dots i.is-on { width: 18px; background: var(--k-accent); }
 @media (min-width: 721px) { .km-again-dots { display: none; } }
 /* Wide screens: two whole pages across the width, turned one at a time. */
-@media (min-width: 1100px) { .km-again-row { grid-auto-columns: calc((100% - 2 * var(--km-gutter) - var(--k-space-5, 24px)) / 2); } }
+@media (min-width: 1100px) { .km-again-row { grid-auto-columns: calc((100% - 2 * var(--km-gutter) - var(--k-space-5)) / 2); } }
 @media (max-width: 720px) {
   .km-again-row { grid-auto-columns: calc(100% - 28px); column-gap: 12px; }
   .km-again-page { gap: 14px 10px; }
@@ -767,6 +767,6 @@ html:has(.km-np-in)::-webkit-scrollbar { display: none; }
 .km-why li { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px 4px 12px 4px; background: var(--k-container-low); }
 .km-why li b { font: var(--k-weight-title) 13.5px/1.3 var(--k-face-title); }
 .km-why li.is-ok b { color: color-mix(in srgb, #6f9a5a 80%, var(--k-on-surface)); }
-.km-why li.is-off b { color: var(--k-suo, #c0505a); }
+.km-why li.is-off b { color: var(--k-suo); }
 .km-why code { font: var(--k-weight-mono) 12.5px/1.45 var(--k-face-mono); color: var(--k-on-surface-variant); white-space: pre-wrap; word-break: break-word; }
 .km-why-wait, .km-why-problem { margin: 0; color: var(--k-on-surface-variant); }

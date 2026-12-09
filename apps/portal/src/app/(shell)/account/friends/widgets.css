@@ -388,11 +388,11 @@ a.wg-ticket-card:hover { background: none; transform: rotate(-1.5deg) translateY
 .wg-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 10px; border-radius: 4px 12px 4px 12px; font-size: 12.5px; font-weight: var(--k-weight-label); color: var(--fr-color, #a84d63); background: color-mix(in srgb, var(--fr-color, #a84d63) 12%, transparent); text-decoration: none !important; transition: background .2s; }
 .wg-chip:hover { background: color-mix(in srgb, var(--fr-color, #a84d63) 22%, transparent); }
 .wg-chip .line-icon { width: 14px; height: 14px; }
-.wg-chip.is-new i { width: 7px; height: 7px; border-radius: 50%; background: var(--k-moss, #5f8a4e); }
+.wg-chip.is-new i { width: 7px; height: 7px; border-radius: 50%; background: var(--k-moss); }
 
 /* Your own board: a dashed [ + ] at the end adds a widget; a pin in a widget's corner (on hover) starts arranging; Done sits under the board. */
 .wg-add-dashed { background: none; box-shadow: none; border: 2px dashed color-mix(in srgb, var(--k-on-surface-variant) 38%, transparent); color: var(--k-on-surface-variant); }
-.wg-add-dashed:hover { background: color-mix(in srgb, var(--k-accent, var(--k-suo)) 8%, transparent); border-color: var(--k-accent, var(--k-suo)); color: var(--k-accent, var(--k-suo)); }
+.wg-add-dashed:hover { background: color-mix(in srgb, var(--k-accent) 8%, transparent); border-color: var(--k-accent); color: var(--k-accent); }
 .wg-add-dashed .line-icon { width: 34px; height: 34px; transition: transform .4s var(--k-spring); }
 .wg-add-dashed:hover .line-icon { transform: rotate(90deg) scale(1.1); }
 .wg-arrange { position: absolute; z-index: 3; top: 10px; right: 10px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 10px 4px 10px 4px; background: color-mix(in srgb, var(--k-surface) 82%, transparent); color: var(--k-on-surface-variant); cursor: pointer; opacity: 0; transform: scale(.85); transition: opacity var(--k-t-state), transform .3s var(--k-spring), color var(--k-t-state); backdrop-filter: blur(6px); }

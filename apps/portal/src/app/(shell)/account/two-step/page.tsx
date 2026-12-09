@@ -47,7 +47,7 @@ export default async function TwoStepPage({ searchParams }: { searchParams: Prom
     <div className="topbar"><Crossing kind="kakejiku" className="back" href="/account/settings" aria-label="Back to Settings"><LineIcon name="back" /></Crossing><h1>Two-step sign-in</h1></div>
     {query.removed ? <p className="admin-notice success" role="status">Removed.</p> : null}
     {query.error && !removing ? <p className="admin-notice error" role="alert">{query.error}</p> : null}
-    <p style={{ color: "var(--on-surface-variant)", padding: "0 0 14px 12px" }}>
+    <p style={{ color: "var(--k-on-surface-variant)", padding: "0 0 14px 12px" }}>
       {unavailable ?? (methods.length ? "Signing in asks for your password, then a code." : "Ask for a code from an app on your phone as well as your password when you sign in.")}
     </p>
 

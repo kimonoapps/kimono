@@ -53,27 +53,27 @@ export default async function AdminPage() {
       <div className="topbar"><span><span className="eyebrow">Your server</span><h1>Admin</h1></span></div>
       <div className="status-grid">
         {needYou.length
-          ? <InkCard colour="#a84d63" seed="admin-needs-you" className="status-ink"><Crossing kind="kakejiku" className="status-card" href="/admin/apps" style={{ background: "var(--primary-container)", color: "var(--on-primary-container)" }}>
+          ? <InkCard colour="#a84d63" seed="admin-needs-you" className="status-ink"><Crossing kind="kakejiku" className="status-card" href="/admin/apps" style={{ background: "var(--k-primary-container)", color: "var(--k-on-primary-container)" }}>
             <span className="big">{needYou.length}</span><b>{needYou.length === 1 ? "app needs you" : "apps need you"}</b><small>{needYou.map((app) => `${app.name}: ${app.stateDetail}`).join(" · ")}</small>
           </Crossing></InkCard>
-          : <Crossing kind="kakejiku" className="status-card" href="/admin/apps" style={{ background: "var(--sc)" }}>
-            <span className="big" style={{ color: "var(--plum)" }}>{running.length}</span><b>apps running</b><small>Nothing needs you</small>
+          : <Crossing kind="kakejiku" className="status-card" href="/admin/apps" style={{ background: "var(--k-container)" }}>
+            <span className="big" style={{ color: "var(--k-plum)" }}>{running.length}</span><b>apps running</b><small>Nothing needs you</small>
           </Crossing>}
         {health.state === "running"
-          ? <InkCard colour="#5c7150" seed="admin-backups" className="status-ink"><Crossing kind="kakejiku" className="status-card" href="/admin/backups" style={{ background: "var(--tertiary-container)", color: "var(--on-tertiary-container)" }}>
+          ? <InkCard colour="#5c7150" seed="admin-backups" className="status-ink"><Crossing kind="kakejiku" className="status-card" href="/admin/backups" style={{ background: "var(--k-tertiary-container)", color: "var(--k-on-tertiary-container)" }}>
             <span className="big">{health.label}</span><b>Backups are running</b><small>{health.line}</small>
           </Crossing></InkCard>
-          : <Crossing kind="kakejiku" className="status-card" href="/admin/backups" style={health.state === "wants" ? { background: "var(--primary-container)", color: "var(--on-primary-container)" } : { background: "var(--sc)" }}>
-            <span className="big" style={{ color: "var(--plum)" }}>{health.label}</span><b>Backups</b><small>{health.line}</small>
+          : <Crossing kind="kakejiku" className="status-card" href="/admin/backups" style={health.state === "wants" ? { background: "var(--k-primary-container)", color: "var(--k-on-primary-container)" } : { background: "var(--k-container)" }}>
+            <span className="big" style={{ color: "var(--k-plum)" }}>{health.label}</span><b>Backups</b><small>{health.line}</small>
           </Crossing>}
-        <Crossing kind="kakejiku" className="status-card" href="/admin/infrastructure" style={{ background: "var(--sc)" }}>
-          <span className="big" style={{ color: "var(--plum)" }}>{live}</span><b>Connectivity</b><small>{tunnels.length ? `${connected} of ${tunnels.length} connection${tunnels.length === 1 ? "" : "s"} connected` : "No public connections"}</small>
+        <Crossing kind="kakejiku" className="status-card" href="/admin/infrastructure" style={{ background: "var(--k-container)" }}>
+          <span className="big" style={{ color: "var(--k-plum)" }}>{live}</span><b>Connectivity</b><small>{tunnels.length ? `${connected} of ${tunnels.length} connection${tunnels.length === 1 ? "" : "s"} connected` : "No public connections"}</small>
         </Crossing>
       </div>
 
-      {notice ? <InkCard colour="#4e2b37" seed="admin-update" className="update-ink"><div className="card" style={{ background: "var(--secondary-container)", marginTop: 14, gridTemplateColumns: "auto minmax(0,1fr) auto", alignItems: "center" }}>
+      {notice ? <InkCard colour="#4e2b37" seed="admin-update" className="update-ink"><div className="card" style={{ background: "var(--k-secondary-container)", marginTop: 14, gridTemplateColumns: "auto minmax(0,1fr) auto", alignItems: "center" }}>
         <InkBlot tint="#a84d63" seed="update"><LineIcon name="bell" /></InkBlot>
-        <span><b style={{ fontSize: 17 }}>Kimono {notice.latest} is out</b><br /><small style={{ color: "var(--on-surface-variant)", fontSize: 14 }}>You have {notice.current}. Run on the server: <code>sudo kimono update</code></small></span>
+        <span><b style={{ fontSize: 17 }}>Kimono {notice.latest} is out</b><br /><small style={{ color: "var(--k-on-surface-variant)", fontSize: 14 }}>You have {notice.current}. Run on the server: <code>sudo kimono update</code></small></span>
         {/* eslint-disable-next-line no-restricted-syntax -- release notes open in a new tab; there is no page change to make. */}
         <a className="txt" href={notice.url} target="_blank" rel="noreferrer">What&rsquo;s new</a>
       </div></InkCard> : null}

@@ -26,7 +26,7 @@ export async function KimonoReaders({ username }: { username: string }) {
 
   return <section style={{ marginTop: 28 }}>
     <h2 style={{ font: "inherit", fontWeight: "var(--k-weight-title)", padding: "0 0 8px 12px", margin: 0 }}>Kimono Reader</h2>
-    <p style={{ color: "var(--on-surface-variant)", padding: "0 0 14px 12px", margin: 0 }}>
+    <p style={{ color: "var(--k-on-surface-variant)", padding: "0 0 14px 12px", margin: 0 }}>
       {readers.length ? "E-readers paired with your Kimono. Unpairing one signs it out at once." : <>No e-reader is paired. <a href="/read/setup">Set up Kimono Reader</a></>}
     </p>
     {readers.length ? <div className="seg">{readers.map((reader) => <div className="row" key={reader.id}>

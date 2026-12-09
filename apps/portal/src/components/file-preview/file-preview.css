@@ -19,7 +19,7 @@
 .fp .fp-type-big img.fp-type { width: 72px; height: 72px; background: none; object-fit: contain; }
 .fp.plain .ext { color: var(--k-on-surface-variant); }
 .fp img.blur { position: absolute; inset: 0; object-fit: contain; filter: blur(14px); transform: scale(1.04); opacity: .7; }
-.fp img.full { position: relative; object-fit: contain; opacity: 0; transition: opacity var(--k-t-state, .2s) ease; }
+.fp img.full { position: relative; object-fit: contain; opacity: 0; transition: opacity var(--k-t-state) ease; }
 .fp img.full.ready { opacity: 1; }
 .fp.text { place-items: stretch; background: var(--k-container-lowest); box-shadow: inset 0 0 0 1px var(--k-container-highest); }
 .fp.text .ext { color: var(--k-on-surface-variant); }
@@ -67,7 +67,7 @@
 .fp-md-code .fp-code-lang { top: 6px; right: 8px; }
 
 /* Expanding a preview: a corner button on the drawer's preview, then the file over the whole window. */
-.fp-expand { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--k-r-s); background: rgba(36, 34, 31, .62); color: var(--k-lift); cursor: pointer; opacity: 0; transition: opacity var(--k-t-state, .2s) var(--k-ease-settle, ease), background-color var(--k-t-state, .2s); }
+.fp-expand { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--k-r-s); background: rgba(36, 34, 31, .62); color: var(--k-lift); cursor: pointer; opacity: 0; transition: opacity var(--k-t-state) var(--k-ease-settle), background-color var(--k-t-state); }
 .fp-expand svg { width: 17px; height: 17px; }
 .fp:hover > .fp-expand, .fp-expand:focus-visible { opacity: 1; }
 .fp-expand:hover { background: rgba(36, 34, 31, .85); }
@@ -75,7 +75,7 @@
 .fp.code > .fp-expand { right: 14px; bottom: 14px; background: #42373b; color: #ece4dc; box-shadow: 0 0 0 4px #2a2326; }
 .fp.code > .fp-expand:hover { background: #54474c; }
 @media (hover: none) { .fp-expand { opacity: 1; } }
-.fp-big { position: fixed; inset: 0; z-index: 80; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--k-urushi); color: var(--k-urushi-text); animation: fp-big-in var(--k-t-seat, .3s) var(--k-ease-settle, ease); }
+.fp-big { position: fixed; inset: 0; z-index: 80; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--k-urushi); color: var(--k-urushi-text); animation: fp-big-in var(--k-t-seat) var(--k-ease-settle); }
 @keyframes fp-big-in { from { opacity: 0; } }
 .fp-big-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px 12px 24px; }
 .fp-big-top h2 { flex: 1; min-width: 0; margin: 0; font: var(--k-weight-headline) 19px/1.3 var(--k-face-headline); color: var(--k-urushi-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

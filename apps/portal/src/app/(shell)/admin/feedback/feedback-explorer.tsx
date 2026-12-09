@@ -56,10 +56,10 @@ export function FeedbackExplorer({ entries }: { entries: BankEntry[] }) {
 
   return <div className="fb">
     <div className="status-grid fb-stats">
-      <div className="status-card" style={{ background: "var(--sc)" }}><span className="big" style={{ color: "var(--plum)" }}>{up + down ? `${Math.round((up / (up + down)) * 100)}%` : "—"}</span><b>liked</b><small>{up} up · {down} down</small></div>
-      <div className="status-card" style={{ background: "var(--sc)" }}><span className="big" style={{ color: "var(--plum)" }}>{reports}</span><b>{reports === 1 ? "chat reported" : "chats reported"}</b><small>Whole chats, sent with no name</small></div>
-      <div className="status-card" style={{ background: "var(--sc)" }}><span className="big" style={{ color: "var(--plum)" }}>{noted}</span><b>with a note</b><small>What people said in words</small></div>
-      <div className="status-card" style={{ background: "var(--sc)" }}><span className="big" style={{ color: "var(--plum)" }}>{kept.length}</span><b>{kept.length === 1 ? "take kept" : "takes kept"}</b><small>{Object.keys(pairs).map((kind) => { const of = kept.filter((e) => e.kind === kind); return of.length ? `${sideOf(kind, 1)} ${of.filter((e) => e.kept === 1).length} of ${of.length}` : null; }).filter(Boolean).join(" · ") || "One of two answers, kept"}</small></div>
+      <div className="status-card" style={{ background: "var(--k-container)" }}><span className="big" style={{ color: "var(--k-plum)" }}>{up + down ? `${Math.round((up / (up + down)) * 100)}%` : "—"}</span><b>liked</b><small>{up} up · {down} down</small></div>
+      <div className="status-card" style={{ background: "var(--k-container)" }}><span className="big" style={{ color: "var(--k-plum)" }}>{reports}</span><b>{reports === 1 ? "chat reported" : "chats reported"}</b><small>Whole chats, sent with no name</small></div>
+      <div className="status-card" style={{ background: "var(--k-container)" }}><span className="big" style={{ color: "var(--k-plum)" }}>{noted}</span><b>with a note</b><small>What people said in words</small></div>
+      <div className="status-card" style={{ background: "var(--k-container)" }}><span className="big" style={{ color: "var(--k-plum)" }}>{kept.length}</span><b>{kept.length === 1 ? "take kept" : "takes kept"}</b><small>{Object.keys(pairs).map((kind) => { const of = kept.filter((e) => e.kind === kind); return of.length ? `${sideOf(kind, 1)} ${of.filter((e) => e.kept === 1).length} of ${of.length}` : null; }).filter(Boolean).join(" · ") || "One of two answers, kept"}</small></div>
     </div>
 
     <div className="fb-tools">

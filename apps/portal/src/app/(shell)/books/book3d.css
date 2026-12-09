@@ -5,7 +5,7 @@
  */
 @property --b-shade{syntax:"<number>";inherits:true;initial-value:0}
 .kb-book{--b-page:#FBF6EA;--b-page-ink:#3A3A30;--b-shadow:40 30 28;--b-spring:cubic-bezier(.3,1.25,.5,1);
-  --b-ribbon:#A8475F;--b-mark:var(--k-app-accent,#5b6b3f);--b-on-mark:var(--k-on-accent,#fff)}
+--b-ribbon:#A8475F;--b-mark:var(--k-app-accent);--b-on-mark:var(--k-on-accent)}
 .kb-book *,.kb-book *::before,.kb-book *::after{box-sizing:border-box}
 .kb-book img{display:block;max-width:none}
 .kb-book{--w:132px;--h:calc(var(--w) * 1.5);--d:20px;--turn:28deg;--lift:0px;--open:0deg;
