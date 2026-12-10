@@ -413,23 +413,20 @@ private fun Lockup(size: Int, stacked: Boolean = false, outlined: Boolean = fals
     else Row(horizontalArrangement = Arrangement.spacedBy((size * 0.3).dp)) { Word("kimono", kimono, outlined); Word("watch", watch, false) }
 }
 
-/** A word of the lockup. */
-@Composable
-private fun Word(text: String, style: androidx.compose.ui.text.TextStyle, outlined: Boolean) = Text(text, style = style)
-
 /**
- * A slip of the same paper behind the logo, cut by hand: Steam lays the logo
- * over whatever it likes, and ink on bare air vanishes over a dark page. On
- * the hero's paper the slip all but disappears.
+ * A word of the lockup. [lit], it is written in paper with a soft ink shadow
+ * pooled round it: light enough to read over a dark page, and the shadow keeps
+ * it readable when Steam lays the logo over the hero's own paper.
  */
 @Composable
-private fun Slip(modifier: Modifier = Modifier) = Canvas(modifier.fillMaxSize()) {
-    val r = InkRandom(71)
-    val inset = size.height * .09f
-    val box = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(Rect(inset, inset, size.width - inset, size.height - inset), androidx.compose.ui.geometry.CornerRadius(size.height * .1f))) }
-    val cut = ragged(box, r, size.height * .012f, 220)
-    drawPath(cut, washi)
-    drawPath(cut, age, alpha = .7f, style = Stroke(size.height * .008f))
+private fun Word(text: String, style: androidx.compose.ui.text.TextStyle, lit: Boolean) {
+    if (!lit) { Text(text, style = style); return }
+    val px = with(androidx.compose.ui.platform.LocalDensity.current) { style.fontSize.toPx() }
+    Box {
+        /* Two pools of ink: a tight one that holds the letter's edge, a wide one that lifts it off the page. */
+        Text(text, style = style.copy(color = washi, shadow = androidx.compose.ui.graphics.Shadow(sumi.copy(alpha = .8f), Offset(0f, px * .02f), px * .16f)))
+        Text(text, style = style.copy(color = washi, shadow = androidx.compose.ui.graphics.Shadow(sumi.copy(alpha = .9f), Offset(0f, px * .012f), px * .05f)))
+    }
 }
 
 fun main(args: Array<String>) {
@@ -468,10 +465,7 @@ fun main(args: Array<String>) {
     }
 
     render(File(out, "logo.png"), 1280, 360) {
-        Box(Modifier.fillMaxSize()) {
-            Slip()
-            Row(Modifier.fillMaxSize().padding(horizontal = 56.dp), verticalAlignment = Alignment.CenterVertically) { WebBloom(210.dp); Spacer(Modifier.width(32.dp)); Lockup(118) }
-        }
+        Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) { WebBloom(230.dp); Spacer(Modifier.width(36.dp)); Lockup(128, outlined = true) }
     }
 
     render(File(out, "icon.png"), 256, 256) {
