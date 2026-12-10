@@ -413,15 +413,23 @@ private fun Lockup(size: Int, stacked: Boolean = false, outlined: Boolean = fals
     else Row(horizontalArrangement = Arrangement.spacedBy((size * 0.3).dp)) { Word("kimono", kimono, outlined); Word("watch", watch, false) }
 }
 
-/** A word of the lockup; [outlined] (only the black word is), it is written in paper inside a thin line of ink, so it reads when Steam lays the logo over something dark. */
+/** A word of the lockup. */
 @Composable
-private fun Word(text: String, style: androidx.compose.ui.text.TextStyle, outlined: Boolean) {
-    if (!outlined) { Text(text, style = style); return }
-    val line = with(androidx.compose.ui.platform.LocalDensity.current) { (style.fontSize * 0.09f).toPx() }
-    Box {
-        Text(text, style = style.copy(color = sumi, drawStyle = Stroke(line, join = androidx.compose.ui.graphics.StrokeJoin.Round)))
-        Text(text, style = style.copy(color = washi))
-    }
+private fun Word(text: String, style: androidx.compose.ui.text.TextStyle, outlined: Boolean) = Text(text, style = style)
+
+/**
+ * A slip of the same paper behind the logo, cut by hand: Steam lays the logo
+ * over whatever it likes, and ink on bare air vanishes over a dark page. On
+ * the hero's paper the slip all but disappears.
+ */
+@Composable
+private fun Slip(modifier: Modifier = Modifier) = Canvas(modifier.fillMaxSize()) {
+    val r = InkRandom(71)
+    val inset = size.height * .09f
+    val box = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(Rect(inset, inset, size.width - inset, size.height - inset), androidx.compose.ui.geometry.CornerRadius(size.height * .1f))) }
+    val cut = ragged(box, r, size.height * .012f, 220)
+    drawPath(cut, washi)
+    drawPath(cut, age, alpha = .7f, style = Stroke(size.height * .008f))
 }
 
 fun main(args: Array<String>) {
@@ -460,7 +468,10 @@ fun main(args: Array<String>) {
     }
 
     render(File(out, "logo.png"), 1280, 360) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) { WebBloom(230.dp); Spacer(Modifier.width(36.dp)); Lockup(128, outlined = true) }
+        Box(Modifier.fillMaxSize()) {
+            Slip()
+            Row(Modifier.fillMaxSize().padding(horizontal = 56.dp), verticalAlignment = Alignment.CenterVertically) { WebBloom(210.dp); Spacer(Modifier.width(32.dp)); Lockup(118) }
+        }
     }
 
     render(File(out, "icon.png"), 256, 256) {
