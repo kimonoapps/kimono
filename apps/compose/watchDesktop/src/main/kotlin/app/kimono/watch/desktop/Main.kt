@@ -21,6 +21,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -127,6 +128,8 @@ private fun connectServer(args: Array<String>): String? {
     return if (server.startsWith("https://") || server.startsWith("http://")) server else "https://$server"
 }
 
+private val padKeys = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight, Key.Enter, Key.Escape)
+
 @OptIn(ExperimentalComposeUiApi::class)
 fun main(args: Array<String>) {
     System.setProperty("skiko.renderApi", System.getProperty("skiko.renderApi") ?: if (System.getProperty("os.name").startsWith("Mac")) "METAL" else "OPENGL")
@@ -135,6 +138,9 @@ fun main(args: Array<String>) {
     var lastPad = 0L
     var window: ComposeWindow? = null
     var placementBefore = WindowPlacement.Floating
+    /* Whether anything in the window holds focus, and the way to hand it out when nothing does. */
+    var focusInside = false
+    var focusManager: androidx.compose.ui.focus.FocusManager? = null
 
     /* A controller's press becomes the key a TV remote sends, aimed wherever focus is. */
     fun send(key: PadKey, down: Boolean) {
@@ -167,11 +173,15 @@ fun main(args: Array<String>) {
     val startTv = "--tv" in args
     if (startTv) App.services.setTv(true)
 
-    /* KIMONO_PAD_TEST=right,right,select: presses fed through the controller's path a few seconds in, for trying it without one. */
-    System.getenv("KIMONO_PAD_TEST")?.split(',')?.mapNotNull { n -> PadKey.entries.firstOrNull { it.name.equals(n.trim(), true) } }?.let { keys ->
+    /* KIMONO_PAD_TEST=right,right,wait,select: presses fed through the controller's path a few seconds in (wait is a second's pause), for trying it without one. */
+    System.getenv("KIMONO_PAD_TEST")?.split(',')?.map { it.trim() }?.let { steps ->
         Thread {
             Thread.sleep(4000)
-            keys.forEach { k -> javax.swing.SwingUtilities.invokeAndWait { send(k, true) }; Thread.sleep(80); javax.swing.SwingUtilities.invokeAndWait { send(k, false) }; Thread.sleep(700) }
+            for (step in steps) {
+                val k = PadKey.entries.firstOrNull { it.name.equals(step, true) }
+                if (k == null) { Thread.sleep(1000); continue }
+                javax.swing.SwingUtilities.invokeAndWait { send(k, true) }; Thread.sleep(80); javax.swing.SwingUtilities.invokeAndWait { send(k, false) }; Thread.sleep(700)
+            }
         }.apply { isDaemon = true }.start()
     }
 
@@ -192,6 +202,10 @@ fun main(args: Array<String>) {
                 if (e.type == KeyEventType.KeyDown && (e.key == Key.F11 || (e.key == Key.Enter && e.isAltPressed))) {
                     state.placement = if (state.placement == WindowPlacement.Fullscreen) WindowPlacement.Floating else WindowPlacement.Fullscreen
                     true
+                } else if (App.services.tv && !focusInside && e.key in padKeys) {
+                    /* What had focus is gone (a row removed, a page changed), so no key would land anywhere: the first press picks focus up again. */
+                    if (e.type == KeyEventType.KeyDown) focusManager?.moveFocus(FocusDirection.Next)
+                    true
                 } else false
             }) {
             window = this.window
@@ -201,8 +215,9 @@ fun main(args: Array<String>) {
                 CompositionLocalProvider(LocalWatch provides App.services) {
                     val playing = App.session.value
                     val focus = LocalFocusManager.current
+                    focusManager = focus
                     /* The D-pad (arrows, a controller) moves focus as on a TV, when nothing focused took the key itself. */
-                    Box(Modifier.fillMaxSize().background(Night.bg).onKeyEvent { e ->
+                    Box(Modifier.fillMaxSize().background(Night.bg).onFocusChanged { focusInside = it.hasFocus }.onKeyEvent { e ->
                         if (e.type != KeyEventType.KeyDown || !App.services.tv) return@onKeyEvent false
                         val direction = when (e.key) {
                             Key.DirectionUp -> FocusDirection.Up; Key.DirectionDown -> FocusDirection.Down

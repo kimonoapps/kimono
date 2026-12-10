@@ -114,13 +114,17 @@ object WatchTvShell : TvShellSlot {
 fun TvShell(profile: Profile, home: HomeViewModel, hot: HotViewModel, list: ListViewModel, top: Entry?, go: Go, onSearch: () -> Unit, onProfiles: () -> Unit, onSettings: () -> Unit, onBack: () -> Unit) {
     val app = LocalWatch.current
     var page by rememberSaveable { mutableStateOf("home") }
+    var arrived by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(Night.bg)) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (top == null) 1f else 0f }) {
+            /* Changing page throws away the pill that had focus; the new page's own pill takes it, so the D-pad still has somewhere to stand. */
+            val to: (String) -> Unit = { arrived = true; page = it; if (it == "list") list.refresh() }
+            val nav: @Composable () -> Unit = { Nav(page, to, arrived && top == null, { arrived = false }, profile, onSearch, onProfiles, onSettings) }
             when (page) {
-                "home" -> TvHome(profile, home, go, active = top == null, onFriends = { page = "friends" }) { Nav(page, { page = it; if (it == "list") list.refresh() }, profile, onSearch, onProfiles, onSettings) }
-                "hot" -> TvHot(hot, go) { Nav(page, { page = it }, profile, onSearch, onProfiles, onSettings) }
-                "friends" -> TvFriends(go) { Nav(page, { page = it; if (it == "list") list.refresh() }, profile, onSearch, onProfiles, onSettings) }
-                else -> TvList(list, go) { Nav(page, { page = it; list.refresh() }, profile, onSearch, onProfiles, onSettings) }
+                "home" -> TvHome(profile, home, go, active = top == null, onFriends = { to("friends") }, nav = nav)
+                "hot" -> TvHot(hot, go, nav)
+                "friends" -> TvFriends(go, nav)
+                else -> TvList(list, go, nav)
             }
         }
         val still = reducedMotion()
@@ -139,12 +143,15 @@ fun TvShell(profile: Profile, home: HomeViewModel, hot: HotViewModel, list: List
 }
 
 @Composable
-private fun Nav(page: String, onPage: (String) -> Unit, profile: Profile, onSearch: () -> Unit, onProfiles: () -> Unit, onSettings: () -> Unit) {
+private fun Nav(page: String, onPage: (String) -> Unit, takeFocus: Boolean, onTook: () -> Unit, profile: Profile, onSearch: () -> Unit, onProfiles: () -> Unit, onSettings: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = gutter, end = gutter, top = 20.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         Brand()
         Spacer(Modifier.width(8.dp))
+        val here = remember { FocusRequester() }
+        /* Home hands focus to Play itself once it has loaded. */
+        LaunchedEffect(page, takeFocus) { if (takeFocus) { if (page != "home") runCatching { here.requestFocus() }; onTook() } }
         listOf("home" to "Home", "friends" to "Friends", "list" to "My list").forEach { (id, label) ->
-            Pill(onClick = { onPage(id) }) { Text(label, style = ui(15, if (page == id) FontWeight.Bold else FontWeight.Normal, if (page == id) Night.fg else Night.fg2), modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) }
+            Pill(onClick = { onPage(id) }, modifier = if (page == id) Modifier.focusRequester(here) else Modifier) { Text(label, style = ui(15, if (page == id) FontWeight.Bold else FontWeight.Normal, if (page == id) Night.fg else Night.fg2), modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) }
         }
         Spacer(Modifier.weight(1f))
         Pill(onClick = onSearch, shape = CircleShape) { Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { I(Ic.search) } }
