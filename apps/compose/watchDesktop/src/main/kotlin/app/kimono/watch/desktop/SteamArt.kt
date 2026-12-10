@@ -406,11 +406,22 @@ private fun WebBloom(size: androidx.compose.ui.unit.Dp) = Image(webBloom, null, 
 /* ── the words ── */
 
 @Composable
-private fun Lockup(size: Int, stacked: Boolean = false) {
+private fun Lockup(size: Int, stacked: Boolean = false, outlined: Boolean = false) {
     val kimono = display(size, FontWeight.SemiBold, sumi).copy(letterSpacing = (size * 0.02).sp)
     val watch = display(size, FontWeight.SemiBold, Night.suoDeep).copy(letterSpacing = (size * 0.02).sp)
-    if (stacked) Column(horizontalAlignment = Alignment.Start) { Text("kimono", style = kimono); Text("watch", style = watch) }
-    else Row(horizontalArrangement = Arrangement.spacedBy((size * 0.3).dp)) { Text("kimono", style = kimono); Text("watch", style = watch) }
+    if (stacked) Column(horizontalAlignment = Alignment.Start) { Word("kimono", kimono, outlined); Word("watch", watch, outlined) }
+    else Row(horizontalArrangement = Arrangement.spacedBy((size * 0.3).dp)) { Word("kimono", kimono, outlined); Word("watch", watch, outlined) }
+}
+
+/** A word of the lockup; [outlined], it sits inside a thin line of paper, so the ink reads when Steam lays the logo over something dark. */
+@Composable
+private fun Word(text: String, style: androidx.compose.ui.text.TextStyle, outlined: Boolean) {
+    if (!outlined) { Text(text, style = style); return }
+    val line = with(androidx.compose.ui.platform.LocalDensity.current) { (style.fontSize * 0.09f).toPx() }
+    Box {
+        Text(text, style = style.copy(color = washi, drawStyle = Stroke(line, join = androidx.compose.ui.graphics.StrokeJoin.Round)))
+        Text(text, style = style)
+    }
 }
 
 fun main(args: Array<String>) {
@@ -449,7 +460,7 @@ fun main(args: Array<String>) {
     }
 
     render(File(out, "logo.png"), 1280, 360) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) { WebBloom(230.dp); Spacer(Modifier.width(36.dp)); Lockup(128) }
+        Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) { WebBloom(230.dp); Spacer(Modifier.width(36.dp)); Lockup(128, outlined = true) }
     }
 
     render(File(out, "icon.png"), 256, 256) {
