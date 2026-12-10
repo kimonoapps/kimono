@@ -20,6 +20,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -406,32 +409,68 @@ private fun WebBloom(size: androidx.compose.ui.unit.Dp) = Image(webBloom, null, 
 /* ── the words ── */
 
 @Composable
-private fun Lockup(size: Int, stacked: Boolean = false, outlined: Boolean = false) {
+private fun Lockup(size: Int, stacked: Boolean = false, painted: Boolean = false) {
     val kimono = display(size, FontWeight.SemiBold, sumi).copy(letterSpacing = (size * 0.02).sp)
     val watch = display(size, FontWeight.SemiBold, Night.suoDeep).copy(letterSpacing = (size * 0.02).sp)
-    if (stacked) Column(horizontalAlignment = Alignment.Start) { Word("kimono", kimono, outlined); Word("watch", watch, false) }
-    else Row(horizontalArrangement = Arrangement.spacedBy((size * 0.3).dp)) { Word("kimono", kimono, outlined); Word("watch", watch, false) }
+    if (stacked) Column(horizontalAlignment = Alignment.Start) { Text("kimono", style = kimono); Text("watch", style = watch) }
+    else Row(horizontalArrangement = Arrangement.spacedBy((size * 0.3).dp)) {
+        /* The logo goes over whatever Steam likes, a dark page or the hero's paper, so its words are light washes with their pigment pooled at the edge. */
+        if (painted) { Painted("kimono", kimono, Color(0xFFF7D9DC), sunDeep, 41); Painted("watch", watch, Color(0xFFDD8FA3), Night.suoEdge, 43) }
+        else { Text("kimono", style = kimono); Text("watch", style = watch) }
+    }
 }
 
 /**
- * A word of the lockup. [lit], it is written in paper with a soft ink shadow
- * pooled round it: light enough to read over a dark page, and the shadow keeps
- * it readable when Steam lays the logo over the hero's own paper.
+ * A word painted in watercolour rather than set in ink: the letters are a
+ * wash of [base], and inside them the pigment does what it does on wet paper.
+ * It pools [deep] at the edges, blooms where more was dropped in, runs back
+ * pale where water chased it, and settles as grain in the paper's tooth.
+ * Nothing is drawn outside the letters.
  */
 @Composable
-private fun Word(text: String, style: androidx.compose.ui.text.TextStyle, lit: Boolean) {
-    if (!lit) { Text(text, style = style); return }
-    val px = with(androidx.compose.ui.platform.LocalDensity.current) { style.fontSize.toPx() }
-    Box {
-        /* Two pools of ink: a tight one that holds the letter's edge, a wide one that lifts it off the page. */
-        Text(text, style = style.copy(color = washi, shadow = androidx.compose.ui.graphics.Shadow(sumi.copy(alpha = .8f), Offset(0f, px * .02f), px * .16f)))
-        Text(text, style = style.copy(color = washi, shadow = androidx.compose.ui.graphics.Shadow(sumi.copy(alpha = .9f), Offset(0f, px * .012f), px * .05f)))
+private fun Painted(text: String, style: androidx.compose.ui.text.TextStyle, base: Color, deep: Color, seed: Int) {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val inside = androidx.compose.ui.graphics.BlendMode.SrcAtop
+    Box(Modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }) {
+        Text(text, style = style.copy(color = base))
+        Canvas(Modifier.matchParentSize()) {
+            val r = InkRandom(seed)
+            val w = size.width; val h = size.height
+            val px = style.fontSize.toPx()
+            val layout = measurer.measure(text, style, softWrap = false)
+            /* Blooms: more pigment dropped into the wet letter. */
+            repeat(9) {
+                val rad = h * r.between(.16f, .42f)
+                drawPath(ragged(inkBlot(r, r.between(0f, w), r.between(h * .25f, h * .95f), rad, 8, .6f, 1.25f), r, rad * .1f, 50), deep, alpha = r.between(.1f, .3f), blendMode = inside)
+            }
+            /* Back-runs: water pushing the pigment away, leaving a pale flower with a hard edge. */
+            repeat(4) {
+                val rad = h * r.between(.12f, .26f)
+                val run = ragged(inkBlot(r, r.between(0f, w), r.between(h * .3f, h * .9f), rad, 10, .55f, 1.3f), r, rad * .14f, 70)
+                drawPath(run, mix(base, Color.White, .5f), alpha = .6f, blendMode = inside)
+                drawPath(run, deep, alpha = .35f, style = Stroke(px * .012f), blendMode = inside)
+            }
+            /* Grain. */
+            repeat(1400) { drawCircle(if (r.next() < .75f) deep else Color.White, h * r.between(.003f, .008f), Offset(r.between(0f, w), r.between(0f, h)), alpha = r.between(.12f, .4f), blendMode = inside) }
+            /* The pool at the edge, where a wash dries darkest. */
+            drawText(layout, color = deep.copy(alpha = .3f), drawStyle = Stroke(px * .11f, join = androidx.compose.ui.graphics.StrokeJoin.Round), blendMode = inside)
+            drawText(layout, color = deep.copy(alpha = .8f), drawStyle = Stroke(px * .035f, join = androidx.compose.ui.graphics.StrokeJoin.Round), blendMode = inside)
+        }
     }
 }
+
+@Composable
+private fun Logo() = Row(Modifier.fillMaxSize().padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) { WebBloom(230.dp); Spacer(Modifier.width(36.dp)); Lockup(128, painted = true) }
 
 fun main(args: Array<String>) {
     val out = File(args.firstOrNull() ?: "packaging/steam").apply { mkdirs() }
     webBloom = org.jetbrains.skia.Image.makeFromEncoded(File(out, "watch-bloom.png").readBytes()).toComposeImageBitmap()
+
+    /* KIMONO_LOGO_TRY=<dir>: only the logo, written there, for looking at a change before it replaces the real one. */
+    System.getenv("KIMONO_LOGO_TRY")?.let { dir ->
+        render(File(dir, "logo.png"), 1280, 360) { Logo() }
+        kotlin.system.exitProcess(0)
+    }
 
     render(File(out, "cover.png"), 600, 900) {
         Box(Modifier.fillMaxSize()) {
@@ -465,7 +504,7 @@ fun main(args: Array<String>) {
     }
 
     render(File(out, "logo.png"), 1280, 360) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) { WebBloom(230.dp); Spacer(Modifier.width(36.dp)); Lockup(128, outlined = true) }
+        Logo()
     }
 
     render(File(out, "icon.png"), 256, 256) {
