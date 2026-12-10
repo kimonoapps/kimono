@@ -11,6 +11,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -128,6 +130,21 @@ private fun connectServer(args: Array<String>): String? {
     return if (server.startsWith("https://") || server.startsWith("http://")) server else "https://$server"
 }
 
+/** Started by Steam with its overlay: the overlay is drawn onto the frames the app presents, and only then. */
+private val underSteam = System.getenv("SteamOverlayGameId") != null && System.getenv("LD_PRELOAD").orEmpty().contains("gameoverlayrenderer")
+
+/**
+ * Compose only presents a frame when something changed, so on a still page
+ * Steam's overlay had nothing to draw itself onto and its menu never showed.
+ * Under Steam a one-pixel mark is redrawn every frame, which keeps frames coming.
+ */
+@Composable
+private fun SteamFrames() {
+    var frame by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    LaunchedEffect(Unit) { while (true) androidx.compose.runtime.withFrameNanos { frame = it } }
+    androidx.compose.foundation.Canvas(Modifier.size(1.dp)) { frame; drawRect(Color.Transparent) }
+}
+
 private val padKeys = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight, Key.Enter, Key.Escape)
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -232,6 +249,7 @@ fun main(args: Array<String>) {
                             WatchRoot(App.services, resumed.intValue, connect, if (App.services.tv) WatchTvShell else null, App.launcher)
                         }
                         playing?.Show()
+                        if (underSteam) SteamFrames()
                     }
                 }
             }
