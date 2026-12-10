@@ -413,14 +413,14 @@ private fun Lockup(size: Int, stacked: Boolean = false, outlined: Boolean = fals
     else Row(horizontalArrangement = Arrangement.spacedBy((size * 0.3).dp)) { Word("kimono", kimono, outlined); Word("watch", watch, false) }
 }
 
-/** A word of the lockup; [outlined] (only the black word is), it sits inside a thin line of paper, so the ink reads when Steam lays the logo over something dark. */
+/** A word of the lockup; [outlined] (only the black word is), it is written in paper inside a thin line of ink, so it reads when Steam lays the logo over something dark. */
 @Composable
 private fun Word(text: String, style: androidx.compose.ui.text.TextStyle, outlined: Boolean) {
     if (!outlined) { Text(text, style = style); return }
     val line = with(androidx.compose.ui.platform.LocalDensity.current) { (style.fontSize * 0.09f).toPx() }
     Box {
-        Text(text, style = style.copy(color = washi, drawStyle = Stroke(line, join = androidx.compose.ui.graphics.StrokeJoin.Round)))
-        Text(text, style = style)
+        Text(text, style = style.copy(color = sumi, drawStyle = Stroke(line, join = androidx.compose.ui.graphics.StrokeJoin.Round)))
+        Text(text, style = style.copy(color = washi))
     }
 }
 
