@@ -2,6 +2,10 @@ package app.kimono.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -110,6 +114,31 @@ fun CodeView(text: String, name: String, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * A touch that began on something scrolling sideways. A screen that reads sideways drags of its
+ * own (the chat, sliding over to show each message's time) provides one and leaves a held touch
+ * to what's under the finger, so a wide table, code or maths always scrolls.
+ */
+class SidewaysTouch { var held = false }
+val LocalSidewaysTouch = androidx.compose.runtime.staticCompositionLocalOf<SidewaysTouch?> { null }
+
+/** Scrolls sideways when what it holds is wider than its room, and claims the touches that start on it then. */
+@Composable
+fun Modifier.sideways(): Modifier {
+    val state = rememberScrollState()
+    val touch = LocalSidewaysTouch.current
+    val scroll = horizontalScroll(state)
+    if (touch == null) return scroll
+    return scroll.pointerInput(touch, state) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            touch.held = state.maxValue > 0
+            try { while (awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }) { /* until the fingers lift */ } }
+            finally { touch.held = false }
+        }
+    }
+}
+
 /** Numbered, coloured lines that scroll sideways; [name] gives the language ("x.py"). */
 @Composable
 fun CodeLines(text: String, name: String, modifier: Modifier = Modifier) {
@@ -118,7 +147,7 @@ fun CodeLines(text: String, name: String, modifier: Modifier = Modifier) {
     val style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 20.sp)
     Row(modifier) {
         Text(lines, style = style.copy(color = Color(0xFF8A7D78), textAlign = TextAlign.End), modifier = Modifier.padding(start = 12.dp, end = 12.dp))
-        SelectionContainer(Modifier.horizontalScroll(rememberScrollState())) {
+        SelectionContainer(Modifier.sideways()) {
             Text(marked, style = style.copy(color = Color(0xFFECE4DC)), softWrap = false, modifier = Modifier.padding(end = 20.dp))
         }
     }

@@ -233,9 +233,15 @@ private fun SignedIn(session: Session, platform: Platform, profile: AccountProfi
         val fresh = !OpenOnHome.started
         OpenOnHome.started = true
         val homeFirst = platform.readKept(OpenOnHome.KEY) != "off"
+        /* A fresh start never lands back in a chat: Kimono AI opens on a new one, where the chat (or its app) was. */
+        val chat = Regex("^code/[^/]+(/app)?$")
         val kept = platform.readKept(WHERE)?.split('\n')?.filter { it.isNotBlank() && it != "home" }.orEmpty()
+            .map { if (fresh && chat.matches(it)) "code" else it }
+            .let { routes -> routes.filterIndexed { i, to -> i == 0 || to != routes[i - 1] } }
         if (Opening.route.value == null && fresh && homeFirst) { if (nav.currentDestination?.route != "home") nav.navigate("home") { popUpTo("home") { inclusive = true }; launchSingleTop = true } }
         else if (Opening.route.value == null && !homeFirst) for (to in kept) if (runCatching { nav.navigate(to) }.isFailure) break
+        /* Where the system brought a chat back itself, the new chat takes its place too. */
+        if (fresh && Opening.route.value == null) nav.currentDestination?.route?.takeIf { it == "code/{id}" || it == "code/{id}/app" }?.let { nav.navigate("code") { popUpTo("code/{id}") { inclusive = true }; launchSingleTop = true } }
         nav.currentBackStack.collect { stack ->
             val routes = stack.mapNotNull { e ->
                 val pattern = e.destination.route ?: return@mapNotNull null
@@ -259,7 +265,7 @@ private fun SignedIn(session: Session, platform: Platform, profile: AccountProfi
         nav.navigate(to) { if (swap && here in chats) popUpTo(here!!) { inclusive = true }; launchSingleTop = true }
     }
     /* Kimono's own apps open their screens here when the phone has them; anything else, its phone app or its website. */
-    /* Kimono AI opens on the chat you were last in, or a new one when there's none. */
+    /* Kimono AI opens on a new chat; once you've been in a chat this run, on that chat. */
     fun aiHome() { val last = code.lastChat; if (last != null) goTab("code/$last") else goTab("code") }
     fun openApp(target: app.kimono.data.LauncherApp) {
         when {
