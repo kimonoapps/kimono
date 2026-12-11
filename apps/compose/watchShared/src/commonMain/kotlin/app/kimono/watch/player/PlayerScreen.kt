@@ -503,8 +503,9 @@ fun PlayerScreen(
         val name = state.page?.title?.name ?: ""
         val ep = state.current
         /* The title is centred on the screen, not in what the buttons leave; the buttons are always laid out (only faded and inert), so nothing shifts as the controls come and go. */
-        /* Held upright, the phone's notch (or island) is at the top: the bar starts under it, so it hides none of the buttons. */
-        TopBar(Modifier.fillMaxWidth().alpha(if (state.loading) 1f else chrome).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).padding(top = 14.dp, start = 20.dp, end = 20.dp),
+        /* Held upright, the phone's notch (or island) is at the top: the bar starts under it, so it hides none of the buttons. On its side the bar stays where it was. */
+        val upright = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.let { it.height > it.width }
+        TopBar(Modifier.fillMaxWidth().alpha(if (state.loading) 1f else chrome).then(if (upright && !tv) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)) else Modifier).padding(top = 14.dp, start = 20.dp, end = 20.dp),
             start = { PBtn(Ic.back, onExit, enabled = chrome > 0.5f || state.loading) },
             title = {
                 Text(androidx.compose.ui.text.buildAnnotatedString {
