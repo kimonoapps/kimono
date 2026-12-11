@@ -102,6 +102,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.layout.ContentScale
@@ -502,7 +503,8 @@ fun PlayerScreen(
         val name = state.page?.title?.name ?: ""
         val ep = state.current
         /* The title is centred on the screen, not in what the buttons leave; the buttons are always laid out (only faded and inert), so nothing shifts as the controls come and go. */
-        TopBar(Modifier.fillMaxWidth().alpha(if (state.loading) 1f else chrome).padding(top = 14.dp, start = 20.dp, end = 20.dp),
+        /* Held upright, the phone's notch (or island) is at the top: the bar starts under it, so it hides none of the buttons. */
+        TopBar(Modifier.fillMaxWidth().alpha(if (state.loading) 1f else chrome).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).padding(top = 14.dp, start = 20.dp, end = 20.dp),
             start = { PBtn(Ic.back, onExit, enabled = chrome > 0.5f || state.loading) },
             title = {
                 Text(androidx.compose.ui.text.buildAnnotatedString {
