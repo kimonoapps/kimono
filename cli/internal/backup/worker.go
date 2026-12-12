@@ -249,8 +249,11 @@ func (w *Worker) perform(ctx context.Context, c Config, r Request, s *Status) (r
 		if err != nil {
 			return err
 		}
-		s.Runs[0].Snapshot, s.Runs[0].Bytes, s.Runs[0].Added, s.Runs[0].Items = summary.ID, summary.Bytes, summary.Added, items
+		s.Runs[0].Snapshot, s.Runs[0].Bytes, s.Runs[0].Added, s.Runs[0].Items, s.Runs[0].Skipped = summary.ID, summary.Bytes, summary.Added, items, summary.Skipped
 		s.LastSuccess = w.Now().UTC().Format(time.RFC3339)
+		copies := w.copies()
+		copies[summary.ID] = summary.Holds
+		_ = writeJSON(w.copiesPath(), copies, 0600)
 		// Prune only after a complete snapshot. Never expire snapshots on an export
 		// failure or restic's partial-backup exit code 3.
 		if err := w.restic(ctx, c, io.Discard, "forget", "--tag", "kimono", "--group-by", "host", "--keep-daily", fmt.Sprint(c.Daily), "--keep-weekly", fmt.Sprint(c.Weekly), "--keep-monthly", fmt.Sprint(c.Monthly), "--prune"); err != nil {
@@ -318,10 +321,59 @@ func (w *Worker) perform(ctx context.Context, c Config, r Request, s *Status) (r
 		return err
 	}
 	sort.Slice(s.Snapshots, func(i, j int) bool { return s.Snapshots[i].Time > s.Snapshots[j].Time })
+	w.describe(ctx, c, s.Snapshots)
 	if len(s.Snapshots) > 50 {
 		s.Snapshots = s.Snapshots[:50]
 	}
 	return nil
+}
+
+func (w *Worker) copiesPath() string { return filepath.Join(w.dir(), "copies.json") }
+
+// copies reads what each copy holds, keyed by snapshot; empty when none is kept yet.
+func (w *Worker) copies() map[string]Holds {
+	copies := map[string]Holds{}
+	_ = readJSON(w.copiesPath(), &copies)
+	return copies
+}
+
+// describe attaches to each snapshot what it holds, and keeps copies.json in
+// step with the storage: records of copies retention has removed are dropped,
+// and a few copies made before records were kept are read back from their own
+// manifests each time, newest first, until all are known. Best effort: a copy
+// that can't be described is still listed.
+func (w *Worker) describe(ctx context.Context, c Config, snapshots []Snapshot) {
+	copies, kept, changed, read := w.copies(), map[string]Holds{}, false, 0
+	for i := range snapshots {
+		id := snapshots[i].ID
+		holds, known := copies[id]
+		if !known && read < 3 {
+			read++
+			var contents bytes.Buffer
+			var manifest struct {
+				Items    []Item   `json:"items"`
+				Holds    []Held   `json:"holds"`
+				Skipped  []string `json:"skipped"`
+				Platform bool     `json:"platform"`
+			}
+			if w.restic(ctx, c, &contents, "dump", id, "/manifest.json") == nil && jsonDecode(contents.Bytes(), &manifest) == nil {
+				holds, known, changed = Holds{Platform: manifest.Platform, Items: manifest.Holds, Skipped: manifest.Skipped}, true, true
+				if holds.Items == nil {
+					holds.Items = []Held{}
+					for _, item := range manifest.Items {
+						holds.Items = append(holds.Items, Held{ID: item.ID, AppID: item.AppID, AppName: item.AppName, Label: item.Label, Method: item.Method})
+					}
+				}
+			}
+		}
+		if known {
+			found := holds
+			kept[id], snapshots[i].Holds = found, &found
+		}
+	}
+	if changed || len(kept) != len(copies) {
+		_ = writeJSON(w.copiesPath(), kept, 0600)
+	}
 }
 
 func (w *Worker) restic(ctx context.Context, c Config, out io.Writer, args ...string) error {
@@ -368,13 +420,21 @@ func (w *Worker) backup(ctx context.Context, c Config) (uploadSummary, int, erro
 			items = append(items, item)
 		}
 	}
+	// A choice whose app no longer offers it has nothing to export. It is left
+	// out and named on the run, so one stale choice never costs the night's copy
+	// of everything else.
+	var skipped []string
 	for id, selected := range c.Items {
 		appID, _, _ := strings.Cut(id, "/")
 		if selected && c.Apps[appID] && !seen[id] {
-			return uploadSummary{}, 0, fmt.Errorf("selected backup item %s is no longer declared; review backup settings", id)
+			skipped = append(skipped, id)
 		}
 	}
+	sort.Strings(skipped)
 	if len(items) == 0 && !c.Platform {
+		if len(skipped) > 0 {
+			return uploadSummary{}, 0, fmt.Errorf("selected backup item %s is no longer declared, and nothing else is selected", strings.Join(skipped, ", "))
+		}
 		return uploadSummary{}, 0, fmt.Errorf("no backup items are selected")
 	}
 	// Database exports precede files (including Immich's library).
@@ -388,6 +448,7 @@ func (w *Worker) backup(ctx context.Context, c Config) (uploadSummary, int, erro
 	}
 	defer os.RemoveAll(stage)
 	var captured []Item
+	held := []Held{}
 	for _, item := range items {
 		// A selected item must exist even when its app is disabled. Never turn a
 		// missing volume into a successful empty backup.
@@ -406,13 +467,18 @@ func (w *Worker) backup(ctx context.Context, c Config) (uploadSummary, int, erro
 			return uploadSummary{}, 0, fmt.Errorf("%s: export failed (%s); check the app is running and source paths exist: %w", item.ID, item.Method, err)
 		}
 		captured = append(captured, item)
+		kept := Held{ID: item.ID, AppID: item.AppID, AppName: item.AppName, Label: item.Label, Method: item.Method}
+		if info, err := os.Stat(filepath.Join(target, filename)); err == nil {
+			kept.Bytes = info.Size()
+		}
+		held = append(held, kept)
 	}
 	if c.Platform {
 		if err := w.platform(ctx, c, stage); err != nil {
 			return uploadSummary{}, 0, fmt.Errorf("platform backup failed: %w", err)
 		}
 	}
-	manifest := map[string]any{"version": 1, "createdAt": w.Now().UTC().Format(time.RFC3339), "consistency": "online: database exports precede live file copies; cross-item point-in-time consistency is not guaranteed", "items": captured, "platform": c.Platform, "compose": plan.Compose}
+	manifest := map[string]any{"version": 1, "createdAt": w.Now().UTC().Format(time.RFC3339), "consistency": "online: database exports precede live file copies; cross-item point-in-time consistency is not guaranteed", "items": captured, "holds": held, "skipped": skipped, "platform": c.Platform, "compose": plan.Compose}
 	if err := writeJSON(filepath.Join(stage, "manifest.json"), manifest, 0600); err != nil {
 		return uploadSummary{}, 0, err
 	}
@@ -432,6 +498,8 @@ func (w *Worker) backup(ctx context.Context, c Config) (uploadSummary, int, erro
 	if err := w.restic(ctx, c, io.Discard, "tag", "--add", "kimono", "--remove", "kimono-pending", summary.ID); err != nil {
 		return uploadSummary{}, 0, fmt.Errorf("upload saved, but marking the snapshot complete failed: %w", err)
 	}
+	summary.Skipped = skipped
+	summary.Holds = Holds{Platform: c.Platform, Items: held, Skipped: skipped}
 	return summary, len(captured), nil
 }
 func databaseMethod(method string) bool { return method == "postgres" || method == "sqlite" }

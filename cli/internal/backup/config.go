@@ -73,6 +73,28 @@ type Snapshot struct {
 	Summary *struct {
 		Bytes int64 `json:"total_bytes_processed"`
 	} `json:"summary,omitempty"`
+	// Holds is what this copy contains, from the record kept beside the status.
+	Holds *Holds `json:"holds,omitempty"`
+}
+
+// Held is one thing a copy holds: an app's item, how it was exported and how
+// large the export was (zero for copies made before sizes were recorded).
+type Held struct {
+	ID      string `json:"id"`
+	AppID   string `json:"appId"`
+	AppName string `json:"appName,omitempty"`
+	Label   string `json:"label,omitempty"`
+	Method  string `json:"method"`
+	Bytes   int64  `json:"bytes,omitempty"`
+}
+
+// Holds says what one copy contains without opening the encrypted storage. It
+// is kept in copies.json beside the status, keyed by snapshot, and written
+// into the copy's own manifest too.
+type Holds struct {
+	Platform bool     `json:"platform"`
+	Items    []Held   `json:"items"`
+	Skipped  []string `json:"skipped,omitempty"`
 }
 
 type Status struct {
@@ -104,6 +126,8 @@ type Run struct {
 	Bytes      int64  `json:"bytes,omitempty"`
 	Added      int64  `json:"added,omitempty"`
 	Items      int    `json:"items,omitempty"`
+	// Skipped names chosen items their apps no longer offer; the run left them out.
+	Skipped []string `json:"skipped,omitempty"`
 }
 
 const keptRuns = 40

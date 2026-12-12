@@ -1,7 +1,7 @@
 import { Choice, Seal } from "@kimono/ui";
 import { Crossing, CrossingSeal } from "@/components/crossing";
 import { JointSwitch } from "@/components/joint-switch";
-import type { BackupConfig, BackupRun, BackupStatus } from "@/lib/backups";
+import type { BackupConfig, BackupCopy, BackupRun, BackupStatus } from "@/lib/backups";
 
 export const when = (iso?: string) => iso ? new Date(iso).toUTCString().replace(/:\d\d GMT$/, " UTC") : null;
 
@@ -49,6 +49,11 @@ export function runsOf(status: BackupStatus | null): BackupRun[] {
   return runs;
 }
 
+/** "immich/thumbnails" as a person would say it: Immich's thumbnails. */
+export function itemsNamed(ids: string[], names: Map<string, string>) {
+  return ids.map((id) => { const [app, item] = id.split("/"); return `${names.get(app) || app}’s ${(item || "").replace(/-/g, " ")}`; }).join(", ");
+}
+
 /** Why a run failed, in plain words. The tools' own output stays in the fold. */
 export function reasonFor(run: BackupRun, names: Map<string, string>) {
   if (run.outcome === "interrupted") return "Stopped partway, probably by a server restart or update.";
@@ -64,7 +69,10 @@ export function reasonFor(run: BackupRun, names: Map<string, string>) {
   if (/data volume is unavailable|source volume does not exist/.test(text)) return `${what}’s data isn’t there. The app may never have been started.`;
   if (/expected one running/.test(text)) return `${what} isn’t running, so its database couldn’t be exported.`;
   if (/export failed/.test(text)) return `${what} couldn’t be exported.`;
-  if (/no longer declared/.test(text)) return "Something chosen for backup no longer exists in its app. Open that app’s backups and save.";
+  if (/no longer declared/.test(text)) {
+    const gone = /selected backup item (.+?) is no longer declared/.exec(message)?.[1].split(/,\s*/) ?? [];
+    return gone.length ? `Chosen for backup, but gone from its app: ${itemsNamed(gone, names)}. Remove it and the rest backs up.` : "Something chosen for backup no longer exists in its app. Remove it and the rest backs up.";
+  }
   if (/no backup items are selected/.test(text)) return "Nothing is chosen to back up.";
   if (/retention failed/.test(text)) return "The copy was saved, but old copies couldn’t be cleared out.";
   if (/integrity check failed/.test(text)) return run.action === "check" ? "Some stored data failed its check." : "The copy was saved, but stored data failed its check.";
@@ -73,6 +81,38 @@ export function reasonFor(run: BackupRun, names: Map<string, string>) {
   if (/settings are invalid/.test(text)) return message;
   const plain = message.replace(/: exit status \d+$/, "").replace(/: exit status \d+/g, "");
   return plain ? plain[0].toUpperCase() + plain.slice(1) : "It failed without saying why.";
+}
+
+const METHOD: Record<string, string> = { files: "files", postgres: "database", sqlite: "database", settings: "settings" };
+
+/**
+ * The copies in storage, newest first, each unfolding to what it holds: every
+ * app's items with how they were exported and how large, Kimono's own
+ * settings, and anything left out. A copy the server hasn't read yet is only
+ * its date and size.
+ */
+export function Copies({ copies, names }: { copies: BackupCopy[]; names: Map<string, string> }) {
+  return <div className="k-list">
+    {copies.map((copy) => {
+      const holds = copy.holds;
+      const apps = new Map<string, NonNullable<BackupCopy["holds"]>["items"]>();
+      for (const item of holds?.items ?? []) apps.set(item.appId, [...(apps.get(item.appId) ?? []), item]);
+      const called = (id: string) => names.get(id) || apps.get(id)?.[0]?.appName || id;
+      const who = [...[...apps.keys()].map(called), ...(holds?.platform ? ["Kimono itself"] : [])];
+      const row = <>
+        <span className="k-list-text"><b>{short(copy.time)}</b><small>{[size(copy.summary?.total_bytes_processed), holds ? who.join(", ") || "Nothing" : "Contents not read yet"].filter(Boolean).join(" · ")}</small></span>
+      </>;
+      return holds ? <details className="run-row" key={copy.id}>
+        <summary className="k-list-row">{row}</summary>
+        <div className="run-why copy-holds">
+          {[...apps].map(([id, items]) => <p key={id}><b>{called(id)}</b>{items.map((item) => [item.label || item.id.split("/")[1], METHOD[item.method] && (item.label || "").toLowerCase() !== METHOD[item.method] ? METHOD[item.method] : null, size(item.bytes)].filter(Boolean).join(", ")).join(" · ")}</p>)}
+          {holds.platform ? <p><b>Kimono itself</b>Settings, accounts and the apps built into Kimono</p> : null}
+          {holds.skipped?.length ? <p><b>Left out</b>{itemsNamed(holds.skipped, names)}, gone from its app</p> : null}
+          <p className="copy-id">Copy {copy.id.slice(0, 8)}</p>
+        </div>
+      </details> : <div className="k-list-row run-row" key={copy.id}>{row}</div>;
+    })}
+  </div>;
 }
 
 export const ACTION = { backup: "Backup", check: "Integrity check", restore: "Restore" } as const;
@@ -118,7 +158,7 @@ export function StorageSheet({ config, save }: { config: BackupConfig | null; sa
       <label className="field"><small>Application key</small><input name="applicationKey" type="password" autoComplete="new-password" placeholder={config ? "Kept, leave blank" : ""} /></label>
     </div>
     <div className="pw-switch"><span><b>Nightly backups</b><small>Missed runs catch up</small></span><JointSwitch name="enabled" defaultChecked={config?.enabled || false} label="Nightly backups" /></div>
-    <div className="pw-switch"><span><b>Keep Kimono itself</b><small>Settings, accounts and the identity provider</small></span><JointSwitch name="platform" defaultChecked={config?.platform ?? true} label="Keep Kimono itself" /></div>
+    <div className="pw-switch"><span><b>Keep Kimono itself</b><small>Settings, accounts and the apps built into Kimono</small></span><JointSwitch name="platform" defaultChecked={config?.platform ?? true} label="Keep Kimono itself" /></div>
     <div className="sheet-quad">
       <label className="field"><small>Hour, UTC</small><input type="number" name="hourUTC" min="0" max="23" required defaultValue={config?.hourUTC ?? 3} /></label>
       <label className="field"><small>Daily kept</small><input type="number" name="daily" min="1" max="365" required defaultValue={config?.daily ?? 7} /></label>

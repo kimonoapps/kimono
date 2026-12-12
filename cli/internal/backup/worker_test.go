@@ -375,6 +375,82 @@ func TestMissingSelectionFailsBeforeExport(t *testing.T) {
 	}
 }
 
+func TestItemItsAppDroppedIsSkippedAndTheRestIsKept(t *testing.T) {
+	w, c := fixture(t)
+	c.Apps["immich"] = true
+	c.Items["immich/thumbnails"] = true
+	items := []Item{{ID: "immich/database", AppID: "immich", Method: "postgres", Service: "immich-database", Database: "immich", Username: "immich", Default: true, Active: true}}
+	if err := writeJSON(filepath.Join(w.State, "deployment", "plan.json"), Plan{Items: items}, 0600); err != nil {
+		t.Fatal(err)
+	}
+	w.Command = func(_ context.Context, name string, args, _ []string, _ string, out io.Writer) error {
+		call := strings.Join(args, " ")
+		switch {
+		case name == "docker" && args[0] == "ps":
+			io.WriteString(out, "container123\n")
+		case name == "docker" && args[0] == "exec":
+			io.WriteString(out, "dump")
+		case name == "restic" && strings.Contains(call, "backup --host"):
+			io.WriteString(out, `{"message_type":"summary","snapshot_id":"`+strings.Repeat("c", 64)+`"}`)
+		}
+		return nil
+	}
+	summary, kept, err := w.backup(context.Background(), c)
+	if err != nil {
+		t.Fatalf("a dropped item failed the whole backup: %v", err)
+	}
+	if kept != 1 || !reflect.DeepEqual(summary.Skipped, []string{"immich/thumbnails"}) {
+		t.Fatalf("kept %d, skipped %v", kept, summary.Skipped)
+	}
+}
+
+func TestCopiesSayWhatTheyHold(t *testing.T) {
+	w, c := fixture(t)
+	items := []Item{{ID: "immich/database", AppID: "immich", AppName: "Immich", Label: "Database", Method: "postgres", Service: "immich-database", Database: "immich", Username: "immich", Default: true, Active: true}}
+	if err := writeJSON(filepath.Join(w.State, "deployment", "plan.json"), Plan{Items: items}, 0600); err != nil {
+		t.Fatal(err)
+	}
+	made, old, gone := strings.Repeat("c", 64), strings.Repeat("a", 64), strings.Repeat("b", 64)
+	// A record of a copy retention has since removed must not linger.
+	if err := writeJSON(w.copiesPath(), map[string]Holds{gone: {Items: []Held{}}}, 0600); err != nil {
+		t.Fatal(err)
+	}
+	w.Command = func(_ context.Context, name string, args, _ []string, _ string, out io.Writer) error {
+		call := strings.Join(args, " ")
+		switch {
+		case name == "docker" && args[0] == "ps":
+			io.WriteString(out, "container123\n")
+		case name == "docker" && args[0] == "exec":
+			io.WriteString(out, "dump")
+		case name == "restic" && strings.Contains(call, "backup --host"):
+			io.WriteString(out, `{"message_type":"summary","snapshot_id":"`+made+`"}`)
+		case name == "restic" && strings.Contains(call, "snapshots"):
+			io.WriteString(out, `[{"id":"`+made+`","time":"2026-09-26T04:00:00Z"},{"id":"`+old+`","time":"2026-09-25T04:00:00Z"}]`)
+		case name == "restic" && strings.Contains(call, "dump "+old):
+			// A copy from before records were kept: only its manifest knows.
+			io.WriteString(out, `{"platform":true,"items":[{"id":"notes/files","appId":"notes","appName":"Notes","label":"Notes","method":"files"}]}`)
+		}
+		return nil
+	}
+	var s Status
+	if err := w.perform(context.Background(), c, Request{Action: "backup"}, &s); err != nil {
+		t.Fatal(err)
+	}
+	if len(s.Snapshots) != 2 || s.Snapshots[0].Holds == nil || s.Snapshots[1].Holds == nil {
+		t.Fatalf("copies without contents: %+v", s.Snapshots)
+	}
+	if now := s.Snapshots[0].Holds.Items; len(now) != 1 || now[0].ID != "immich/database" || now[0].Bytes != 4 || now[0].AppName != "Immich" {
+		t.Fatalf("new copy: %+v", now)
+	}
+	if before := s.Snapshots[1].Holds; !before.Platform || len(before.Items) != 1 || before.Items[0].ID != "notes/files" {
+		t.Fatalf("older copy: %+v", before)
+	}
+	kept := w.copies()
+	if _, lingering := kept[gone]; lingering || len(kept) != 2 {
+		t.Fatalf("copies.json: %+v", kept)
+	}
+}
+
 func TestPlatformSavesSettingsWithoutCredentialsAndServerVolumes(t *testing.T) {
 	w, c := fixture(t)
 	c.Platform = true
