@@ -7,9 +7,9 @@ import { appIdentity, appRegistry } from "@/lib/apps";
 import { getPlatformSettings } from "@/lib/settings";
 import { scanAppDefinitions } from "@/lib/definitions";
 import { backupCatalog } from "@/lib/backup-catalog";
-import { appBackupSelection, readBackupConfig, readBackupStatus, requestBackup, saveBackups } from "@/lib/backups";
+import { appBackupSelection, forgetGoneBackupItems, goneBackupItems, readBackupConfig, readBackupStatus, requestBackup, saveBackups } from "@/lib/backups";
 import { redirect } from "next/navigation";
-import { ACTION, ago, backupHealth, duration, reasonFor, RestoreSheet, runsOf, short, size, StorageSheet } from "./machinery";
+import { ACTION, ago, backupHealth, duration, itemsNamed, reasonFor, RestoreSheet, runsOf, short, size, StorageSheet } from "./machinery";
 import { BackupRefresh } from "./refresh";
 
 export const metadata = { title: "Backups · Admin" };
@@ -81,6 +81,18 @@ export default async function BackupsPage({ searchParams }: { searchParams: Prom
     redirect("/admin/backups?queued=1");
   }
 
+  /** Drops the choices an app no longer offers, then backs up what's left. */
+  async function mend() {
+    "use server";
+    await requireAdmin();
+    try {
+      await forgetGoneBackupItems();
+      await requestBackup("backup");
+    } catch (error) { redirect(`/admin/backups?error=${encodeURIComponent(error instanceof Error ? error.message : "That could not be removed")}`); }
+    redirect("/admin/backups?queued=1");
+  }
+
+  const gone = goneBackupItems(config, catalog);
   const busy = status?.state === "running";
   const ready = Boolean(config?.recoverySaved) && !busy;
   const hero = {
@@ -118,20 +130,26 @@ export default async function BackupsPage({ searchParams }: { searchParams: Prom
                 const what = run.action === "backup" ? run.trigger === "schedule" ? "Nightly backup" : "Backup you started" : ACTION[run.action];
                 const failed = run.outcome === "failed" || run.outcome === "interrupted";
                 const label = run.outcome === "running" ? "Running" : run.outcome === "ok" ? "Done" : run.outcome === "interrupted" ? "Stopped" : run.attempts && run.attempts > 1 ? `Failed ${run.attempts}×` : "Failed";
-                const facts = failed ? reasonFor(run, names) : [run.outcome === "running" ? `started ${ago(run.startedAt, now)}` : duration(run.startedAt, run.finishedAt), run.bytes ? `${size(run.bytes)}${run.added ? `, ${size(run.added)} new` : ""}` : null].filter(Boolean).join(" · ");
+                const facts = failed ? reasonFor(run, names) : [run.outcome === "running" ? `started ${ago(run.startedAt, now)}` : duration(run.startedAt, run.finishedAt), run.bytes ? `${size(run.bytes)}${run.added ? `, ${size(run.added)} new` : ""}` : null, run.skipped?.length ? `left out ${itemsNamed(run.skipped, names)}, gone from its app` : null].filter(Boolean).join(" · ");
+                /* The newest run that tripped on a choice its app dropped offers the way out, already open. */
+                const mendable = gone.length > 0 && run === shownRuns[0] && (run.skipped?.length || /no longer declared/.test(run.message || ""));
                 const row = <>
                   <span className="k-list-text"><b>{short(run.startedAt)}</b><small>{what}{facts ? ` · ${facts}` : ""}</small></span>
                   <span className={run.outcome === "ok" || run.outcome === "running" ? "k-ink-dot k-running" : "k-ink-dot k-wants"}>{label}</span>
                 </>;
                 const key = `${run.startedAt}-${run.action}`;
-                return failed && (run.message || run.detail) ? <details className="run-row" key={key}>
+                return failed && (run.message || run.detail) ? <details className="run-row" key={key} open={Boolean(mendable)}>
                   <summary className="k-list-row">{row}</summary>
                   <div className="run-why">
                     {run.attempts && run.attempts > 1 ? <p>Tried {run.attempts} times, last {short(run.finishedAt)}.</p> : null}
                     {run.message ? <p>{run.message}</p> : null}
                     {run.detail ? <pre>{run.detail}</pre> : null}
+                    {mendable ? <form action={mend}><Seal type="submit" disabled={busy}>Remove it and back up now</Seal></form> : null}
                   </div>
-                </details> : <div className="k-list-row" key={key}>{row}</div>;
+                </details> : mendable ? <div className="run-row" key={key}>
+                  <div className="k-list-row">{row}</div>
+                  <div className="run-why"><form action={mend}><Seal type="submit" disabled={busy}>Stop choosing it</Seal></form></div>
+                </div> : <div className="k-list-row run-row" key={key}>{row}</div>;
               })}
             </div> : <p className="lead">Runs appear here after the first backup.</p>}
             {query.runs !== "all" && runs.length > shownRuns.length ? <Crossing kind="kakejiku" className="txt runs-more" href="/admin/backups?runs=all">See all {runs.length}</Crossing> : null}

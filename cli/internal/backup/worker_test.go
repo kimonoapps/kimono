@@ -375,6 +375,35 @@ func TestMissingSelectionFailsBeforeExport(t *testing.T) {
 	}
 }
 
+func TestItemItsAppDroppedIsSkippedAndTheRestIsKept(t *testing.T) {
+	w, c := fixture(t)
+	c.Apps["immich"] = true
+	c.Items["immich/thumbnails"] = true
+	items := []Item{{ID: "immich/database", AppID: "immich", Method: "postgres", Service: "immich-database", Database: "immich", Username: "immich", Default: true, Active: true}}
+	if err := writeJSON(filepath.Join(w.State, "deployment", "plan.json"), Plan{Items: items}, 0600); err != nil {
+		t.Fatal(err)
+	}
+	w.Command = func(_ context.Context, name string, args, _ []string, _ string, out io.Writer) error {
+		call := strings.Join(args, " ")
+		switch {
+		case name == "docker" && args[0] == "ps":
+			io.WriteString(out, "container123\n")
+		case name == "docker" && args[0] == "exec":
+			io.WriteString(out, "dump")
+		case name == "restic" && strings.Contains(call, "backup --host"):
+			io.WriteString(out, `{"message_type":"summary","snapshot_id":"`+strings.Repeat("c", 64)+`"}`)
+		}
+		return nil
+	}
+	summary, kept, err := w.backup(context.Background(), c)
+	if err != nil {
+		t.Fatalf("a dropped item failed the whole backup: %v", err)
+	}
+	if kept != 1 || !reflect.DeepEqual(summary.Skipped, []string{"immich/thumbnails"}) {
+		t.Fatalf("kept %d, skipped %v", kept, summary.Skipped)
+	}
+}
+
 func TestPlatformSavesSettingsWithoutCredentialsAndServerVolumes(t *testing.T) {
 	w, c := fixture(t)
 	c.Platform = true

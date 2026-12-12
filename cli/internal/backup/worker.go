@@ -249,7 +249,7 @@ func (w *Worker) perform(ctx context.Context, c Config, r Request, s *Status) (r
 		if err != nil {
 			return err
 		}
-		s.Runs[0].Snapshot, s.Runs[0].Bytes, s.Runs[0].Added, s.Runs[0].Items = summary.ID, summary.Bytes, summary.Added, items
+		s.Runs[0].Snapshot, s.Runs[0].Bytes, s.Runs[0].Added, s.Runs[0].Items, s.Runs[0].Skipped = summary.ID, summary.Bytes, summary.Added, items, summary.Skipped
 		s.LastSuccess = w.Now().UTC().Format(time.RFC3339)
 		// Prune only after a complete snapshot. Never expire snapshots on an export
 		// failure or restic's partial-backup exit code 3.
@@ -368,13 +368,21 @@ func (w *Worker) backup(ctx context.Context, c Config) (uploadSummary, int, erro
 			items = append(items, item)
 		}
 	}
+	// A choice whose app no longer offers it has nothing to export. It is left
+	// out and named on the run, so one stale choice never costs the night's copy
+	// of everything else.
+	var skipped []string
 	for id, selected := range c.Items {
 		appID, _, _ := strings.Cut(id, "/")
 		if selected && c.Apps[appID] && !seen[id] {
-			return uploadSummary{}, 0, fmt.Errorf("selected backup item %s is no longer declared; review backup settings", id)
+			skipped = append(skipped, id)
 		}
 	}
+	sort.Strings(skipped)
 	if len(items) == 0 && !c.Platform {
+		if len(skipped) > 0 {
+			return uploadSummary{}, 0, fmt.Errorf("selected backup item %s is no longer declared, and nothing else is selected", strings.Join(skipped, ", "))
+		}
 		return uploadSummary{}, 0, fmt.Errorf("no backup items are selected")
 	}
 	// Database exports precede files (including Immich's library).
@@ -432,6 +440,7 @@ func (w *Worker) backup(ctx context.Context, c Config) (uploadSummary, int, erro
 	if err := w.restic(ctx, c, io.Discard, "tag", "--add", "kimono", "--remove", "kimono-pending", summary.ID); err != nil {
 		return uploadSummary{}, 0, fmt.Errorf("upload saved, but marking the snapshot complete failed: %w", err)
 	}
+	summary.Skipped = skipped
 	return summary, len(captured), nil
 }
 func databaseMethod(method string) bool { return method == "postgres" || method == "sqlite" }

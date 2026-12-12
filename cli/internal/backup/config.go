@@ -104,6 +104,8 @@ type Run struct {
 	Bytes      int64  `json:"bytes,omitempty"`
 	Added      int64  `json:"added,omitempty"`
 	Items      int    `json:"items,omitempty"`
+	// Skipped names chosen items their apps no longer offer; the run left them out.
+	Skipped []string `json:"skipped,omitempty"`
 }
 
 const keptRuns = 40
