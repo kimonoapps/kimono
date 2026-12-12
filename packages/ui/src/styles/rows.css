@@ -21,18 +21,18 @@
 .k-row:last-child { padding-bottom: 0; border-bottom: 0; }
 
 .k-row-copy { min-width: 0; max-width: 62ch; }
-.k-row-copy > h3 { margin: 0 0 var(--k-space-1); font: 700 16px/22px var(--k-sans); letter-spacing: 0; color: var(--k-on-surface); }
-.k-row-copy > p { margin: 0; font: 14px/20px var(--k-sans); color: var(--k-on-surface-variant); }
+.k-row-copy > h3 { margin: 0 0 var(--k-space-1); font: var(--k-weight-title) 16px/22px var(--k-face-title); letter-spacing: 0; color: var(--k-on-surface); }
+.k-row-copy > p { margin: 0; font: var(--k-weight-body) 14px/20px var(--k-face-body); color: var(--k-on-surface-variant); }
 .k-row-lead { display: flex; align-items: center; flex-wrap: wrap; gap: var(--k-space-3); }
 .k-row-lead > h3 { margin: 0; }
 
 /* A muted aside. Never a row; it states, it does not list. */
-.k-note { margin: 0; max-width: 68ch; font: 14px/20px var(--k-sans); color: var(--k-on-surface-variant); }
-.k-note strong { color: var(--k-ink); font-weight: 600; }
-.k-note code, .k-inline-code { padding: 1px 6px; border-radius: var(--k-r-xs); background: var(--k-container-highest); font: 500 13px/1.5 var(--k-mono); color: var(--k-ink); }
+.k-note { margin: 0; max-width: 68ch; font: var(--k-weight-body) 14px/20px var(--k-face-body); color: var(--k-on-surface-variant); }
+.k-note strong { color: var(--k-ink); font-weight: var(--k-weight-title); }
+.k-note code, .k-inline-code { padding: 1px 6px; border-radius: var(--k-r-xs); background: var(--k-container-highest); font: var(--k-weight-mono) 13px/1.5 var(--k-face-mono); color: var(--k-ink); }
 
 /* An address or a number, unadorned. */
-.k-mono { display: flex; flex-wrap: wrap; gap: var(--k-space-1) var(--k-space-4); font: 500 13px/1.6 var(--k-mono); font-variant-numeric: tabular-nums; color: var(--k-ink-soft); }
+.k-mono { display: flex; flex-wrap: wrap; gap: var(--k-space-1) var(--k-space-4); font: var(--k-weight-mono) 13px/1.6 var(--k-face-mono); font-variant-numeric: tabular-nums; color: var(--k-ink-soft); }
 
 /* ─── code panes ───
    Documentation sits on the highest container. Something that came back
@@ -45,7 +45,7 @@
   border-radius: var(--k-r-m);
   background: var(--k-container-highest);
   color: var(--k-ink);
-  font: 500 13px/1.6 var(--k-mono);
+  font: var(--k-weight-mono) 13px/1.6 var(--k-face-mono);
   font-variant-numeric: tabular-nums;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -65,9 +65,9 @@
 /* A sequence, where the order is the information. */
 .k-steps { display: flex; flex-direction: column; gap: var(--k-space-5); margin: 0; padding: 0; list-style: none; counter-reset: k-step; }
 .k-steps > li { counter-increment: k-step; position: relative; padding-left: var(--k-space-6); }
-.k-steps > li::before { content: counter(k-step); position: absolute; left: 0; top: 1px; font: 600 13px/1.5 var(--k-mono); color: color-mix(in srgb, var(--k-suo) var(--k-tint), var(--k-night-ink)); }
-.k-steps > li > h3 { margin: 0 0 var(--k-space-1); font: 600 16px/1.4 var(--k-sans); color: var(--k-ink); }
-.k-steps > li > p { margin: 0; max-width: 68ch; font: 14px/1.55 var(--k-sans); color: var(--k-ink-soft); }
+.k-steps > li::before { content: counter(k-step); position: absolute; left: 0; top: 1px; font: var(--k-weight-mono) 13px/1.5 var(--k-face-mono); color: color-mix(in srgb, var(--k-suo) var(--k-tint), var(--k-night-ink)); }
+.k-steps > li > h3 { margin: 0 0 var(--k-space-1); font: var(--k-weight-title) 16px/1.4 var(--k-face-title); color: var(--k-ink); }
+.k-steps > li > p { margin: 0; max-width: 68ch; font: var(--k-weight-body) 14px/1.55 var(--k-face-body); color: var(--k-ink-soft); }
 
 /* ─── 引 Reveal — a row that opens ───
    The cue sits beside the title; the whole summary is the target. Opening
@@ -93,8 +93,8 @@
 .k-reveal > summary:focus-visible { outline: var(--k-rule) solid var(--k-suo); outline-offset: 3px; }
 
 .k-reveal-copy { min-width: 0; max-width: 62ch; }
-.k-reveal-copy > h3 { margin: 0; font: 700 16px/22px var(--k-sans); letter-spacing: 0; color: var(--k-on-surface); }
-.k-reveal-copy > p { margin: var(--k-space-1) 0 0; font: 14px/1.5 var(--k-sans); color: var(--k-ink-soft); }
+.k-reveal-copy > h3 { margin: 0; font: var(--k-weight-title) 16px/22px var(--k-face-title); letter-spacing: 0; color: var(--k-on-surface); }
+.k-reveal-copy > p { margin: var(--k-space-1) 0 0; font: var(--k-weight-body) 14px/1.5 var(--k-face-body); color: var(--k-ink-soft); }
 
 /* The cue: a chevron that turns from "right" to "down". */
 .k-reveal-cue, .k-cue {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Glyph, InkBlot, InkPortraitFrame, Seal, type GlyphName } from "@kimono/ui";
+import { BackGlyph, Glyph, InkBlot, InkPortraitFrame, PageHeader, Seal, type GlyphName, TINT } from "@kimono/ui";
 import { Crossing, CrossingSeal } from "@/components/crossing";
 import { InkSheet } from "@/components/ink-sheet";
 import { JointSwitch } from "@/components/joint-switch";
@@ -30,7 +30,7 @@ import { onKonami, playBadApple } from "./bad-apple";
 
 /* Each app's colour and mark on a profile: moss for Books, lapis for Music, rose for Watch. */
 /* Each app's own colour and mark, as the rail draws them: moss for Books, gold for Music, rose for Watch. */
-const appTint = (app: string) => (app === "books" ? "#5c7150" : app === "music" ? "#946c25" : "#a84d63");
+const appTint = (app: string) => (app === "books" ? TINT.moss : app === "music" ? "#946c25" : TINT.suo); // kata: identity
 const appGlyph = (app: string): GlyphName => (app === "books" ? "book" : app === "music" ? "music" : "play");
 function AppMark({ app }: { app: string }) {
   return <svg className="line-icon fr-app-glyph" viewBox="0 0 100 100" aria-hidden="true"><Glyph name={appGlyph(app)} color="currentColor" scale={1.25} /></svg>;
@@ -141,12 +141,12 @@ export function FriendsView() {
   };
 
   return <div className="you fr">
-    <div className="fr-top"><Crossing kind="kakejiku" className="fr-back" href="/account" aria-label="Back"><LineIcon name="back" /></Crossing><h1>Friends</h1></div>
+    <PageHeader back={<Crossing kind="kakejiku" className="k-back" href="/account" aria-label="Back"><BackGlyph /></Crossing>} title="Friends" />
     {problem ? <p className="fr-problem" role="alert">{problem}</p> : null}
     {list?.asked.length ? <>
       <div className="label">Asked to be friends</div>
-      <div className="seg">{list.asked.map((p) => <div key={p.username} className="row">
-        <Face person={p} /><span className="text"><b>{p.name}</b><small>@{p.username}</small></span>
+      <div className="k-list">{list.asked.map((p) => <div key={p.username} className="k-list-row">
+        <Face person={p} /><span className="k-list-text"><b>{p.name}</b><small>@{p.username}</small></span>
         <Seal tone="quiet" compact onClick={() => void change("no", p.username)}>Not now</Seal>
         <Seal compact onClick={() => void change("yes", p.username)}>Accept</Seal>
       </div>)}</div>
@@ -162,21 +162,21 @@ export function FriendsView() {
     </> : null}
 
     <div className="label">Your friends</div>
-    {!list ? <div className="seg"><div className="row fr-sk" /><div className="row fr-sk" /></div>
-      : list.friends.length ? <div className="seg">{list.friends.map((f) =>
-        <Crossing key={f.username} kind="kakejiku" className="row" href={`/account/people/${encodeURIComponent(f.username)}`}>
+    {!list ? <div className="k-list"><div className="k-list-row fr-sk" /><div className="k-list-row fr-sk" /></div>
+      : list.friends.length ? <div className="k-list">{list.friends.map((f) =>
+        <Crossing key={f.username} kind="kakejiku" className="k-list-row" href={`/account/people/${encodeURIComponent(f.username)}`}>
           <Face person={f} now={now.has(f.username) ? onNowOf(now.get(f.username)!) : null} />
-          <span className="text"><b>{f.name}</b><small>{now.has(f.username) ? <NowLine title={now.get(f.username)!.title} /> : f.bio || `@${f.username}`}</small></span><span className="go" />
+          <span className="k-list-text"><b>{f.name}</b><small>{now.has(f.username) ? <NowLine title={now.get(f.username)!.title} /> : f.bio || `@${f.username}`}</small></span><span className="k-list-go" />
         </Crossing>)}</div>
         : <p className="fr-quiet fr-pad">No friends yet.</p>}
 
     <div className="label">Add friends</div>
-    <div className="seg">
+    <div className="k-list">
       <PeopleSearch className="fr-find" placeholder="Name" action="Ask"
         find={(q) => call<{ people: Person[] }>(`/api/v1/friends?q=${encodeURIComponent(q)}`).then((r) => r.people)}
         onPick={(p) => change("ask", p.username)} />
-      {list?.asking.map((p) => <div key={p.username} className="row">
-        <Face person={p} /><span className="text"><b>{p.name}</b><small>Asked</small></span>
+      {list?.asking.map((p) => <div key={p.username} className="k-list-row">
+        <Face person={p} /><span className="k-list-text"><b>{p.name}</b><small>Asked</small></span>
         <Seal tone="quiet" compact onClick={() => void change("remove", p.username)}>Take back</Seal>
       </div>)}
     </div>
@@ -194,8 +194,8 @@ export function FriendsView() {
 
 /** The colours a profile can wear (lib/friends/model.ts profileColors), each a pigment of the house. */
 export const profileColors: { id: ProfileColor; name: string; hex: string }[] = [
-  { id: "suo", name: "Suō", hex: "#a84d63" }, { id: "plum", name: "Plum", hex: "#4e2b37" }, { id: "moss", name: "Moss", hex: "#5c7150" },
-  { id: "ai", name: "Indigo", hex: "#2e5e8a" }, { id: "kuchiba", name: "Kuchiba", hex: "#b8732c" }, { id: "sakura", name: "Sakura", hex: "#d77b8c" }, { id: "sumi", name: "Sumi", hex: "#3a3634" },
+  { id: "suo", name: "Suō", hex: TINT.suo }, { id: "plum", name: "Plum", hex: TINT.plum }, { id: "moss", name: "Moss", hex: TINT.moss },
+  { id: "ai", name: "Indigo", hex: "#2e5e8a" }, { id: "kuchiba", name: "Kuchiba", hex: "#b8732c" }, { id: "sakura", name: "Sakura", hex: "#d77b8c" }, { id: "sumi", name: "Sumi", hex: "#3a3634" }, // kata: art
 ];
 const colorOf = (id: ProfileColor | null | undefined) => profileColors.find((c) => c.id === id) ?? profileColors[0];
 
@@ -363,7 +363,7 @@ export function ProfileView({ username, home = false, standalone = false }: { us
     {p.open && !closedToFriends && p.recommendations.length ? <div className="fr-body">
       {p.recommendations.length ? <section className="fr-group fr-card">
         <div className="fr-app-head">
-          <InkBlot tint="#a84d63" seed="recommends"><LineIcon name="send" /></InkBlot>
+          <InkBlot tint={TINT.suo} seed="recommends"><LineIcon name="send" /></InkBlot>
           <h2>Recommends</h2>
         </div>
         <div className="fr-shelf k-inkbar">{p.recommendations.map((r) => <Tile key={r.id} item={r}>
@@ -580,9 +580,9 @@ const keptFrom = (privacy: Privacy) => [
 export function InvisibleRow() {
   const [me, setMe] = useState<{ username: string; invisible: boolean } | null>(null);
   useEffect(() => { call<Profile>("/api/v1/profile").then((p) => setMe({ username: p.username, invisible: p.open ? p.privacy?.invisible ?? false : false }), () => {}); }, []);
-  return <Crossing kind="kakejiku" className="row you-invisible" href={me ? `/account/people/${encodeURIComponent(me.username)}?sheet=privacy` : "/account"}>
-    <InkBlot tint="#74565c" seed="invisible"><LineIcon name={me?.invisible ? "lock" : "eye"} /></InkBlot>
-    <span className="text"><b>Who sees what</b><small>{me === null ? " " : me.invisible ? "Invisible: friends only see your name and picture" : "Friends see your profile, as you choose"}</small></span>
+  return <Crossing kind="kakejiku" className="k-list-row you-invisible" href={me ? `/account/people/${encodeURIComponent(me.username)}?sheet=privacy` : "/account"}>
+    <InkBlot tint={TINT.secondary} seed="invisible"><LineIcon name={me?.invisible ? "lock" : "eye"} /></InkBlot>
+    <span className="k-list-text"><b>Who sees what</b><small>{me === null ? " " : me.invisible ? "Invisible: friends only see your name and picture" : "Friends see your profile, as you choose"}</small></span>
     <LineIcon name="out" />
   </Crossing>;
 }

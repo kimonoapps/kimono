@@ -68,7 +68,9 @@ class WatchApp : Application() {
                     val matrix = com.google.zxing.qrcode.QRCodeWriter().encode(text, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0, mapOf(com.google.zxing.EncodeHintType.MARGIN to 0))
                     List(matrix.height) { y -> BooleanArray(matrix.width) { x -> matrix.get(x, y) } }
                 }.getOrNull()
-            })
+            },
+            /* Not on a TV: Discord isn't on them. */
+            discord = if (tv) null else AndroidWatchDiscord(this).takeIf { it.installed })
     }
 
     private fun onMobileData(): Boolean {

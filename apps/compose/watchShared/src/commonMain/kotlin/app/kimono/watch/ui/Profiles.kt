@@ -170,7 +170,8 @@ private fun FaceButton(name: String, size: Dp, loading: Boolean, dim: Boolean, m
 @Composable
 fun Dialog(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        Column(Modifier.clip(RoundedCornerShape(14.dp)).background(Night.surface).padding(22.dp), horizontalAlignment = Alignment.Start) { content() }
+        DpadLayer()
+        Column(Modifier.dpadMoves().clip(RoundedCornerShape(14.dp)).background(Night.surface).padding(22.dp), horizontalAlignment = Alignment.Start) { content() }
     }
 }
 

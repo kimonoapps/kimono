@@ -9,22 +9,28 @@ import (
 
 func jsonDecode(data []byte, value any) error { return json.Unmarshal(data, value) }
 
-func completedSnapshot(data []byte) (string, error) {
+type uploadSummary struct {
+	ID    string `json:"snapshot_id"`
+	Bytes int64  `json:"total_bytes_processed"`
+	Added int64  `json:"data_added"`
+}
+
+func completedSnapshot(data []byte) (uploadSummary, error) {
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	for {
 		var message struct {
 			Type string `json:"message_type"`
-			ID   string `json:"snapshot_id"`
+			uploadSummary
 		}
 		if err := decoder.Decode(&message); err != nil {
 			if err == io.EOF {
 				break
 			}
-			return "", fmt.Errorf("cannot read backup result: %w", err)
+			return uploadSummary{}, fmt.Errorf("cannot read backup result: %w", err)
 		}
 		if message.Type == "summary" && snapshotID.MatchString(message.ID) {
-			return message.ID, nil
+			return message.uploadSummary, nil
 		}
 	}
-	return "", fmt.Errorf("restic did not report a complete snapshot")
+	return uploadSummary{}, fmt.Errorf("restic did not report a complete snapshot")
 }

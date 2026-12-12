@@ -29,7 +29,7 @@ export async function POST(request: Request, { params }: Context) {
   const rating = body.rating === 1 || body.rating === -1 ? body.rating : body.rating === null ? null : undefined;
   if (seq === null || rating === undefined) return apiError(400, "Say which answer, and up or down.");
   return code(user, async (config) => {
-    workspaceAs(db(), id, user.username, "read", shareOf(request));
+    if (workspaceAs(db(), id, user.username, "read", shareOf(request)).temp) return apiError(409, "Nothing is kept from a temporary chat.");
     const versions = rating === null ? undefined : await feedbackVersions(config);
     try { rate(db(), id, seq, user.username, rating, typeof body.note === "string" ? body.note : "", Date.now(), versions); }
     catch { return apiError(404, "That answer isn't here."); }

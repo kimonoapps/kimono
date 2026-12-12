@@ -41,6 +41,8 @@ export type Workspace = {
   createdAt: number; updatedAt: number;
   /** When its owner archived it: it shows under Archived, not in the list. */
   archivedAt: number | null;
+  /** A temporary chat: in no list, told nothing about its person, and deleted for good once they leave it. */
+  temp: boolean;
   /** The model that answered its last message, so Auto stays on it and switching can be warned about. */
   lastModel: "fable" | "opus" | "sonnet" | "haiku" | null;
   /* the last turn, which is what the list shows */
@@ -307,6 +309,10 @@ export function migrate(db: DatabaseSync) {
   if (!(db.prepare("PRAGMA table_info(workspaces)").all() as { name: string }[]).some((c) => c.name === "archived_at")) {
     db.exec("ALTER TABLE workspaces ADD COLUMN archived_at INTEGER");
   }
+  /* A temporary chat (Workspace.temp). */
+  if (!(db.prepare("PRAGMA table_info(workspaces)").all() as { name: string }[]).some((c) => c.name === "temp")) {
+    db.exec("ALTER TABLE workspaces ADD COLUMN temp INTEGER NOT NULL DEFAULT 0");
+  }
   /* Where an artifact's media is served: a key of its own (lib/code/artifacts.ts). */
   if (!(db.prepare("PRAGMA table_info(artifacts)").all() as { name: string }[]).some((c) => c.name === "media_key")) {
     db.exec("ALTER TABLE artifacts ADD COLUMN media_key TEXT; CREATE UNIQUE INDEX artifacts_by_media_key ON artifacts (media_key)");
@@ -540,7 +546,7 @@ export const extraCredits = (db: DatabaseSync, username: string, now = Date.now(
 
 type WorkspaceRow = {
   id: string; owner: string; title: string; repo_owner: string; repo_name: string; base: string; branch: string;
-  session: string | null; pr_url: string | null; pr_number: number | null; preview_url: string | null; preview_port: number | null; preview_name: string | null; preview_kind: string | null; preview_stopped: number; drive_folder: string | null; drive_space: string | null; hosted: number; deployed: string | null; project_id: string | null; project_name: string | null; archived_at: number | null; last_model: string | null; created_at: number; updated_at: number; last_seq: number;
+  session: string | null; pr_url: string | null; pr_number: number | null; preview_url: string | null; preview_port: number | null; preview_name: string | null; preview_kind: string | null; preview_stopped: number; drive_folder: string | null; drive_space: string | null; hosted: number; deployed: string | null; project_id: string | null; project_name: string | null; archived_at: number | null; temp: number; last_model: string | null; created_at: number; updated_at: number; last_seq: number;
   turn_id: string | null; turn_state: TurnState | null; turn_started: number | null; turn_ended: number | null;
   named: number; first_ended: number | null;
 };
@@ -562,7 +568,7 @@ function toWorkspace(row: WorkspaceRow): Workspace {
     preview: row.preview_url && row.preview_port ? { url: row.preview_url, port: row.preview_port, kind: row.preview_kind ?? null, stopped: row.preview_stopped === 1 } : null,
     previewName: row.preview_name ?? null,
     drive: row.drive_space && row.drive_folder ? { spaceId: row.drive_space, folderId: row.drive_folder } : null,
-    createdAt: row.created_at, updatedAt: row.updated_at, lastSeq: row.last_seq, archivedAt: row.archived_at ?? null,
+    createdAt: row.created_at, updatedAt: row.updated_at, lastSeq: row.last_seq, archivedAt: row.archived_at ?? null, temp: row.temp === 1,
     lastModel: row.last_model === "fable" || row.last_model === "opus" || row.last_model === "sonnet" || row.last_model === "haiku" ? row.last_model : null,
     turn: row.turn_id ? { id: row.turn_id, state: row.turn_state!, startedAt: row.turn_started!, endedAt: row.turn_ended } : null,
     /* Named a moment after its first answer; one that wasn't by then (or an old chat from before names) keeps the words it started with. */
@@ -590,7 +596,7 @@ export function branchFor(title: string, suffix = newId(2)) {
  * [input.id]: an id kept for this chat while its first message was written, its sandbox made ahead
  * under it (lib/code reserveNewChat); one that's taken or isn't an id is passed over for a new one.
  */
-export function createWorkspace(db: DatabaseSync, owner: string, input: { repoOwner?: unknown; repoName?: unknown; base?: unknown; prompt: unknown; folder?: unknown; id?: string | null }, now = Date.now()): Workspace {
+export function createWorkspace(db: DatabaseSync, owner: string, input: { repoOwner?: unknown; repoName?: unknown; base?: unknown; prompt: unknown; folder?: unknown; id?: string | null; temp?: boolean }, now = Date.now()): Workspace {
   const repoOwner = String(input.repoOwner ?? "");
   const repoName = String(input.repoName ?? "");
   const base = String(input.base ?? "");
@@ -599,12 +605,15 @@ export function createWorkspace(db: DatabaseSync, owner: string, input: { repoOw
   if (project && (!namePattern.test(repoOwner) || !namePattern.test(repoName))) throw new CodeProblem("Choose a repository.");
   if (project && !branchPattern.test(base)) throw new CodeProblem("Choose a branch.");
   if (!prompt) throw new CodeProblem("Say what to do.");
-  const folder = input.folder ? projectFor(db, String(input.folder), owner).id : null;
+  /* A temporary chat is only ever a chat: on no repository, in no project, and never given a name from what was said. */
+  const temp = input.temp === true;
+  if (temp && project) throw new CodeProblem("A temporary chat can't be a project.");
+  const folder = input.folder && !temp ? projectFor(db, String(input.folder), owner).id : null;
   const kept = input.id && /^[0-9a-f]{16}$/.test(input.id) && !db.prepare("SELECT 1 FROM workspaces WHERE id = ?").get(input.id) ? input.id : null;
   const id = kept ?? newId();
-  const title = titleFrom(prompt);
-  db.prepare(`INSERT INTO workspaces (id, owner, title, repo_owner, repo_name, base, branch, project_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    .run(id, owner.toLowerCase(), title, repoOwner, repoName, project ? base : "", project ? branchFor(title) : "", folder, now, now);
+  const title = temp ? "Temporary chat" : titleFrom(prompt);
+  db.prepare(`INSERT INTO workspaces (id, owner, title, repo_owner, repo_name, base, branch, project_id, temp, named, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(id, owner.toLowerCase(), title, repoOwner, repoName, project ? base : "", project ? branchFor(title) : "", folder, temp ? 1 : 0, temp ? 1 : 0, now, now);
   return workspaceFor(db, id, owner);
 }
 
@@ -658,8 +667,27 @@ export function sharedWorkspacesOf(db: DatabaseSync, username: string): Workspac
   return (db.prepare(`${selectWorkspace} WHERE w.id IN (SELECT workspace_id FROM chat_shares WHERE username = ?) ORDER BY w.updated_at DESC LIMIT 200`).all(username.toLowerCase()) as WorkspaceRow[]).map(toWorkspace);
 }
 
+/** A person's chats, the most recently active first. Temporary ones are in no list: not here, so not in Home, earlier chats or anything else that reads this. */
 export function workspacesOf(db: DatabaseSync, owner: string): Workspace[] {
-  return (db.prepare(`${selectWorkspace} WHERE w.owner = ? ORDER BY w.updated_at DESC LIMIT 200`).all(owner.toLowerCase()) as WorkspaceRow[]).map(toWorkspace);
+  return (db.prepare(`${selectWorkspace} WHERE w.owner = ? AND w.temp = 0 ORDER BY w.updated_at DESC LIMIT 200`).all(owner.toLowerCase()) as WorkspaceRow[]).map(toWorkspace);
+}
+
+/** The temporary chats a person has open, for the app they're open in to find them again. */
+export function tempWorkspacesOf(db: DatabaseSync, owner: string): Workspace[] {
+  return (db.prepare(`${selectWorkspace} WHERE w.owner = ? AND w.temp = 1 ORDER BY w.updated_at DESC LIMIT 20`).all(owner.toLowerCase()) as WorkspaceRow[]).map(toWorkspace);
+}
+
+/**
+ * Temporary chats nothing has happened in since [before], whoever's: left open or walked away from. Something
+ * happening is a message, anything the agent said or did (a long answer keeps its chat), or its person writing.
+ */
+export function staleTempWorkspaces(db: DatabaseSync, before: number): Workspace[] {
+  return (db.prepare(`${selectWorkspace} WHERE w.temp = 1 AND MAX(w.updated_at, COALESCE((SELECT MAX(at) FROM events e WHERE e.workspace_id = w.id), 0)) < ?`).all(before) as WorkspaceRow[]).map(toWorkspace);
+}
+
+/** Its person is writing in a temporary chat: that keeps it from going idle. */
+export function touchTemp(db: DatabaseSync, id: string, now = Date.now()) {
+  db.prepare("UPDATE workspaces SET updated_at = ? WHERE id = ? AND temp = 1").run(now, id);
 }
 
 /* ── projects: folders of chats ── */

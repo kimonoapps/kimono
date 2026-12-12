@@ -54,6 +54,7 @@ android {
 
 dependencies {
     implementation(project(":watchShared"))
+    implementation(project(":discord"))
     implementation(libs.activity.compose)
     implementation(libs.ktor.okhttp)
     implementation(libs.compose.ui)

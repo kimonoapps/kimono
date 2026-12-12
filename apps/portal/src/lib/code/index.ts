@@ -17,7 +17,7 @@ import { bounded } from "./bounded";
 import { attachedNote } from "./attached";
 import { applyEdits, artifactOf, Drafts, maxMediaBytes, mediaNames, saveArtifact } from "./artifacts";
 import {
-  abandonRunningTurns, appendEvent, createSite, removeWorkspace, hostedSite, intoProject, setDeployed, setHookSecret, keepThinking, keepToolCall, sandboxStartedOver, awaitsName, CodeProblem, endTurn, eventsAfter, migrate, nameWorkspace, noteTurnEnd, rewindTo, titleFrom, newId, recordUsage, extraOf, allowedShare, setLastModel, runningTurn, setPreviewName, setTurnByOwner, turnByOwner, turnsByOwner, usageOf, setPreview, setSession, startTurn, takeDriveNews, workspaceFor, workspacesOf,
+  abandonRunningTurns, appendEvent, createSite, removeWorkspace, hostedSite, intoProject, setDeployed, setHookSecret, keepThinking, keepToolCall, sandboxStartedOver, staleTempWorkspaces, touchTemp, awaitsName, CodeProblem, endTurn, eventsAfter, migrate, nameWorkspace, noteTurnEnd, rewindTo, titleFrom, newId, recordUsage, extraOf, allowedShare, setLastModel, runningTurn, setPreviewName, setTurnByOwner, turnByOwner, turnsByOwner, usageOf, setPreview, setSession, startTurn, takeDriveNews, workspaceFor, workspacesOf,
   type StoredEvent, type Workspace,
 } from "./model";
 import { sandbox, type Effort, type NodePreview } from "./node";
@@ -130,6 +130,7 @@ export async function code(user: ApiUser, work: (config: CodeConfig) => Promise<
       leftoversSwept = true;
       void sweepDeletedChats(db(), config).catch((error) => console.warn("Kimono AI couldn't sweep what deleted chats left:", error instanceof Error ? error.message : error));
     }
+    watchTempChats();
     return await work(config);
   } catch (error) {
     if (error instanceof CodeProblem) return apiError(error.status, error.message);
@@ -137,6 +138,39 @@ export async function code(user: ApiUser, work: (config: CodeConfig) => Promise<
     return apiError(500, "Code couldn't do that. Try again in a moment.");
   }
 }
+
+/* ── temporary chats: gone when their person leaves them, or after half an hour with nothing happening ── */
+
+/** How long a temporary chat lasts with nothing happening in it, open or not. */
+export const tempChatFor = 30 * 60_000;
+
+/* Looked over every minute from the first request on, whether or not anyone is asking for anything: one timer a process, kept across dev reloads. */
+function watchTempChats() {
+  const kept = globalThis as { __kimonoTempWatch?: ReturnType<typeof setInterval> };
+  if (kept.__kimonoTempWatch) return;
+  kept.__kimonoTempWatch = setInterval(() => {
+    void (async () => sweepTempChats(codeConfig(await getPlatformSettings())))()
+      .catch((error) => console.warn("Kimono AI couldn't clear idle temporary chats:", error instanceof Error ? error.message : error));
+  }, 60_000);
+  kept.__kimonoTempWatch.unref?.();
+}
+
+/**
+ * Deletes, with everything they left (eraseWorkspace), the temporary chats nothing has happened in for half an
+ * hour: no message, nothing from the agent, nobody writing. A turn still working keeps its chat.
+ */
+export async function sweepTempChats(config: CodeConfig, now = Date.now()) {
+  for (const chat of staleTempWorkspaces(db(), now - tempChatFor)) {
+    if (chat.turn?.state === "running") continue;
+    await eraseWorkspace(config, chat).catch((error) => console.warn("Kimono AI couldn't delete a temporary chat:", error instanceof Error ? error.message : error));
+  }
+}
+
+/* Who a temporary chat's sandbox is made for: nobody by name. */
+const nobody = { name: "Kimono", email: "temporary@users.kimono" };
+
+/** What a temporary chat is told in place of who it's talking with: only the day, and that nothing is kept. */
+const tempNote = (at = Date.now()) => `Today is ${new Date(at).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}. This is a temporary chat: you have been told nothing about the person, you can't look back on their earlier chats, and nothing said here is kept once they leave. Don't try to remember anything from it (kimono-remember does nothing here), and don't ask who they are.`;
 
 /**
  * Like [code], for what a chat's link may open without signing in: [user] may be null.
@@ -350,6 +384,8 @@ function priceProCall(config: CodeConfig, workspace: Workspace, turn: string, id
 
 /** [owner] false: someone the chat is shared with is asking, and the owner's connected apps stay out of it. */
 export async function ensure(config: CodeConfig, workspace: Workspace, person: { name: string; email: string }, { owner = true } = {}) {
+  /* A temporary chat's sandbox carries nobody's name. */
+  if (workspace.temp) person = nobody;
   /* A project still in Kimono AI's own Kimono Git account moves to its person's, once they have one. */
   workspace = await ownProject(db(), config, workspace, { username: workspace.owner });
   /* Their Kimono Git account, found by email (its username may not be theirs in Kimono), for the node to open pull requests as. */
@@ -414,6 +450,7 @@ export async function readFromSandbox<T>(config: CodeConfig, workspace: Workspac
  * for it (a stopped one takes seconds to start). One awake in the last minute, or waking, is left be.
  */
 export function warm(config: CodeConfig, workspace: Workspace, user: ApiUser) {
+  if (workspace.temp) touchTemp(db(), workspace.id);
   if (Date.now() - (awake.at.get(workspace.id) ?? 0) < awakeFor || awake.going.has(workspace.id) || runningTurn(db(), workspace.id)) return;
   const going = ensure(config, workspace, who(user), { owner: user.username.toLowerCase() === workspace.owner })
     .catch((error) => console.warn("Kimono AI couldn't wake a sandbox ahead:", error instanceof Error ? error.message : error))
@@ -562,12 +599,16 @@ async function run(config: CodeConfig, workspace: Workspace, user: ApiUser, turn
   /* Someone the chat is shared with writes as themself: the owner's connected
      apps, memories, earlier chats and Drive are the owner's alone. */
   const byOwner = user.username.toLowerCase() === workspace.owner;
+  /* A temporary chat is told nothing about its person and keeps nothing for them: no name, instructions, memories,
+     earlier chats, Notes, Books or Drive, and no takes or leanings learnt from it. Their tools still answer (the web,
+     Pro Tools, the apps they connected): those are one session, and a chat without the web is little use. */
+  const personal = byOwner && !workspace.temp;
   /* Now and then two takes on one message, for the person to keep one (takes.ts): the second carries the
      session on from where the first began, so both need a point to carry on from (none before a first message). */
   const second = options.take;
   let take: { id: string; kind: TakeKind; n: 0 | 1; before?: { session: string | null; at: string | null } } | null = second ? { id: second.id, kind: second.kind, n: 1 } : null;
   if (!take) {
-    const kind = takeKindFor({ weight: weigh({ prompt, attachments: attachments.length, building }), prompt, choice, attachments: attachments.length, byOwner, canShow: options.canTake === true, rewound: Boolean(rewound), tried: triedKinds(db(), workspace.owner) });
+    const kind = takeKindFor({ weight: weigh({ prompt, attachments: attachments.length, building }), prompt, choice, attachments: attachments.length, byOwner: personal, canShow: options.canTake === true, rewound: Boolean(rewound), tried: triedKinds(db(), workspace.owner) });
     const before = kind ? lastTurnEnd(db(), workspace.id, turn) ?? { session: null, at: null } : null;
     const current = workspaceFor(db(), workspace.id, workspace.owner).session;
     if (kind && before && (before.session ? before.at && before.session === current : !current)) {
@@ -576,7 +617,7 @@ async function run(config: CodeConfig, workspace: Workspace, user: ApiUser, turn
   }
   const plan = take ? takePlan(take.kind) : null;
   /* How hard it thinks: on Auto what the message needs, and not at all for a quick one; Sonnet and Haiku stop at medium. */
-  const thought = effortFor(model, { choice, effort, prompt, attachments: attachments.length, building, considered: byOwner && leaningsOf(db(), workspace.owner).depth === "considered" });
+  const thought = effortFor(model, { choice, effort, prompt, attachments: attachments.length, building, considered: personal && leaningsOf(db(), workspace.owner).depth === "considered" });
   if (take && plan?.thinking) thought.thinking = plan.thinking[take.n];
   effort = thought.effort;
   setLastModel(db(), workspace.id, model);
@@ -635,19 +676,19 @@ async function run(config: CodeConfig, workspace: Workspace, user: ApiUser, turn
     const openedSynced = syncOpened(db(), config, workspace, { readOnly: turnsByOwner(db(), workspace.id, 2)[1] === false, tree: ahead?.granted }).catch((error) => { console.warn("Kimono AI couldn't sync opened files:", error instanceof Error ? error.message : error); return [] as string[]; });
     /* With Notes on, the person has a notebook before it is named, so the agent can write to it from the first chat. */
     /* The owner's Kimono Books library, for kimono-books (none in a chat shared with others). */
-    const booksSynced = syncBooks(db(), config, workspace, byOwner).catch((error) => { console.warn("Kimono AI couldn't bring the Books library in:", error instanceof Error ? error.message : error); return false; });
-    const [, openedNews, notes, hasBooks] = await Promise.all([driveSynced, openedSynced, byOwner ? notesFor(workspace.owner) : "", booksSynced]);
+    const booksSynced = syncBooks(db(), config, workspace, personal).catch((error) => { console.warn("Kimono AI couldn't bring the Books library in:", error instanceof Error ? error.message : error); return false; });
+    const [, openedNews, notes, hasBooks] = await Promise.all([driveSynced, openedSynced, personal ? notesFor(workspace.owner) : "", booksSynced]);
     timing.synced = Date.now();
     /* A command like /compact goes to the agent as it is; the Drive news waits for the next real message. */
     const changed = prompt.startsWith("/") || second ? [] : [...takeDriveNews(db(), workspace.id), ...openedNews];
-    const access = prompt.startsWith("/") || !byOwner ? "" : accessPrompt(db(), workspace);
+    const access = prompt.startsWith("/") || !personal ? "" : accessPrompt(db(), workspace);
     const news = changed.length ? `Changed in Drive since last time: ${changed.slice(0, 30).join(", ")}${changed.length > 30 ? `, and ${changed.length - 30} more` : ""}.\n\n` : "";
     /* Someone the chat was shared with wrote this: it should know who it's answering. */
     const from = user.username.toLowerCase() !== workspace.owner ? `(This message is from ${who(user).name}, whom ${workspace.owner} shared this chat with.)\n\n` : "";
     /* An edited message in a chat from before turns kept their place: a new session, told the conversation so far. */
     const earlier = rewound && "before" in rewound && rewound.before ? `(The person went back and changed one of their messages, so this conversation starts again from it. What was said before it:)\n\n${rewound.before}\n\n(Their changed message:)\n\n` : "";
     told = second ? second.told : `${access ? `${access}\n\n` : ""}${news}${earlier}${from}${prompt}`;
-    const input = { prompt: plan && take ? withNote(told, plan.notes[take.n]) : told, ...(second?.session ? { fork: true } : {}), session, attachments: attachments.map((a) => a.path), effort, thinking: thought.thinking, model, context: [...(byOwner ? [aboutNow(who(user).name), contextFor(db(), workspace.owner), notes, history ? historyNote : "", hasBooks ? booksNote : "", hasBooks ? takeBookMisses(workspace.id) : "", await debridReady().then((key) => key ? debridNote : "", () => ""), mediaNote(lastAllowance(workspace.owner))] : []), askNote, attachedNote(attachments), byOwner && isAdmin(user) && workspace.kind === "chat" && !projectMissing(config) ? projectNote : "", workspace.hosted ? hostedNote : "", noticeSeen(db(), user.username, "islam") ? "" : islamNoticeNote].filter(Boolean).join("\n\n"), resumeAt: second ? second.at : rewound && "at" in rewound ? rewound.at : null, links: tempLinkBase(portalOrigin(), workspace.id), linkKey: tempLinkKey(workspace.id), ...skillsForTurn(db(), workspace.owner, byOwner) };
+    const input = { prompt: plan && take ? withNote(told, plan.notes[take.n]) : told, ...(second?.session ? { fork: true } : {}), session, attachments: attachments.map((a) => a.path), effort, thinking: thought.thinking, model, context: [...(personal ? [aboutNow(who(user).name), contextFor(db(), workspace.owner), notes, history ? historyNote : "", hasBooks ? booksNote : "", hasBooks ? takeBookMisses(workspace.id) : "", await debridReady().then((key) => key ? debridNote : "", () => "")] : []), workspace.temp ? tempNote() : "", byOwner ? mediaNote(lastAllowance(workspace.owner)) : "", askNote, attachedNote(attachments), personal && isAdmin(user) && workspace.kind === "chat" && !projectMissing(config) ? projectNote : "", workspace.hosted ? hostedNote : "", noticeSeen(db(), user.username, "islam") ? "" : islamNoticeNote].filter(Boolean).join("\n\n"), resumeAt: second ? second.at : rewound && "at" in rewound ? rewound.at : null, links: tempLinkBase(portalOrigin(), workspace.id), linkKey: tempLinkKey(workspace.id), ...skillsForTurn(db(), workspace.owner, personal) };
     const response = await sandbox.turn(config, workspace, input, controller.signal).catch(async (error) => {
       /* The sandbox lost the chat's session (its container was made again): a new
          one is told the conversation so far, so it never starts from nothing. */
@@ -699,7 +740,7 @@ async function run(config: CodeConfig, workspace: Workspace, user: ApiUser, turn
           record(workspace.id, turn, { kind: "preview", url: preview.url, port: preview.port, ...(app ? { app } : {}) });
           continue;
         }
-        if (line.type === "kimono.memory" && !byOwner) continue;
+        if (line.type === "kimono.memory" && !personal) continue;
         if (line.type === "kimono.memory") {
           /* Only ever the person's own memories: an id that isn't theirs isn't found. */
           try {
@@ -719,7 +760,7 @@ async function run(config: CodeConfig, workspace: Workspace, user: ApiUser, turn
         }
         if (line.type === "kimono.access" && typeof line.id === "string" && typeof line.space === "string" && typeof line.why === "string" && (line.need === "read" || line.need === "change")) {
           try {
-            const asked = await onRequest(db(), config, workspace, turn, { id: line.id, space: line.space, path: typeof line.path === "string" ? line.path : "", need: line.need, why: line.why }, byOwner);
+            const asked = await onRequest(db(), config, workspace, turn, { id: line.id, space: line.space, path: typeof line.path === "string" ? line.path : "", need: line.need, why: line.why }, personal);
             record(workspace.id, turn, asked.event);
             if (asked.carryOn) noteCarryOn(workspace.id, user, asked.carryOn);
           } catch (error) { console.warn("Kimono AI couldn't take an access request:", error instanceof Error ? error.message : error); }
@@ -751,19 +792,19 @@ async function run(config: CodeConfig, workspace: Workspace, user: ApiUser, turn
         for (const call of translated.calls ?? []) {
           keepToolCall(db(), workspace.id, call);
           /* kimono-project: it offered to make the chat a project. Only an administrator's own chat can become one. */
-          if (call.output !== undefined && isProjectCommand(call.input)) { const name = offeredProject(call.output); if (name && byOwner && isAdmin(user) && workspace.kind === "chat") record(workspace.id, turn, { kind: "project-offer", id: call.id, name }); }
+          if (call.output !== undefined && isProjectCommand(call.input)) { const name = offeredProject(call.output); if (name && personal && isAdmin(user) && workspace.kind === "chat") record(workspace.id, turn, { kind: "project-offer", id: call.id, name }); }
           if (isAskCommand(call.input)) asking.add(call.id);
           else if (call.output !== undefined && asking.delete(call.id)) await takeQuestions(config, workspace, turn, call.output);
           /* A download for the owner: Kimono takes its request from the sandbox and saves it to their Drive. */
-          if (byOwner && call.output === undefined && isDebridCommand(call.input)) watchDebrid(db(), config, workspace);
+          if (personal && call.output === undefined && isDebridCommand(call.input)) watchDebrid(db(), config, workspace);
           if (isSkillCommand(call.input)) making.add(call.id);
-          else if (call.output !== undefined && making.delete(call.id) && byOwner) await takeSkill(config, workspace, turn, user, call.output);
+          else if (call.output !== undefined && making.delete(call.id) && personal) await takeSkill(config, workspace, turn, user, call.output);
         }
         if (translated.result) result = translated.result;
         if (translated.context) context = translated.context;
         for (const call of translated.artifacts ?? []) pendingArtifacts.set(call.id, call);
         /* Shelf changes kimono-books asked for: only ever the owner's own shelves. */
-        if (translated.books && byOwner) await applyBookChanges(db(), workspace, translated.books).catch((error) => console.warn("Kimono AI couldn't change Books:", error instanceof Error ? error.message : error));
+        if (translated.books && personal) await applyBookChanges(db(), workspace, translated.books).catch((error) => console.warn("Kimono AI couldn't change Books:", error instanceof Error ? error.message : error));
         if (translated.sent) await keepSent(config, workspace, turn, translated.sent).catch((error) => console.warn("Kimono AI couldn't keep a file it sent:", error instanceof Error ? error.message : error));
         for (const event of translated.events) {
           /* An app it used that the person never connected ran on Composio's account: a Pro Tool, marked with its bolt. */
@@ -992,6 +1033,7 @@ export function answerQuestions(config: CodeConfig, workspace: Workspace, user: 
 export async function chatIntoProject(config: CodeConfig, workspace: Workspace, user: ApiUser, body: { offer?: unknown; name?: unknown; decline?: unknown }) {
   if (!isAdmin(user)) throw new CodeProblem("Projects are for administrators.", 403);
   if (workspace.kind !== "chat") throw new CodeProblem("This chat is a project already.", 409);
+  if (workspace.temp) throw new CodeProblem("A temporary chat can't become a project.", 409);
   const events = eventsAfter(db(), workspace.id, 0, 100_000);
   const offer = typeof body.offer === "string" ? events.findLast((e) => e.event.kind === "project-offer" && e.event.id === body.offer)?.event as Extract<CodeEvent, { kind: "project-offer" }> | undefined : undefined;
   if (body.offer && !offer) throw new CodeProblem("That offer isn't here.", 404);

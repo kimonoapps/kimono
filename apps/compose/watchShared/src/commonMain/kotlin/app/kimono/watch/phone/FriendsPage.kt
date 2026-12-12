@@ -1,5 +1,6 @@
 package app.kimono.watch.phone
 
+import app.kimono.watch.ui.dpadMoves
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
 import app.kimono.watch.model.NowWatching
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import app.kimono.watch.ui.dpadLeaves
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
@@ -97,12 +100,14 @@ class FriendsModel internal constructor() {
 /** The field someone to ask is found by: a name, two letters at least (phone and TV). */
 @Composable
 fun FindPeopleField(m: FriendsModel, modifier: Modifier = Modifier) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
     Row(modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).background(Night.surface2)
-        .border(1.dp, Night.line, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        .border(if (focused) 2.dp else 1.dp, if (focused) Night.blush else Night.line, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         I(Ic.search, 18.dp, Night.fg3)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (m.query.isEmpty()) Text("Search by name", style = ui(15, color = Night.fg3))
-            BasicTextField(m.query, { m.query = it.take(60) }, Modifier.fillMaxWidth(), singleLine = true, textStyle = ui(15), cursorBrush = SolidColor(Night.suo),
+            BasicTextField(m.query, { m.query = it.take(60) }, Modifier.fillMaxWidth().dpadLeaves(m.query.isEmpty()), singleLine = true, interactionSource = source, textStyle = ui(15), cursorBrush = SolidColor(Night.suo),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search))
         }
     }
@@ -304,7 +309,8 @@ private fun FriendMenu(f: Friend, onTaste: () -> Unit, onRemove: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         Box(Modifier.size(36.dp).clickableScaleClipped(CircleShape, { open = true }), contentAlignment = Alignment.Center) { I(Ic.dots, 22.dp, Night.fg2) }
-        androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = Night.surface3, shape = RoundedCornerShape(12.dp), modifier = Modifier.widthIn(min = 200.dp)) {
+        androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = Night.surface3, shape = RoundedCornerShape(12.dp), modifier = Modifier.dpadMoves().widthIn(min = 200.dp)) {
+            app.kimono.watch.ui.DpadLayer()
             Text("List and ratings", style = ui(15, FontWeight.Medium), maxLines = 1,
                 modifier = Modifier.fillMaxWidth().clickableScaleClipped(RoundedCornerShape(8.dp), { open = false; onTaste() }).padding(horizontal = 14.dp, vertical = 12.dp))
             Text("Remove ${f.shown}", style = ui(15, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis,

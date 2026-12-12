@@ -3,7 +3,7 @@
 import { useTabTitle } from "@/components/tab-title";
 import { type ClipboardEvent, createContext, Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { AppBloom, type AppIdentity, BusyFace, Choice, cx, InkBlot, InkCard, InkWave, InkLoader, Seal } from "@kimono/ui";
+import { AppBloom, type AppIdentity, BusyFace, Choice, cx, InkBlot, InkCard, InkWave, InkLoader, Seal, TINT } from "@kimono/ui";
 import { cardOf, cardWords } from "@/lib/code/progress-card";
 import { kimonoCommand } from "@/lib/code/kimono-commands";
 import { Crossing, useCrossTo } from "@/components/crossing";
@@ -43,7 +43,7 @@ const problemText = (error: unknown, fallback = "That didn't work.") => error in
 const repoName = (w: Pick<Workspace, "repo">) => `${w.repo.owner}/${w.repo.name}`;
 /** Kimono Git and attachments open in their own tab; nothing here leaves the page it is on. */
 /* Working is quiet ink, not a colour: its shape is washed in --k-ink-soft. */
-const workingInk = "#5b524d";
+const workingInk = TINT.inkSoft;
 const openOutside = (url: string) => { window.open(url, "_blank", "noopener,noreferrer"); };
 /** Saves [url] as [name], from this page. */
 const saveAs = (url: string, name: string) => { const link = document.createElement("a"); link.href = url; link.download = name; link.rel = "noopener"; document.body.append(link); link.click(); link.remove(); };
@@ -483,12 +483,14 @@ export function CodeApp({ blocked, admin, driveApp, me }: { blocked: string | nu
   const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null);
   /* What others shared with this person: chats to read or write in, and artifacts. */
   const [shared, setShared] = useState<{ chats: Workspace[]; artifacts: SharedArtifact[] }>({ chats: [], artifacts: [] });
+  /* Temporary chats: in no list, only ever the one that's open. */
+  const [temporary, setTemporary] = useState<Workspace[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
 
   const [projects, setProjects] = useState<Project[]>([]);
   /* Only the newest answer is drawn: an older one landing late would put back what changed since. */
   const asked = useRef(0);
-  const load = useCallback(() => { const n = ++asked.current; return Promise.all([code.lists(), code.projects().catch(() => [] as Project[])]).then(([lists, folders]) => { if (n !== asked.current) return; setWorkspaces(lists.workspaces); setShared({ chats: lists.shared, artifacts: lists.sharedArtifacts }); setProjects(folders); setProblem(null); }, (error) => { if (n === asked.current) setProblem(problemText(error, "Kimono AI isn't answering.")); }); }, []);
+  const load = useCallback(() => { const n = ++asked.current; return Promise.all([code.lists(), code.projects().catch(() => [] as Project[])]).then(([lists, folders]) => { if (n !== asked.current) return; setWorkspaces(lists.workspaces); setTemporary(lists.temporary); setShared({ chats: lists.shared, artifacts: lists.sharedArtifacts }); setProjects(folders); setProblem(null); }, (error) => { if (n === asked.current) setProblem(problemText(error, "Kimono AI isn't answering.")); }); }, []);
   const [naming, setNaming] = useState<{ id: string | null; name: string } | null>(null);
   const saveProject = async () => {
     if (!naming?.name.trim()) { setNaming(null); return; }
@@ -505,7 +507,45 @@ export function CodeApp({ blocked, admin, driveApp, me }: { blocked: string | nu
     return () => window.removeEventListener("kimono-ai-reload", again);
   }, [load]);
 
-  const workspace = workspaces?.find((w) => w.id === current) ?? shared.chats.find((w) => w.id === current) ?? null;
+  const workspace = workspaces?.find((w) => w.id === current) ?? shared.chats.find((w) => w.id === current) ?? temporary.find((w) => w.id === current) ?? null;
+  /* A temporary chat lives only as long as the page it was started on shows it: it is deleted for good the moment
+     its person goes anywhere else in Kimono AI, reloads, or shuts the tab. (A page that dies without saying so
+     leaves it to the server, which deletes it a day after its last message.) */
+  const tempOpen = useRef<string | null>(null);
+  const tempStartedHere = useRef(new Set<string>());
+  const tempNow = workspace?.temp ? workspace.id : null;
+  useEffect(() => {
+    /* One this page didn't start (a reload, or its address opened again): it was left, so it goes. */
+    if (tempNow && !tempStartedHere.current.has(tempNow)) {
+      setTemporary((list) => list.filter((w) => w.id !== tempNow));
+      void code.remove(tempNow).catch(() => { /* gone already, or the server clears it later */ });
+      goTo({ new: "1" }, true);
+      return;
+    }
+    const left = tempOpen.current;
+    /* Still loading the chat this address names: nothing has been left yet. */
+    if (current && !tempNow && current === left) return;
+    tempOpen.current = tempNow;
+    if (!left || left === tempNow) return;
+    tempStartedHere.current.delete(left);
+    setTemporary((list) => list.filter((w) => w.id !== left));
+    void code.remove(left).catch(() => { /* gone already, or the server clears it later */ });
+  }, [current, tempNow]);
+  /* Left idle, the server deletes it (half an hour with nothing happening): asked every minute, so the page says so. */
+  useEffect(() => {
+    if (!tempNow) return;
+    const timer = setInterval(() => { void load(); }, 60_000);
+    return () => clearInterval(timer);
+  }, [tempNow, load]);
+  /* The page going (a reload, the tab shut, another site): the request outlives it. */
+  useEffect(() => {
+    const going = () => {
+      const id = tempOpen.current;
+      if (id) void fetch(`/api/v1/code/workspaces/${encodeURIComponent(id)}`, { method: "DELETE", keepalive: true }).catch(() => {});
+    };
+    window.addEventListener("pagehide", going);
+    return () => window.removeEventListener("pagehide", going);
+  }, []);
   /* The tab names the chat that's open (once it has a name), or the page. */
   useTabTitle(workspace ? (workspace.namingUntil && Date.now() < workspace.namingUntil ? null : workspace.title)
     : showingConnections ? "Connections" : showingMemory ? "For you" : showingArchived ? "Archived" : null, "Kimono AI");
@@ -615,7 +655,7 @@ export function CodeApp({ blocked, admin, driveApp, me }: { blocked: string | nu
             : showingConnections ? <ConnectionsView now={now} app={params.get("app")} />
             : showingMemory ? <MemoryView now={now} page={params.get("page")} />
             : showingArchived ? <ArchivedView chats={archived} loaded={workspaces !== null} now={now} onChange={load} />
-            : <Start key={`${params.get("in") ?? ""}|${params.get("repo") ?? ""}`} blocked={blocked} admin={admin} repoAsked={params.get("repo")} folder={projects.find((p) => p.id === params.get("in")) ?? null} onStarted={async (made) => { setWorkspaces((list) => [made, ...(list ?? []).filter((w) => w.id !== made.id)]); goTo({ w: made.id }); void load(); }} />}
+            : <Start key={`${params.get("in") ?? ""}|${params.get("repo") ?? ""}`} blocked={blocked} admin={admin} repoAsked={params.get("repo")} folder={projects.find((p) => p.id === params.get("in")) ?? null} onStarted={async (made) => { if (made.temp) { tempStartedHere.current.add(made.id); tempOpen.current = made.id; } if (made.temp) setTemporary((list) => [made, ...list.filter((w) => w.id !== made.id)]); else setWorkspaces((list) => [made, ...(list ?? []).filter((w) => w.id !== made.id)]); goTo({ w: made.id }); void load(); }} />}
     </main>
     </div>
   </div></TypingContext.Provider></MarksContext.Provider></ViewerContext.Provider>;
@@ -1208,7 +1248,7 @@ function useAppLook(slug: string): Look {
 }
 
 /* Marks sit on a watercolour wash (InkBlot), never a flat tile: quiet for what's at rest, suō for the agent's own work and what's open, moss for what's live. */
-const inkTint = { quiet: "#8a7c77", suo: "#a84d63", live: "#5c7150" } as const;
+const inkTint = { quiet: TINT.quiet, suo: TINT.suo, live: TINT.moss } as const;
 
 /** An app's logo; one used as a Pro Tool wears a filled bolt on its top right. */
 function AppLogo({ slug, pro }: { slug: string; pro?: boolean }) {
@@ -1808,6 +1848,9 @@ function Start({ blocked, admin, folder, repoAsked, onStarted }: { blocked: stri
   const [sending, setSending] = useState(false);
   const [naming, setNaming] = useState(false);
   const [hosting, setHosting] = useState(false);
+  /* A temporary chat: asked for each time, never remembered as the way new chats start. */
+  const [tempOn, setTempOn] = useState(false);
+  const temp = tempOn && !onProject;
   const field = useRef<HTMLTextAreaElement>(null);
   const slash = useSlashMenu(prompt, setPrompt, field);
   /* Files for the first message: held here until the chat exists, then sent with it. */
@@ -1863,7 +1906,7 @@ function Start({ blocked, admin, folder, repoAsked, onStarted }: { blocked: stri
   /* Writing a new chat makes its sandbox now, so its first message doesn't wait for it; at most every 45 seconds. */
   const lastWarmed = useRef(0);
   const warmNew = (value: string) => {
-    if (onProject || !value.trim() || Date.now() - lastWarmed.current < 45_000) return;
+    if (onProject || temp || !value.trim() || Date.now() - lastWarmed.current < 45_000) return;
     lastWarmed.current = Date.now();
     void code.warmNew().catch(() => {});
   };
@@ -1873,10 +1916,11 @@ function Start({ blocked, admin, folder, repoAsked, onStarted }: { blocked: stri
     setSending(true);
     setProblem(null);
     try {
-      const toSend = files.filter((f) => !f.failed);
+      /* A temporary chat has no Drive folder: nothing from Drive, and nothing too big to go straight to it. */
+      const toSend = files.filter((f) => !f.failed && !(temp && (f.node || (f.file?.size ?? 0) > smallAttachment)));
       const made = await code.start({ ...(chosen
         ? { owner: chosen.owner, name: chosen.name, base: base || chosen.defaultBranch, prompt, effort: effortNow() }
-        : { prompt, effort: effortNow(), ...(folder ? { folder: folder.id } : {}) }), hold: toSend.length > 0 });
+        : temp ? { prompt, effort: effortNow(), temp: true } : { prompt, effort: effortNow(), ...(folder ? { folder: folder.id } : {}) }), hold: toSend.length > 0 });
       if (toSend.length) {
         /* The chat exists now: its files go to it, then the message, as any turn would. */
         /* Over 20 MB a file goes into the new chat's Drive folder in resumable pieces, showing how far it got. */
@@ -1903,7 +1947,7 @@ function Start({ blocked, admin, folder, repoAsked, onStarted }: { blocked: stri
       <button type="button" className="cd-roundbutton cd-unfold" onClick={showChats} aria-label="Show chats" title="Show chats"><Icon name="panel" /><Icon name="menu" /></button>
       <button type="button" className="cd-roundbutton cd-start-back" onClick={() => goTo({})} aria-label="All chats" title="All chats"><Icon name="back" /></button>
     </div>
-    <h2 className="cd-hello">{onProject ? "What should we build?" : "What can I do for you?"}</h2>
+    <h2 className="cd-hello">{onProject ? "What should we build?" : temp ? "Temporary chat" : "What can I do for you?"}</h2>
     <>
       {naming ? <NewProject placeholder="Family recipes" onCreate={makeProject} onClose={() => setNaming(false)} /> : null}
       {hosting ? <HostRepository onHosted={async (made) => { setHosting(false); await onStarted(made); }} onClose={() => setHosting(false)} /> : null}
@@ -1920,12 +1964,12 @@ function Start({ blocked, admin, folder, repoAsked, onStarted }: { blocked: stri
           : <span key={f.id} className={cx("cd-filechip", f.failed && "is-failed")}>
           <FileThumb name={f.name} size={30} />
           <span>{f.name}</span>
-          <small>{f.failed ?? (sending ? sentShare(f.sent, f.size) : null) ?? readableSize(f.size)}</small>
+          <small>{f.failed ?? (temp && f.node ? "Not from Drive" : temp && f.size > smallAttachment ? "Over 20 MB" : null) ?? (sending ? sentShare(f.sent, f.size) : null) ?? readableSize(f.size)}</small>
           <button type="button" aria-label={`Remove ${f.name}`} onClick={() => { forget([f.preview]); setFiles((list) => list.filter((x) => x.id !== f.id)); }}><Icon name="close" /></button>
         </span>)}</div> : null}
         <div className="cd-entry">
           <input ref={picker} type="file" multiple hidden onChange={(event) => { hold([...(event.target.files ?? [])]); event.target.value = ""; }} />
-          <AttachMenu disabled={Boolean(blocked)} onDevice={() => picker.current?.click()} onDrive={drivePresent ? () => setChoosing(true) : undefined} />
+          <AttachMenu disabled={Boolean(blocked)} onDevice={() => picker.current?.click()} onDrive={drivePresent && !temp ? () => setChoosing(true) : undefined} />
           {slash.menu}
           {slash.wrap(<textarea ref={field} className="k-inkbar" value={prompt} rows={1} aria-label="Message" maxLength={maxMessage} disabled={Boolean(blocked)} placeholder={onProject ? "Describe what you want" : "Ask anything"}
             onChange={(event) => { setPrompt(event.target.value); warmNew(event.target.value); }} onScroll={slash.follow}
@@ -1940,18 +1984,19 @@ function Start({ blocked, admin, folder, repoAsked, onStarted }: { blocked: stri
         </div>
       </div>
       <div className="cd-hello-tools">
-        {admin && !blocked ? <button type="button" className={cx("cd-chip", onProject && "is-on")} aria-pressed={onProject} onClick={() => project(!onProject)}><Icon name="code" />Build a website</button> : null}
-        {admin && !blocked ? <button type="button" className="cd-chip" onClick={() => setHosting(true)}><Icon name="rocket" />Host a repository</button> : null}
-        {folder && !onProject ? <span className="cd-chip is-on cd-in-chip"><Icon name="folder" />{folder.name}<button type="button" aria-label={`Not in ${folder.name}`} title="Not in a project" onClick={() => goTo({ new: "1" })}><Icon name="close" /></button></span> : null}
+        {admin && !blocked && !temp ? <button type="button" className={cx("cd-chip", onProject && "is-on")} aria-pressed={onProject} onClick={() => project(!onProject)}><Icon name="code" />Build a website</button> : null}
+        {admin && !blocked && !temp ? <button type="button" className="cd-chip" onClick={() => setHosting(true)}><Icon name="rocket" />Host a repository</button> : null}
+        {!onProject && !blocked ? <button type="button" className={cx("cd-chip", temp && "is-on")} aria-pressed={temp} onClick={() => { setTempOn(!temp); requestAnimationFrame(() => field.current?.focus()); }}><Icon name="chat-temp" />Temporary</button> : null}
+        {folder && !onProject && !temp ? <span className="cd-chip is-on cd-in-chip"><Icon name="folder" />{folder.name}<button type="button" aria-label={`Not in ${folder.name}`} title="Not in a project" onClick={() => goTo({ new: "1" })}><Icon name="close" /></button></span> : null}
         <span className="cd-grow" />
-        <span className="cd-tuning">{hasDrive ? <AccessPicker /> : null}<ModelPicker /><EffortPicker /></span>
+        <span className="cd-tuning">{hasDrive && !temp ? <AccessPicker /> : null}<ModelPicker /><EffortPicker /></span>
       </div>
       {choosing ? <DrivePicker onClose={() => setChoosing(false)} onPick={(items) => { setChoosing(false); setFiles((list) => [...list, ...items.map((item): Held => ({ id: crypto.randomUUID(), name: item.name, size: item.size, node: item.id, preview: null }))].slice(0, maxFiles)); }} /> : null}
-      {blocked ? <p className="cd-hello-note">{blocked}</p> : null}
+      {blocked ? <p className="cd-hello-note">{blocked}</p> : temp ? <p className="cd-hello-note">Kimono AI knows nothing about you here. The chat is deleted when you leave it, or after 30 quiet minutes.</p> : null}
     </>
     {problem ? <p className="cd-problem" role="alert">{problem}</p> : null}
     {blocked ? null : <HomeUsage />}
-    {blocked || onProject ? null : <SuggestedApps />}
+    {blocked || onProject || temp ? null : <SuggestedApps />}
   </section>;
 }
 
@@ -2124,6 +2169,7 @@ function WorkspaceView({ projects, workspace, others, tab: asked, path, blocked,
         <div className="cd-ws-id">
           <ChatTitle workspace={workspace} onRenamed={onChange} />
           {!owns && !peek && workspace.owner ? <p className="cd-ws-shared"><SharedBy username={workspace.owner} words="Shared by " /></p> : null}
+          {workspace.temp ? <p className="cd-ws-shared cd-ws-temp"><Icon name="chat-temp" />Deleted when you leave</p> : null}
           {project && owns ? <p className="cd-mono">{repoName(workspace)} · {workspace.branch}</p> : null}
           {/* Working shows once, at the end of the conversation; here only a lost connection. */}
           {!isApp && !connected ? <span className="cd-status" role="status">Reconnecting…</span> : null}
@@ -2131,8 +2177,8 @@ function WorkspaceView({ projects, workspace, others, tab: asked, path, blocked,
         {!owns
           ? workspace.preview && !workspace.preview.stopped ? <div className="cd-ws-acts"><button type="button" className="cd-linkbutton" onClick={() => openOutside(workspace.preview!.url)}><Icon name="open" />Open app</button></div> : null
           : !project ? <div className="cd-ws-acts">
-              <ShareButton onClick={() => setSharing(true)} />
-              <FolderChip workspace={workspace} projects={projects} />
+              {workspace.temp ? null : <ShareButton onClick={() => setSharing(true)} />}
+              {workspace.temp ? null : <FolderChip workspace={workspace} projects={projects} />}
               {workspace.preview && !workspace.preview.stopped ? <button type="button" className="cd-linkbutton" onClick={() => openOutside(workspace.preview!.url)}><Icon name="open" />Open app</button> : null}
               {workspace.drive ? <button type="button" className="cd-roundbutton" aria-label="Open in Drive" title="Open in Drive" onClick={() => crossTo("kakejiku", `/drive/${encodeURIComponent(workspace.drive!.spaceId)}/${encodeURIComponent(workspace.drive!.folderId)}`)}><Icon name="folder" /></button> : null}
             </div>
@@ -2400,7 +2446,7 @@ function AppReady({ workspace, url }: { workspace: Workspace; url: string }) {
   const [copied, setCopied] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  return <InkCard colour="#5c7150" seed={`ready-${workspace.id}`} className="cd-ready-ink"><div className="cd-ready">
+  return <InkCard colour={TINT.moss} seed={`ready-${workspace.id}`} className="cd-ready-ink"><div className="cd-ready">
     <span className="cd-ready-mark" aria-hidden="true"><Icon name="open" /></span>
     <span className="cd-ready-text"><b>Your app is ready</b>{workspace.preview?.kind ? <small>{workspace.preview.kind}</small> : null}<span className="cd-mono">{url.replace(/^https?:\/\//, "")}</span></span>
     <div className="cd-ready-acts">
@@ -2641,7 +2687,7 @@ const Chat = memo(function Chat({ workspace, events, drafts, running, blocked, t
           ? <RevealWords key={item.seq} id={`${workspace.id}:${item.seq}`} text={item.text} className="cd-say" />
           : <div key={item.seq} className="cd-say"><Markdown text={item.text} /></div>;
         case "tools": return <ToolGroup key={item.seq} tools={item.tools} live={running && item === lastTools} />;
-        case "done": return <Done key={item.seq} at={item.at} answer={item.answer} event={item.event} rating={ratings[item.seq] ?? null} reply={ratings[item.seq] ? replies[item.seq] : undefined} asking={asking === item.seq} onRate={rateAnswer.bind(null, item.seq)} />;
+        case "done": return <Done key={item.seq} at={item.at} answer={item.answer} event={item.event} rating={ratings[item.seq] ?? null} reply={ratings[item.seq] ? replies[item.seq] : undefined} asking={asking === item.seq} onRate={rateAnswer.bind(null, item.seq)} kept={!workspace.temp} />;
         case "shots": return <Shots key={item.seq} workspace={workspace} shots={item.shots} />;
         case "sent": return <div key={item.seq} className="cd-sent">
           {item.files.some(isMedia) ? <MediaGrid workspace={workspace} files={item.files.filter(isMedia)} /> : null}
@@ -3382,7 +3428,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   </button>;
 }
 
-function Done({ event, at, answer, rating, reply, asking, onRate }: { event: Extract<CodeEvent, { kind: "done" }>; at: number; answer: string; rating: 1 | -1 | null; reply?: { note: string; at: number }; asking: boolean; onRate: (rating: 1 | -1 | null, note?: string) => Promise<unknown> }) {
+function Done({ event, at, answer, rating, reply, asking, onRate, kept = true }: { event: Extract<CodeEvent, { kind: "done" }>; at: number; answer: string; rating: 1 | -1 | null; reply?: { note: string; at: number }; asking: boolean; onRate: (rating: 1 | -1 | null, note?: string) => Promise<unknown>; /** False in a temporary chat: nothing of it is kept, so no thumbs. */ kept?: boolean }) {
   const { me } = useContext(ViewerContext);
   /* A thumb holds as soon as it's given; then there's room to say why, and who sees it. */
   const [confirming, setConfirming] = useState<1 | -1 | null>(null);
@@ -3394,7 +3440,7 @@ function Done({ event, at, answer, rating, reply, asking, onRate }: { event: Ext
     else { void onRate(next).catch(() => { /* Send in the dialog tries again */ }); setConfirming(next); }
   };
   /* Shown on hover, with the facts; a thumb asked for or given stays. */
-  const thumbs = me ? <span className={cx("cd-thumbs", asking && "is-asking", rating !== null && "is-given")}>
+  const thumbs = me && kept ? <span className={cx("cd-thumbs", asking && "is-asking", rating !== null && "is-given")}>
     {asking ? <span className="cd-thumbs-ask">How was this?</span> : null}
     <button type="button" className="cd-iconbutton" aria-label="Good answer" aria-pressed={rating === 1} title="Good answer" onClick={() => give(1)}><Icon name="thumb-up" /></button>
     <button type="button" className="cd-iconbutton" aria-label="Bad answer" aria-pressed={rating === -1} title="Bad answer" onClick={() => give(-1)}><Icon name="thumb-down" /></button>
@@ -3572,7 +3618,7 @@ function PreviewCard({ workspace, url, live }: { workspace: Workspace; url: stri
   const [stopping, setStopping] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   if (!live) return <p className="cd-note"><Icon name="link" />The app ran at <span className="cd-mono">{url.replace(/^https?:\/\//, "")}</span></p>;
-  return <InkCard colour="#5c7150" seed={`preview-${workspace.id}`} className="cd-preview-ink"><div className="cd-preview">
+  return <InkCard colour={TINT.moss} seed={`preview-${workspace.id}`} className="cd-preview-ink"><div className="cd-preview">
     <span className="cd-preview-mark" aria-hidden="true"><Icon name="open" /></span>
     <div className="cd-preview-id">
       <b>Your app is running</b>
@@ -3799,7 +3845,7 @@ function Composer({ workspace, running, blocked, context }: { workspace: Workspa
     setPending((list) => [...list, ...fresh.map((f) => f.item)].slice(0, maxFiles));
     for (const { file, item } of fresh) {
       const big = file.size > smallAttachment;
-      const refused = file.size > largestAttachment ? "Over 4 GB" : big && !owns ? "Over 20 MB" : null;
+      const refused = file.size > largestAttachment ? "Over 4 GB" : big && (!owns || workspace.temp) ? "Over 20 MB" : null;
       if (refused) { setPending((list) => list.map((p) => p.id === item.id ? { ...p, failed: refused } : p)); continue; }
       /* Over 20 MB it goes into the chat's Drive folder in resumable pieces, showing how far it got. */
       const attaching = big
@@ -3810,7 +3856,7 @@ function Composer({ workspace, running, blocked, context }: { workspace: Workspa
         (error) => setPending((list) => list.map((p) => p.id === item.id ? { ...p, failed: problemText(error, "Didn't attach") } : p)),
       );
     }
-  }, [workspace.id, setPending, owns]);
+  }, [workspace.id, workspace.temp, setPending, owns]);
 
   /* Accepting the notice before Kimono AI's first answer on Islam sends the question on: the reply waited for it. */
   useEffect(() => {

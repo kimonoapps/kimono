@@ -418,7 +418,7 @@ function WhySheet({ songKey, onClose }: { songKey: string; onClose: () => void }
     }).catch(() => setProblem("Music didn't answer."));
   }, [songKey, tries]);
   const text = steps?.map((s) => `${s.ok ? "✓" : "✗"} ${s.step}: ${s.said}`).join("\n") ?? "";
-  return <InkSheet title="Why it won't play" icon="search" tint="#946c25" onClose={onClose} actions={<>
+  return <InkSheet title="Why it won't play" icon="search" onClose={onClose} actions={<>
     <Seal tone="quiet" compact onClick={() => { setSteps(null); setProblem(null); setTries((n) => n + 1); }} disabled={!steps && !problem}>Check again</Seal>
     <Seal compact disabled={!steps} onClick={() => void navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}>{copied ? "Copied" : "Copy"}</Seal>
   </>}>

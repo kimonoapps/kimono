@@ -13,7 +13,7 @@ import {
   tunnelIsReady,
   tunnelZones,
 } from "@/lib/settings";
-import { AppBloom, Choice, InkBlot, InkCard, Seal } from "@kimono/ui";
+import { AppBloom, Choice, InkBlot, InkCard, Seal, TINT, PageHeader, BackGlyph } from "@kimono/ui";
 import { Crossing } from "@/components/crossing";
 import { LineIcon } from "@/components/line-icon";
 import { JointSwitch } from "@/components/joint-switch";
@@ -189,12 +189,9 @@ export default async function AppManagementPage({
   return (
     <AppShell user={session.user} brandColors={settings.brand.colors} active="admin">
       <div className="page app-page">
-        <div className="topbar">
-          <Crossing kind="kakejiku" className="back" href={back} aria-label="Back to Applications"><LineIcon name="back" /></Crossing>
-          <AppBloom className="bloom app-page-bloom" identity={identity} glyphHref={definition.iconUrl} />
-          <span><h1>{name}</h1><p className="sub">{definition.metadata.description}</p></span>
-          <div className="end">{id === "kimono-watch" && instance?.enabled ? <span className={streaming ? "k-ink-dot k-running" : "k-ink-dot"}>{streaming === 1 ? "1 stream now" : `${streaming} streams now`}</span> : null}{dot}{canRun && selectedView === "setup" ? <JointSwitch name="enabled" form="app-setup" defaultChecked={instance!.enabled} label={`Run ${name}`} /> : null}</div>
-        </div>
+        <PageHeader back={<Crossing kind="kakejiku" className="k-back" href={back} aria-label="Back to Applications"><BackGlyph /></Crossing>} mark={<AppBloom className="bloom app-page-bloom" identity={identity} glyphHref={definition.iconUrl} />} title={name} description={definition.metadata.description}>
+          {id === "kimono-watch" && instance?.enabled ? <span className={streaming ? "k-ink-dot k-running" : "k-ink-dot"}>{streaming === 1 ? "1 stream now" : `${streaming} streams now`}</span> : null}{dot}{canRun && selectedView === "setup" ? <JointSwitch name="enabled" form="app-setup" defaultChecked={instance!.enabled} label={`Run ${name}`} /> : null}
+        </PageHeader>
 
         {instance && availableViews.length > 1 ? <nav className="tabs app-tabs" aria-label="Application views">
           {availableViews.map((item) => <Crossing kind="kakejiku" key={item.id} href={viewHref(item.id)} aria-current={selectedView === item.id ? "page" : undefined}>{item.label}</Crossing>)}
@@ -215,9 +212,9 @@ export default async function AppManagementPage({
         {instance && selectedView === "setup" ? <>
           <form id="app-setup" action={saveSetup} className={split ? "cols wide" : "stack app-single"}>
             <div className="stack">
-              {problem ? <InkCard colour="#a84d63" seed={`app-problem-${id}`}><div className="card" style={{ background: "var(--primary-container)" }}>
-                <b style={{ color: "var(--on-primary-container)" }}>{instance.tunnelId ? "Its public connection is gone" : "It needs you"}</b>
-                <p style={{ color: "var(--on-primary-container)", fontSize: 15 }}>{problem}. Pick another connection below, or keep it private.</p>
+              {problem ? <InkCard colour={TINT.suo} seed={`app-problem-${id}`}><div className="card" style={{ background: "var(--k-primary-container)" }}>
+                <b style={{ color: "var(--k-on-primary-container)" }}>{instance.tunnelId ? "Its public connection is gone" : "It needs you"}</b>
+                <p style={{ color: "var(--k-on-primary-container)", fontSize: 15 }}>{problem}. Pick another connection below, or keep it private.</p>
               </div></InkCard> : null}
               {id === "kimono-portal" ? <div className="card"><h3>Address</h3><label className="field"><small>Base domain</small><input name="baseDomain" defaultValue={settings.baseDomain} required /></label><p className="lead">App short names are placed beneath this domain.</p></div> : null}
               {id !== "kimono-portal" && !definition.spec.portalPath ? <div className="card"><h3>Who can reach it</h3>
@@ -282,15 +279,15 @@ export default async function AppManagementPage({
         </div> : null}
 
         {instance && selectedView === "backups" ? (!backupConfig ? (
-          <div className="card app-start"><span className="row-lead"><InkBlot tint="#5c7150" seed="no-storage"><LineIcon name="archive" /></InkBlot><span><h3>No storage yet</h3><p className="lead">Connect storage, then choose what to keep from {instance.name}.</p></span></span><Crossing kind="kakejiku" className="k-seal" href="/admin/backups">Set up backups</Crossing></div>
+          <div className="card app-start"><span className="row-lead"><InkBlot tint={TINT.moss} seed="no-storage"><LineIcon name="archive" /></InkBlot><span><h3>No storage yet</h3><p className="lead">Connect storage, then choose what to keep from {instance.name}.</p></span></span><Crossing kind="kakejiku" className="k-seal" href="/admin/backups">Set up backups</Crossing></div>
         ) : !backup.items.length ? (
           <div className="card app-start"><h3>Unprotected</h3><p className="lead">This app declares nothing to back up, so its data is not kept.</p><Crossing kind="kakejiku" className="txt" href="/admin/backups">All backups</Crossing></div>
         ) : <>
           <form id="app-backups" action={saveBackups} className="cols wide">
             <div className="stack">
               <div className="label" style={{ margin: "0 0 0 20px" }}>What to keep</div>
-              <div className="seg">
-                {backup.items.map((item) => <div className="row" key={item.id}><span className="text"><b>{item.label}</b><small>{item.description} · {{ files: "live file copy", postgres: "PostgreSQL export", sqlite: "SQLite export", settings: "configuration file" }[item.method]}</small></span><JointSwitch name={`item.${item.id}`} defaultChecked={backupConfig.items[item.id] ?? item.enabledByDefault} label={`Keep ${item.label}`} /></div>)}
+              <div className="k-list">
+                {backup.items.map((item) => <div className="k-list-row" key={item.id}><span className="k-list-text"><b>{item.label}</b><small>{item.description} · {{ files: "live file copy", postgres: "PostgreSQL export", sqlite: "SQLite export", settings: "configuration file" }[item.method]}</small></span><JointSwitch name={`item.${item.id}`} defaultChecked={backupConfig.items[item.id] ?? item.enabledByDefault} label={`Keep ${item.label}`} /></div>)}
               </div>
             </div>
             <div className="stack">

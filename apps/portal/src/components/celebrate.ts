@@ -3,7 +3,7 @@
 import { petalSvg } from "@kimono/ui";
 
 /* Petals are for moments, not navigation: a few fall from the button when something important is done. */
-export function celebrate(from: HTMLElement, colour = "#c75f78") {
+export function celebrate(from: HTMLElement, colour = "#c75f78") { // kata: art
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const r = from.getBoundingClientRect();
   for (let i = 0; i < 6; i++) {

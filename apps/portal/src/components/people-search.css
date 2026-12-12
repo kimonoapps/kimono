@@ -9,7 +9,7 @@
 }
 .people-search-found > button:hover, .people-search-found > button:focus-visible { background: var(--k-hover); outline: 0; }
 .people-search-found > button > span:not(.portrait) { display: grid; min-width: 0; flex: 1; }
-.people-search-found b { font: 600 15px/20px var(--k-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.people-search-found small { font: 13px/18px var(--k-sans); color: var(--k-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.people-search-found .people-search-act { flex: none; display: inline-flex; align-items: center; gap: 4px; font: 600 14px/20px var(--k-sans); color: var(--k-accent); }
-.people-search-note { margin: 0; padding: var(--k-space-1) var(--k-space-3); font: 14px/20px var(--k-sans); color: var(--k-on-surface-variant); }
+.people-search-found b { font: var(--k-weight-title) 15px/20px var(--k-face-title); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.people-search-found small { font: var(--k-weight-body) 13px/18px var(--k-face-body); color: var(--k-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.people-search-found .people-search-act { flex: none; display: inline-flex; align-items: center; gap: 4px; font: var(--k-weight-title) 14px/20px var(--k-face-title); color: var(--k-accent); }
+.people-search-note { margin: 0; padding: var(--k-space-1) var(--k-space-3); font: var(--k-weight-body) 14px/20px var(--k-face-body); color: var(--k-on-surface-variant); }

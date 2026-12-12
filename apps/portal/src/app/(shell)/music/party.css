@@ -7,20 +7,20 @@
 .km-faces { display: inline-flex; align-items: center; }
 .km-faces .portrait { box-shadow: 0 0 0 2px var(--k-container); }
 .km-faces .portrait + .portrait { margin-left: -8px; }
-.km-faces-more { margin-left: 4px; font: 700 12.5px/16px var(--k-sans); color: var(--k-on-surface-variant); }
+.km-faces-more { margin-left: 4px; font: var(--k-weight-label) 12.5px/16px var(--k-face-label); color: var(--k-on-surface-variant); }
 
 /* The chip: above the bar, on the right, while you're in a party. */
 .km-party-chip {
   position: fixed; z-index: 41; right: 16px; bottom: calc(var(--km-bar-h, 88px) + 12px);
   display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px 0 8px;
-  border: 0; border-radius: var(--k-r-full); background: var(--k-tertiary-container); color: var(--k-on-tertiary-container, var(--k-on-surface));
-  font: 700 14px/20px var(--k-sans); box-shadow: var(--k-shadow-raised); cursor: pointer;
+  border: 0; border-radius: var(--k-r-full); background: var(--k-tertiary-container); color: var(--k-on-tertiary-container);
+  font: var(--k-weight-title) 14px/20px var(--k-face-title); box-shadow: var(--k-shadow-raised); cursor: pointer;
   animation: km-chip-in var(--k-t-seat) var(--k-spring);
 }
 @keyframes km-chip-in { from { opacity: 0; transform: translateY(12px) scale(.96); } }
 .km-party-chip.km-on { background: var(--k-container-high); color: var(--k-on-surface); }
 .km-party-chip .portrait { box-shadow: 0 0 0 2px var(--k-tertiary-container); }
-.km-party-unread { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--k-accent); color: var(--k-on-accent, #fff); font-size: 12px; }
+.km-party-unread { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--k-r-m); background: var(--k-accent); color: var(--k-on-accent); font-size: 12px; }
 
 /* Reactions rise from the chip and fade. */
 .km-party-floats { position: fixed; z-index: 42; right: 16px; bottom: calc(var(--km-bar-h, 88px) + 56px); width: 180px; height: 260px; pointer-events: none; }
@@ -32,7 +32,7 @@
 .km-party {
   position: fixed; z-index: 46; right: 12px; top: 12px; bottom: calc(var(--km-bar-h, 88px) + 64px); width: min(380px, calc(100vw - 24px));
   display: flex; flex-direction: column; gap: var(--k-space-3); padding: var(--k-space-4);
-  border-radius: var(--k-r-xl); background: var(--k-container-high); color: var(--k-on-surface); box-shadow: var(--k-shadow-raised); font-family: var(--k-sans);
+  border-radius: var(--k-r-xl); background: var(--k-container-high); color: var(--k-on-surface); box-shadow: var(--k-shadow-raised); font-family: var(--k-face-body);
   animation: km-queue-in var(--k-t-fold) var(--k-spring);
 }
 .km-party > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
@@ -53,12 +53,12 @@
 .km-party-chat { flex: 1; min-height: 80px; overflow-y: auto; display: grid; align-content: start; gap: 8px; padding: 4px 2px; }
 .km-party-chat p { margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 15px; line-height: 21px; }
 .km-party-chat p .portrait { flex: none; margin-top: 1px; }
-.km-party-chat b { font-weight: 700; margin-right: 2px; }
+.km-party-chat b { font-weight: var(--k-weight-title); margin-right: 2px; }
 .km-party-chat p.km-mine b { color: var(--k-accent); }
 .km-party-quiet { color: var(--k-on-surface-variant); }
 .km-party-say { display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 4px 0 14px; border-radius: var(--k-r-full); background: var(--k-container-lowest); box-shadow: inset 0 0 0 1px var(--k-outline-variant); }
 .km-party-say:focus-within { box-shadow: inset 0 0 0 2px var(--k-accent); }
-.km-party-say input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; font: 400 16px/24px var(--k-sans); color: var(--k-on-surface); }
+.km-party-say input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; font: var(--k-weight-body) 16px/24px var(--k-face-body); color: var(--k-on-surface); }
 .km-party > footer { display: flex; align-items: center; gap: 6px; }
 .km-party .km-grow { flex: 1; }
 .km-party .km-danger { color: var(--k-suo-deep); }
@@ -68,7 +68,7 @@
 .km-invite-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 10px; border-radius: var(--k-r-m); cursor: pointer; transition: background var(--k-t-state); }
 .km-invite-row:hover { background: var(--k-container-highest); }
 .km-invite-row input { position: absolute; opacity: 0; pointer-events: none; }
-.km-invite-row > span:not(.portrait) { flex: 1; font: 600 15px/20px var(--k-sans); }
+.km-invite-row > span:not(.portrait) { flex: 1; font: var(--k-weight-title) 15px/20px var(--k-face-title); }
 .km-invite-tick { width: 22px; height: 22px; color: var(--k-accent); opacity: 0; transition: opacity var(--k-t-state); }
 .km-invite-row.km-on { background: var(--k-secondary-container); }
 .km-invite-row.km-on .km-invite-tick { opacity: 1; }
@@ -79,14 +79,12 @@
 .km-party-next { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .km-party-next li { display: flex; align-items: center; gap: 12px; padding: 6px 8px; border-radius: var(--k-r-m); }
 .km-party-next li span { display: grid; min-width: 0; }
-.km-party-next b { font: 600 15px/20px var(--k-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.km-party-next b { font: var(--k-weight-title) 15px/20px var(--k-face-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .km-party-next small { font-size: 13px; color: var(--k-on-surface-variant); }
 
 /* Friends' cards: join a party they're in. */
-.km-friend-join { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; border-radius: var(--k-r-s); background: var(--k-tertiary-container); color: var(--k-on-tertiary-container, var(--k-on-surface)); font: 700 13px/16px var(--k-sans); text-decoration: none !important; }
+.km-friend-join { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; border-radius: var(--k-r-s); background: var(--k-tertiary-container); color: var(--k-on-tertiary-container); font: var(--k-weight-label) 13px/16px var(--k-face-label); text-decoration: none !important; }
 .km-friend-join:hover { filter: brightness(1.06); }
-.km-friend-actions { display: flex; gap: 6px; }
-.km-friend-actions > * { flex: 1; }
 .km-sent-note { margin: 0; padding: 8px 10px; border-radius: var(--k-r-m); background: var(--k-container); font-size: 14px; line-height: 19px; color: var(--k-on-surface); }
 
 @media (max-width: 720px) {
@@ -101,11 +99,11 @@
 
 /* Home: asked to a party, and songs sent to you. */
 .km-invites { display: grid; gap: 8px; }
-.km-invite-banner { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: var(--k-r-l); background: var(--k-tertiary-container); color: var(--k-on-tertiary-container, var(--k-on-surface)); text-decoration: none !important; }
+.km-invite-banner { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: var(--k-r-l); background: var(--k-tertiary-container); color: var(--k-on-tertiary-container); text-decoration: none !important; }
 .km-invite-banner > span:nth-child(2) { display: grid; flex: 1; min-width: 0; }
-.km-invite-banner b { font: 700 15px/20px var(--k-sans); }
+.km-invite-banner b { font: var(--k-weight-title) 15px/20px var(--k-face-title); }
 .km-invite-banner small { font-size: 13px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.km-invite-go { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: var(--k-r-m); background: var(--k-surface); color: var(--k-on-surface); font: 700 14px/20px var(--k-sans); }
+.km-invite-go { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: var(--k-r-m); background: var(--k-surface); color: var(--k-on-surface); font: var(--k-weight-title) 14px/20px var(--k-face-title); }
 .km-invite-go .km-icon { width: 18px; height: 18px; }
 .km-sent-from { position: absolute; left: 8px; bottom: 8px; border-radius: 50%; box-shadow: 0 0 0 3px var(--k-surface); }
 .km-sent-note { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-top: 4px; font-size: 13.5px; line-height: 18px; color: var(--k-on-surface); quotes: "“" "”"; }

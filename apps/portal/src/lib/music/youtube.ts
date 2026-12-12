@@ -179,6 +179,7 @@ export async function streamOf(videoId: string): Promise<Stream> {
   if (known && Date.now() < known.expires) return known;
   const yt = await session();
   const info = await yt.getBasicInfo(videoId, { client: "YTMUSIC" });
+  seen.set(videoId, loudnessIn(info));
   if (info.playability_status?.status && info.playability_status.status !== "OK") throw new MusicProblem(`YouTube won't play it: ${info.playability_status.reason ?? info.playability_status.status}`, 404);
   const formats = (info.streaming_data?.adaptive_formats ?? []).filter((f) => f.has_audio && !f.has_video && f.mime_type.startsWith("audio/mp4"));
   const format = formats.sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))[0];
@@ -193,6 +194,27 @@ export async function streamOf(videoId: string): Promise<Stream> {
 }
 
 export function forgetStream(videoId: string) { streams.delete(videoId); }
+
+/*
+ * How loud each song is, as YouTube measures it: decibels over its reference (about -14 LUFS), so
+ * a loud master is a few dB over and a quiet one under. Players turn the loud ones down by as much
+ * and every song comes out about as loud as the last. Seen while fetching a song, or asked for.
+ */
+const seen = new Map<string, number | null>();
+const loudnessIn = (info: { player_config?: { audio_config?: { loudness_db?: number } }; streaming_data?: { adaptive_formats?: { loudness_db?: number }[] } }) => {
+  const db = info.player_config?.audio_config?.loudness_db ?? info.streaming_data?.adaptive_formats?.find((f) => typeof f.loudness_db === "number")?.loudness_db;
+  return typeof db === "number" && Number.isFinite(db) ? db : null;
+};
+
+/** The loudness YouTube gave while this server fetched the song, if it has since it started; undefined when not seen. */
+export function loudnessSeen(videoId: string): number | null | undefined { return seen.get(videoId); }
+
+/** Asks YouTube for a song's loudness (a song fetched through yt-dlp, or before loudness was kept). Null when it gives none. */
+export async function loudnessOf(videoId: string): Promise<number | null> {
+  const yt = await searchSession();
+  /* Only YouTube's Android client says (YouTube Music's leaves it out). */
+  return loudnessIn(await yt.getBasicInfo(videoId, { client: "ANDROID" }));
+}
 
 /** A public YouTube or YouTube Music playlist, as names: what an import matches against the catalogue. */
 export async function playlistOf(id: string, max = 5000) {

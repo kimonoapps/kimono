@@ -32,7 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Text
+import androidx.compose.material3.Text
 import app.kimono.watch.model.Friend
 import app.kimono.watch.model.Person
 import app.kimono.watch.phone.FriendsModel

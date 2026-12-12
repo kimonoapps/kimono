@@ -5,7 +5,8 @@
   "scripts": {
     "build": "next build",
     "dev": "next dev",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-colours.mjs",
+    "check:colours": "node scripts/check-colours.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:tools": "node --test scripts/test-tools.mjs",
@@ -30,6 +31,7 @@
     "test:skills": "node --import ./scripts/ts-resolve.mjs --test scripts/test-skills.mjs",
     "test:artifacts": "node --experimental-transform-types --import ./scripts/ts-resolve.mjs --conditions=react-server --test scripts/test-artifacts.mjs",
     "test:composio": "node --experimental-transform-types --import ./scripts/ts-resolve.mjs --conditions=react-server --test scripts/test-composio.mjs",
+    "test:temp-chats": "node --experimental-transform-types --import ./scripts/ts-resolve.mjs --conditions=react-server --test scripts/test-temp-chats.mjs",
     "test:history": "node --experimental-transform-types --import ./scripts/ts-resolve.mjs --conditions=react-server --test scripts/test-history.mjs",
     "test:mesh-policy": "node --experimental-transform-types --test scripts/test-mesh-policy.mjs",
     "test:sharing": "node --experimental-transform-types --import ./scripts/ts-resolve.mjs --conditions=react-server --test scripts/test-sharing.mjs",

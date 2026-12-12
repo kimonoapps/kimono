@@ -15,7 +15,7 @@
 .k-tutorial::backdrop { background: rgb(0 0 0 / 45%); }
 .k-tutorial-header, .k-tutorial-footer { flex-shrink: 0; }
 .k-tutorial-header { position: relative; }
-.k-tutorial h2 { margin: 0; padding-right: 52px; font: 600 28px/1.25 var(--k-display); }
+.k-tutorial h2 { margin: 0; padding-right: 52px; font: var(--k-weight-headline) 28px/1.25 var(--k-face-headline); }
 .k-tutorial h3 { margin: 0 0 var(--k-space-2); font-size: 20px; }
 .k-tutorial p { margin: var(--k-space-2) 0; line-height: 1.6; }
 .k-tutorial-close { position: absolute; top: 0; right: 0; font-size: 24px; }

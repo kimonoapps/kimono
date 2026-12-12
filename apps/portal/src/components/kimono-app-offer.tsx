@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { InkBlot, InkCard } from "@kimono/ui";
+import { InkBlot, InkCard, TINT } from "@kimono/ui";
 import { Crossing } from "@/components/crossing";
 import { LineIcon } from "@/components/line-icon";
 import { detectMobileOS, type MobileOS } from "@/lib/mobile-app";
@@ -29,8 +29,8 @@ export function KimonoAppOffer({ android, ios, place }: { android: boolean; ios:
   }
 
   /* On a computer: a card under the grid, as in the mockup, leading to the steps. */
-  if (os === "desktop") return <InkCard colour="#a84d63" seed="app-offer" className="app-offer-ink"><Crossing kind="kakejiku" href="/get-app" className="card app-offer-card">
-    <InkBlot tint="#a84d63" seed="phone"><LineIcon name="phone" /></InkBlot>
+  if (os === "desktop") return <InkCard colour={TINT.suo} seed="app-offer" className="app-offer-ink"><Crossing kind="kakejiku" href="/get-app" className="card app-offer-card">
+    <InkBlot tint={TINT.suo} seed="phone"><LineIcon name="phone" /></InkBlot>
     <span><b>Kimono is on your phone too</b><small>Drive in your Files app, uploads in the background.</small></span>
     <span className="k-seal k-tone-quiet">Get the app</span>
   </Crossing></InkCard>;

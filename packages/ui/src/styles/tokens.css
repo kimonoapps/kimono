@@ -23,6 +23,7 @@
   /* pigments */
   --k-plum: #4e2b37;             /* Mincho display text and the wordmark */
   --k-on-wash: #4e2b37;          /* marks inside a watercolour wash: the wash stays pale by night, so this stays deep */
+  --k-wash-paper: #fff8f4;      /* the paper a watercolour wash bleeds into: pale by night too, so --k-on-wash reads on it */
   --k-suo: #a84d63;              /* the action colour: primary fill, focus, error text */
   --k-suo-deep: #7e3448;
   --k-suo-pad: #5f2535;          /* the ink pad a pressed seal sits on */
@@ -36,6 +37,8 @@
 
   /* the near-white a mark is drawn in on a dark or inked ground */
   --k-paper-lift: #fffdf8;
+  /* the dark a picture or a video is dimmed with: scrims, shades on artwork, a player's chrome. Never a surface. */
+  --k-scrim: #000;
 
   /* wood — the joint and the key drawer only. Flat planks, no sheen. */
   --k-wood: #dcc090;
@@ -69,6 +72,15 @@
   --k-on-secondary-container: var(--k-plum);
   --k-tertiary-container: #dce8cf;
   --k-on-tertiary-container: var(--k-moss-deep);
+  /* the strong roles: primary is suō (an app may set it to its own colour in its own room),
+     secondary the plum-rose between suō and plum, tertiary moss */
+  --k-primary: var(--k-suo);
+  --k-on-primary: var(--k-on-accent);
+  --k-secondary: #74565c;
+  --k-tertiary: var(--k-moss);
+  /* inverse: the toast, a tooltip — ink on the page turned over */
+  --k-inverse-surface: #382e2b;
+  --k-on-inverse-surface: #ffede8;
   --k-hover: #f7efe1;                 /* always paired with a form change */
   --k-selected: #f7e4e4;              /* sakura wash laid on a container */
   /* a lifted surface: menus, trays, dialogs */
@@ -92,6 +104,9 @@
   /* The app's own colour, injected by the shell. Permitted on the bloom, the
      lockup name, the selection marker and an eight percent selection wash. */
   --k-app-accent: var(--k-suo);
+  /* its coloured text (softened by night) and its selection marker; an accent scope re-declares both */
+  --k-app-text: color-mix(in srgb, var(--k-app-accent) var(--k-app-ink), var(--k-night-ink));
+  --k-app-mark: var(--k-app-accent);
   /* how much of the app's colour is in its coloured text: all of it on paper, half by night (softened with cream) */
   --k-app-ink: 100%;
   /* Coloured text (suō, an app's accent): itself on paper; by night softened with cream to a rose that reads on the dark. */
@@ -112,6 +127,11 @@
   --k-r-l: 16px;
   --k-r-xl: 28px;
   --k-r-full: 999px;
+  /* M3 Expressive's increased steps, for a shape that morphs between two (a card that
+     rounds on reach, a hero, a cover) and for the largest panes */
+  --k-r-l-plus: 20px;
+  --k-r-xl-plus: 32px;
+  --k-r-2xl: 48px;
   --k-r-seal: 12px;
   /* older names for the same steps */
   --k-r-1: var(--k-r-s);
@@ -129,6 +149,10 @@
     0 2px 0 rgba(36, 34, 31, .05),
     0 28px 48px -24px rgba(78, 43, 55, .42);
   --k-shadow-hanko: inset 0 -2px 0 var(--k-suo-pad);   /* the base a seal stands on */
+  /* an object resting on its ground: the picked segment of a switch, a cover, a thumb on a track */
+  --k-shadow-rest: 0 1px 3px rgba(78, 43, 55, .14);
+  /* the colour a hand-tuned shadow is mixed from: plum by day, black at night */
+  --k-shadow-ink: #4e2b37;
 
   /* space */
   --k-space-1: 4px;
@@ -158,12 +182,35 @@
   --k-ease-seat: cubic-bezier(.3, 1.35, .5, 1);     /* wood only */
   --k-ease-leave: cubic-bezier(.7, 0, .9, .36);     /* departures, 180ms at most */
   --k-spring: cubic-bezier(.38, 1.21, .22, 1);      /* Material's expressive spatial spring */
+  --k-spring-fast: cubic-bezier(.42, 1.67, .21, .9); /* the same spring for small parts: a thumb, a press */
   --k-ease-out: var(--k-ease-leave);                /* older name */
 
-  /* type */
+  /* type: the faces Kimono owns (faces.css loads them). Nothing outside this
+     block names a family. */
   --k-display: "Shippori Mincho Kimono", "Hiragino Mincho ProN", "Yu Mincho", serif;
   --k-sans: "Zen Maru Gothic Kimono", "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
   --k-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --k-arabic: "Scheherazade New Kimono", "Scheherazade New", "Geeza Pro", "Noto Naskh Arabic", serif;
+
+  /* type roles (ADR 0007). Every piece of text wears one role: its face and
+     its weight. Nothing outside this block names a weight either, so changing
+     a typeface or a weight is one edit here. Sizes stay with the page. */
+  --k-face-name: var(--k-display);      /* names: the greeting, the wordmark, an app's name, a film's or show's title */
+  --k-weight-name: 600;                 /* Shippori carries only 600; a face swap sets both lines */
+  --k-face-headline: var(--k-display);  /* a page's title, a section's headline, the one sentence that matters */
+  --k-weight-headline: 600;
+  --k-face-title: var(--k-sans);        /* a row's, a card's or a dialog's title; a seal's word */
+  --k-weight-title: 700;
+  --k-face-label: var(--k-sans);        /* labels, tabs, chips, counts: 13px and under */
+  --k-weight-label: 700;
+  --k-face-body: var(--k-sans);         /* everything read */
+  --k-weight-body: 400;
+  --k-face-caption: var(--k-sans);      /* secondary lines: a date, a size, a who */
+  --k-weight-caption: 500;
+  --k-face-mono: var(--k-mono);         /* an address, a number, code */
+  --k-weight-mono: 400;
+  --k-face-arabic: var(--k-arabic);     /* Quranic text and hadith */
+  --k-weight-arabic: 400;
 
   /* The one Mincho weight loaded is 600. Nothing may ask for another and get
      a browser's faux bold. */
@@ -185,6 +232,7 @@
   --k-faint: #b9a69f;
   --k-plum: #f2e1ca;
   --k-suo: #d06a82;
+  --k-on-accent: #2a1218;   /* night seals are pale, so their ink is dark */
   --k-suo-deep: #f2a7b8;
   --k-suo-pad: #5f2535;
   --k-suo-wash: #3a2229;
@@ -211,8 +259,13 @@
   --k-on-secondary-container: #ffd9df;
   --k-tertiary-container: #3e5236;
   --k-on-tertiary-container: #dce8cf;
+  --k-secondary: #e3bdc2;
+  --k-inverse-surface: #efe0da;
+  --k-on-inverse-surface: #382e2b;
   --k-accent-pale: #5a2f3a;
   --k-shadow-raised: 0 1px 2px rgba(0, 0, 0, .4), 0 16px 40px -12px rgba(0, 0, 0, .6);
+  --k-shadow-rest: 0 1px 3px rgba(0, 0, 0, .4);
+  --k-shadow-ink: #000;
   --k-shadow-sheet: 0 1px 0 rgba(0, 0, 0, .3), 0 14px 28px -20px rgba(0, 0, 0, .6);
   --k-shadow-lift: 0 2px 0 rgba(0, 0, 0, .3), 0 28px 48px -24px rgba(0, 0, 0, .7);
   --k-app-ink: 50%;
@@ -227,6 +280,7 @@
     --k-faint: #b9a69f;
     --k-plum: #f2e1ca;
     --k-suo: #d06a82;
+    --k-on-accent: #2a1218;   /* night seals are pale, so their ink is dark */
     --k-suo-deep: #f2a7b8;
     --k-suo-pad: #5f2535;
     --k-suo-wash: #3a2229;
@@ -253,8 +307,13 @@
     --k-on-secondary-container: #ffd9df;
     --k-tertiary-container: #3e5236;
     --k-on-tertiary-container: #dce8cf;
+    --k-secondary: #e3bdc2;
+    --k-inverse-surface: #efe0da;
+    --k-on-inverse-surface: #382e2b;
     --k-accent-pale: #5a2f3a;
     --k-shadow-raised: 0 1px 2px rgba(0, 0, 0, .4), 0 16px 40px -12px rgba(0, 0, 0, .6);
+    --k-shadow-rest: 0 1px 3px rgba(0, 0, 0, .4);
+    --k-shadow-ink: #000;
     --k-shadow-sheet: 0 1px 0 rgba(0, 0, 0, .3), 0 14px 28px -20px rgba(0, 0, 0, .6);
     --k-shadow-lift: 0 2px 0 rgba(0, 0, 0, .3), 0 28px 48px -24px rgba(0, 0, 0, .7);
     --k-app-ink: 50%;
@@ -267,11 +326,23 @@
 .k-tray, .k-compartment, .k-door, .k-joint, .k-seal, .k-chip, .k-crossing, .k-joint-field, .k-field, .k-page-header,
 .k-tray *, .k-compartment *, .k-door *, .k-joint *, .k-crossing *, .k-field *, .k-page-header * { box-sizing: border-box; }
 
-/* ── type roles ── */
-.k-title { margin: 0; font: 600 40px/1.1 var(--k-display); letter-spacing: -.015em; color: var(--k-plum); }
-.k-heading { margin: 0; font: 600 28px/1.2 var(--k-display); letter-spacing: -.01em; color: var(--k-plum); }
-.k-label { font: 700 13px/16px var(--k-sans); letter-spacing: .03em; color: var(--k-on-surface-variant); }
-.k-caption { font: 500 12.5px/18px var(--k-sans); color: var(--k-on-surface-variant); }
+/* ── type roles ──
+   The role classes set a face and a weight and nothing else, so any size can
+   wear them. The set pieces below add the scale's sizes. */
+.k-type-name { font-family: var(--k-face-name); font-weight: var(--k-weight-name); }
+.k-type-headline { font-family: var(--k-face-headline); font-weight: var(--k-weight-headline); }
+.k-type-title { font-family: var(--k-face-title); font-weight: var(--k-weight-title); }
+.k-type-label { font-family: var(--k-face-label); font-weight: var(--k-weight-label); }
+.k-type-body { font-family: var(--k-face-body); font-weight: var(--k-weight-body); }
+.k-type-caption { font-family: var(--k-face-caption); font-weight: var(--k-weight-caption); }
+.k-type-mono { font-family: var(--k-face-mono); font-weight: var(--k-weight-mono); }
+.k-type-arabic { font-family: var(--k-face-arabic); font-weight: var(--k-weight-arabic); }
+
+.k-display { margin: 0; font: var(--k-weight-name) clamp(34px, 4.6vw, 46px)/1.08 var(--k-face-name); letter-spacing: -.015em; color: var(--k-plum); }
+.k-title { margin: 0; font: var(--k-weight-headline) 40px/1.1 var(--k-face-headline); letter-spacing: -.015em; color: var(--k-plum); }
+.k-heading { margin: 0; font: var(--k-weight-title) 28px/1.2 var(--k-face-title); letter-spacing: -.01em; color: var(--k-plum); }
+.k-label { font: var(--k-weight-label) 13px/16px var(--k-face-label); letter-spacing: .03em; color: var(--k-on-surface-variant); }
+.k-caption { font: var(--k-weight-caption) 12.5px/18px var(--k-face-caption); color: var(--k-on-surface-variant); }
 
 /* One block. Someone who asked for less motion gets the state, not the
    ceremony — in every primitive and every page at once. */
@@ -310,4 +381,6 @@
   --k-hair-deep: color-mix(in srgb, var(--k-outline-variant) 65%, var(--k-on-surface-variant));
   --k-accent: var(--k-suo);
   --k-on-primary-container: #ffd9df;
+  --k-primary: var(--k-suo);
+  --k-tertiary: var(--k-moss);
 }

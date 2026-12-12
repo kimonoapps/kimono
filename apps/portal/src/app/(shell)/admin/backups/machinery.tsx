@@ -1,19 +1,107 @@
 import { Choice, Seal } from "@kimono/ui";
 import { Crossing, CrossingSeal } from "@/components/crossing";
 import { JointSwitch } from "@/components/joint-switch";
-import type { BackupConfig, BackupStatus } from "@/lib/backups";
+import type { BackupConfig, BackupRun, BackupStatus } from "@/lib/backups";
 
 export const when = (iso?: string) => iso ? new Date(iso).toUTCString().replace(/:\d\d GMT$/, " UTC") : null;
 
-/** One word says where backups stand; one line says why. */
-export function backupHealth(config: BackupConfig | null, status: BackupStatus | null) {
-  const busy = status?.state === "running";
-  const overdue = Boolean(config?.enabled && status?.overdue);
-  if (!config) return { state: "quiet" as const, label: "Not set up", line: "Add storage, then save the recovery kit." };
-  if (status?.state === "failed" || overdue) return { state: "wants" as const, label: "Attention", line: overdue ? "No complete upload in the last 36 hours." : status?.message || "The last run failed." };
-  if (busy) return { state: "running" as const, label: "Working", line: status?.message || "A backup operation is running." };
-  if (config.enabled) return { state: "running" as const, label: "Nightly", line: `Runs at ${String(config.hourUTC).padStart(2, "0")}:00 UTC. Missed runs catch up.` };
-  return { state: "private" as const, label: "Paused", line: config.recoverySaved ? "Nothing runs on its own. Turn on nightly backups." : "Download the recovery kit, keep it off this server, then confirm it." };
+const DAY = 24 * 60 * 60 * 1000;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** "Tue 1 Dec, 03:45 UTC" */
+export function short(iso?: string) {
+  if (!iso) return null;
+  const date = new Date(iso);
+  return `${DAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}, ${String(date.getUTCHours()).padStart(2, "0")}:${String(date.getUTCMinutes()).padStart(2, "0")} UTC`;
+}
+/** "10 days ago", "in 4 hours" */
+export function ago(iso: string | undefined, now: number) {
+  if (!iso) return null;
+  const delta = Date.parse(iso) - now;
+  const minutes = Math.round(Math.abs(delta) / 60000);
+  const [value, unit] = minutes < 1 ? [0, ""] : minutes < 60 ? [minutes, "minute"] : minutes < 36 * 60 ? [Math.round(minutes / 60), "hour"] : [Math.round(minutes / 1440), "day"];
+  if (!unit) return "just now";
+  const text = `${value} ${unit}${value === 1 ? "" : "s"}`;
+  return delta < 0 ? `${text} ago` : `in ${text}`;
+}
+export function duration(start?: string, end?: string) {
+  if (!start || !end) return null;
+  const seconds = Math.max(0, Math.round((Date.parse(end) - Date.parse(start)) / 1000));
+  return seconds < 60 ? `${seconds} s` : seconds < 3600 ? `${Math.round(seconds / 60)} min` : `${(seconds / 3600).toFixed(1)} h`;
+}
+export function size(bytes?: number) {
+  if (!bytes) return null;
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  const power = Math.min(units.length - 1, Math.floor(Math.log10(bytes) / 3));
+  return `${(bytes / 1000 ** power).toFixed(power > 1 ? 1 : 0)} ${units[power]}`;
+}
+
+/** The run log, or one reconstructed from the single status an older server keeps. */
+export function runsOf(status: BackupStatus | null): BackupRun[] {
+  if (!status) return [];
+  if (status.runs?.length) return status.runs;
+  const runs: BackupRun[] = [];
+  const failedLast = status.state === "failed" && status.lastAttempt && (!status.lastSuccess || status.lastAttempt > status.lastSuccess);
+  if (status.state === "running" && status.lastAttempt) runs.push({ action: "backup", trigger: "schedule", startedAt: status.lastAttempt, outcome: "running", message: status.message });
+  if (failedLast) runs.push({ action: "backup", trigger: "schedule", startedAt: status.lastAttempt!, finishedAt: status.updatedAt, outcome: "failed", message: status.message });
+  if (status.lastSuccess) runs.push({ action: "backup", trigger: "schedule", startedAt: status.lastSuccess, outcome: "ok", snapshot: status.snapshots?.[0]?.id, bytes: status.snapshots?.[0]?.summary?.total_bytes_processed });
+  return runs;
+}
+
+/** Why a run failed, in plain words. The tools' own output stays in the fold. */
+export function reasonFor(run: BackupRun, names: Map<string, string>) {
+  if (run.outcome === "interrupted") return "Stopped partway, probably by a server restart or update.";
+  const message = run.message || "";
+  const text = `${message}\n${run.detail || ""}`.toLowerCase();
+  const item = /^([a-z0-9-]+)\/([a-z0-9-]+):/.exec(message);
+  const what = item ? `${names.get(item[1]) || item[1]} (${item[2]})` : "An app";
+  if (/access key id|invalidaccesskeyid|access denied|unauthori[sz]ed|\b40[13]\b|invalid credentials|bad_auth/.test(text)) return "Backblaze refused the key. Check the key ID and application key.";
+  if (/wrong password|no key found|exit status 12/.test(text)) return "The storage’s password doesn’t match this server. The recovery kit has the right one.";
+  if (/no such host|i\/o timeout|connection refused|network is unreachable|timeout|tls handshake|connection reset/.test(text)) return "Couldn’t reach Backblaze. The server’s connection or DNS was down.";
+  if (/already locked|unable to create lock|exit status 11/.test(text)) return "The storage was locked by another backup that hadn’t finished.";
+  if (/no space left/.test(text)) return "The server ran out of disk space while preparing the copy.";
+  if (/data volume is unavailable|source volume does not exist/.test(text)) return `${what}’s data isn’t there. The app may never have been started.`;
+  if (/expected one running/.test(text)) return `${what} isn’t running, so its database couldn’t be exported.`;
+  if (/export failed/.test(text)) return `${what} couldn’t be exported.`;
+  if (/no longer declared/.test(text)) return "Something chosen for backup no longer exists in its app. Open that app’s backups and save.";
+  if (/no backup items are selected/.test(text)) return "Nothing is chosen to back up.";
+  if (/retention failed/.test(text)) return "The copy was saved, but old copies couldn’t be cleared out.";
+  if (/integrity check failed/.test(text)) return run.action === "check" ? "Some stored data failed its check." : "The copy was saved, but stored data failed its check.";
+  if (/platform backup failed/.test(text)) return "Kimono’s own settings and accounts couldn’t be exported.";
+  if (/cannot open backup repository/.test(text)) return "Couldn’t open the backup storage.";
+  if (/settings are invalid/.test(text)) return message;
+  const plain = message.replace(/: exit status \d+$/, "").replace(/: exit status \d+/g, "");
+  return plain ? plain[0].toUpperCase() + plain.slice(1) : "It failed without saying why.";
+}
+
+export const ACTION = { backup: "Backup", check: "Integrity check", restore: "Restore" } as const;
+
+/** Where backups stand: a title that answers "am I covered?", and one line on why. */
+export function backupHealth(config: BackupConfig | null, status: BackupStatus | null, names: Map<string, string> = new Map(), now = Date.now()) {
+  if (!config) return { state: "quiet" as const, label: "Not set up", title: "Not set up yet", line: "Add storage, then save the recovery kit." };
+  const runs = runsOf(status);
+  const latest = runs[0];
+  const lastBackup = runs.find((run) => run.action === "backup" && run.outcome !== "running");
+  const good = status?.lastSuccess;
+  const goodLine = good ? `Last good copy ${ago(good, now)}, ${short(good)}.` : "No copy has been saved yet.";
+  const hour = `${String(config.hourUTC).padStart(2, "0")}:00 UTC`;
+  const today = new Date(now); today.setUTCHours(config.hourUTC, 0, 0, 0);
+  const scheduled = today.getTime() > now ? today.getTime() - DAY : today.getTime();
+  const coveredTonight = good && Date.parse(good) >= scheduled;
+  const next = coveredTonight || !config.enabled ? new Date(scheduled + DAY).toISOString() : status?.lastAttempt ? new Date(Math.max(now, Date.parse(status.lastAttempt) + 60 * 60 * 1000)).toISOString() : new Date(now).toISOString();
+  const nextLine = config.enabled ? coveredTonight ? `Next at ${hour}, ${ago(next, now)}.` : `Retries every hour; next ${ago(next, now) === "just now" ? "any moment" : ago(next, now)}.` : "Nightly backups are paused.";
+
+  if (latest?.outcome === "running") return { state: "running" as const, label: "Working", title: { backup: "Backing up now", check: "Checking stored data", restore: "Restoring a copy" }[latest.action], line: `Started ${ago(latest.startedAt, now)}. ${goodLine}` };
+  if (lastBackup && lastBackup.outcome !== "ok" && (!good || lastBackup.startedAt > good)) {
+    const tries = lastBackup.attempts && lastBackup.attempts > 1 ? ` ${lastBackup.attempts} tries since ${short(lastBackup.startedAt)}.` : "";
+    return { state: "wants" as const, label: "Failed", title: "The last backup failed", line: reasonFor(lastBackup, names), sub: `${goodLine}${tries} ${nextLine}` };
+  }
+  const stalled = config.enabled && config.recoverySaved && !coveredTonight && now - scheduled > 2 * 60 * 60 * 1000 && (!status?.lastAttempt || now - Date.parse(status.lastAttempt) > 2 * 60 * 60 * 1000);
+  if (stalled) return { state: "wants" as const, label: "Stalled", title: status?.lastAttempt && now - Date.parse(status.lastAttempt) > 1.5 * DAY ? "Backups have stopped running" : "Tonight’s backup never started", line: `Nothing has tried since ${status?.lastAttempt ? `${short(status.lastAttempt)}, ${ago(status.lastAttempt, now)}` : "setup"}. The server’s backup worker may not be running.`, sub: goodLine };
+  if (!config.enabled) return { state: "private" as const, label: "Paused", title: config.recoverySaved ? "Paused" : "Save the recovery kit", line: config.recoverySaved ? `Nothing runs on its own. ${goodLine}` : "Download the recovery kit, keep it off this server, then confirm it." };
+  const copy = runs.find((run) => run.action === "backup" && run.outcome === "ok");
+  return { state: "running" as const, label: "Nightly", title: good ? `Backed up ${ago(good, now)}` : "Waiting for the first backup", line: [good ? short(good) : null, size(copy?.bytes), nextLine].filter(Boolean).join(" · ") };
 }
 
 /** Where copies go and when: an occasional task, so it lives in a sheet. */

@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.pow
 
 /**
  * 音 The player: one queue for all of Music, kept while you move between
@@ -30,6 +31,8 @@ import kotlinx.coroutines.launch
  */
 class MusicPlayer(val music: Music, private val platform: Platform, val downloads: MusicDownloads, private val scope: CoroutineScope) : MusicAudioEvents {
     val audio: MusicAudio? = platform.musicAudio
+    /** Your Discord status following the song, where the Discord app is on the phone. */
+    val discord: DiscordStatus? get() = platform.discord
 
     var tracks by mutableStateOf(emptyList<Track>()); private set
     var index by mutableIntStateOf(0); private set
@@ -121,6 +124,36 @@ class MusicPlayer(val music: Music, private val platform: Platform, val download
         scope.launch {
             if (platform.readKept(AUTOPLAY) == "off") autoplay = false
             platform.readKept(PLACES)?.let { kept -> app.kimono.data.attempt { placesJson.decodeFromString<List<app.kimono.data.RecentPlace>>(kept) }.onSuccess { if (places.isEmpty()) places = it } }
+            platform.readKept(LOUDNESS)?.let { kept -> app.kimono.data.attempt { placesJson.decodeFromString<Map<String, Double>>(kept) }.onSuccess { kept -> kept.forEach { (k, v) -> if (k !in loudness) loudness[k] = v } } }
+        }
+    }
+
+    /* ── Even volume ────────────────────────────────────────────────────── */
+
+    /*
+     * Every song comes out about as loud as the last: YouTube measures each one (dB over its
+     * reference), and a loud master is turned down by as much. Kept on the phone, so a downloaded
+     * song keeps its level offline. Until a song's is known, the last song's level stands.
+     */
+    private val loudness = LinkedHashMap<String, Double>()
+    private var gain = 1f
+    private fun gainOf(key: String): Float? = loudness[key]?.let { evenGain(it) }
+
+    /** Asks the server how loud [key] is (it may only know a moment later); for the song playing, while it still is ([seq]). */
+    private fun learnLoudness(key: String, seq: Int?) {
+        if (offline || key in loudness) return
+        scope.launch {
+            for (wait in listOf(0L, 2_500L, 6_000L)) {
+                if (wait > 0) delay(wait)
+                if (seq != null && seq != loadSeq) return@launch
+                val db = runCatching { music.status(key).loudness }.getOrNull() ?: continue
+                loudness.remove(key); loudness[key] = db
+                while (loudness.size > 4000) loudness.remove(loudness.keys.first())
+                val keep = placesJson.encodeToString(loudness as Map<String, Double>)
+                platform.keep(LOUDNESS, keep)
+                if (key == loadedKey) { gain = evenGain(db); audio?.setGain(gain) }
+                return@launch
+            }
         }
     }
 
@@ -209,6 +242,10 @@ class MusicPlayer(val music: Music, private val platform: Platform, val download
         val local = downloads.fileOf(track.key)
         waiting = autoplay
         arriving = null
+        queuedKey = null; queueSeq++
+        gainOf(track.key)?.let { gain = it }
+        engine.setGain(gain)
+        learnLoudness(track.key, seq)
         scope.launch {
             val headers = if (local != null) emptyMap() else runCatching { mapOf("Authorization" to "Bearer ${music.session.bearer()}") }.getOrElse { emptyMap() }
             if (seq != loadSeq) return@launch
@@ -250,6 +287,7 @@ class MusicPlayer(val music: Music, private val platform: Platform, val download
                 /* Deezer's length is the song's; a stream still arriving can be misjudged by the player. */
                 length = current?.duration?.takeIf { it > 0 } ?: engine.duration.takeIf { it > 0 } ?: length
                 if (engine.isPlaying && ++saved >= 30) { saved = 0; save() }
+                planNext()
                 delay(500)
             }
         }
@@ -261,6 +299,74 @@ class MusicPlayer(val music: Music, private val platform: Platform, val download
         val seconds = heard
         heardKey = ""; heard = 0.0
         if (key.isNotEmpty() && seconds >= 1 && party == null) scope.launch { music.played(key, seconds.toInt()) }
+    }
+
+    /* ── No gap between songs ───────────────────────────────────────────── */
+
+    /*
+     * In a song's last half minute the next one is readied in a second player, which takes over the
+     * instant this one ends: an album plays through as it was made. The queue changing (a song
+     * added, shuffle, repeat, a party) lets the readied one go and readies the right one instead.
+     */
+    private var queuedKey: String? = null
+    private var queueSeq = 0
+
+    /** The song that plays when this one ends by itself, as [advance] picks it, and the queue it's in (Autoplay's joins it). */
+    private fun upNext(): Pair<Int, List<Track>>? {
+        val list = tracks
+        val i = index
+        if (repeat == "one" || list.isEmpty()) return null
+        if (offline) {
+            val ahead = (i + 1 until list.size).firstOrNull { playable(list[it]) }
+                ?: if (repeat == "all") (0 until i).firstOrNull { playable(list[it]) } else null
+            return ahead?.let { it to list }
+        }
+        if (i + 1 < list.size) return (i + 1) to list
+        if (repeat == "all") return 0 to list
+        val more = lined.takeIf { it.isNotEmpty() } ?: return null
+        return (i + 1) to (list + more)
+    }
+
+    private fun planNext() {
+        val engine = audio ?: return
+        val next = if (party == null) upNext()?.let { (n, list) -> list[n] } else null
+        if (queuedKey != null && next?.key != queuedKey) { engine.clearNext(); queuedKey = null; queueSeq++ }
+        if (next == null || queuedKey != null || !playing || !engine.isReady) return
+        if (length <= 0 || length - position > 30) return
+        queuedKey = next.key
+        val seq = ++queueSeq
+        val local = downloads.fileOf(next.key)
+        learnLoudness(next.key, null)
+        scope.launch {
+            val headers = if (local != null) emptyMap() else runCatching { mapOf("Authorization" to "Bearer ${music.session.bearer()}") }.getOrElse { emptyMap() }
+            if (seq != queueSeq) return@launch
+            engine.queueNext(next.key, if (local != null) "file://$local" else music.streamUrl(next.key), headers, infoOf(next), gainOf(next.key) ?: gain)
+        }
+    }
+
+    override fun movedOn(id: String) {
+        val step = if (party == null) upNext() else null
+        queuedKey = null
+        if (step == null || step.second.getOrNull(step.first)?.key != id) { scope.launch { advance(false) }; return }
+        val (n, list) = step
+        report()
+        if (list.size != tracks.size) {
+            tracks.lastOrNull()?.let { source = QueueSource("radio", it.key, "Like ${it.title}") }
+            tracks = list
+            suggested = emptyList(); suggestedFor = null
+        }
+        index = n
+        val track = list[n]
+        val seq = ++loadSeq
+        heardKey = track.key; heard = 0.0; last = 0.0
+        loadedKey = track.key
+        position = 0.0; length = track.duration
+        waiting = false; arriving = null; failures = 0
+        gainOf(track.key)?.let { gain = it }
+        audio?.setGain(gain)
+        learnLoudness(track.key, seq)
+        downloads.keepPlayed(track)
+        upcoming(); save()
     }
 
     /* ── What the audio says ────────────────────────────────────────────── */
@@ -302,7 +408,7 @@ class MusicPlayer(val music: Music, private val platform: Platform, val download
 
     override fun remote(command: String, value: Double) {
         when (command) {
-            "play" -> if (!playing) toggle()
+            "play" -> if (current == null) playWhereLeft() else if (!playing) toggle()
             "pause" -> if (playing) toggle()
             "toggle" -> toggle()
             "next" -> next()
@@ -366,6 +472,24 @@ class MusicPlayer(val music: Music, private val platform: Platform, val download
         val next = tracks.drop(index + 1).take(2).map { it.key }.filter { !downloads.here(it) }
         if (next.isNotEmpty()) scope.launch { music.ready(next) }
         suggest()
+    }
+
+    /**
+     * Play with nothing here yet (the car, headphones, the Assistant): picks up the queue as you
+     * left it on any device and plays it.
+     */
+    fun playWhereLeft() {
+        if (current != null || party != null) { if (!playing) toggle(); return }
+        scope.launch {
+            restored = true
+            val q = runCatching { music.queue() }.getOrNull()
+            if (q == null || q.tracks.isEmpty()) { say("Nothing to pick up · choose something to play"); return@launch }
+            if (tracks.isEmpty()) {
+                tracks = q.tracks; index = q.index.coerceIn(0, q.tracks.lastIndex); source = q.source; shuffle = q.shuffle; repeat = q.repeat
+                position = q.position; length = q.tracks[index].duration
+            }
+            if (!playing) toggle()
+        }
     }
 
     fun toggle() {
@@ -592,4 +716,8 @@ class MusicPlayer(val music: Music, private val platform: Platform, val download
 
 private const val PLACES = "kimono.music.places"
 private const val AUTOPLAY = "kimono.music.autoplay"
+private const val LOUDNESS = "kimono.music.loudness"
+
+/** How far to turn a song down for even volume, from its loudness (dB over YouTube's reference): only down, never up, as the web does. */
+internal fun evenGain(loudness: Double): Float = 10.0.pow(-loudness.coerceIn(0.0, 20.0) / 20).toFloat()
 private val placesJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }

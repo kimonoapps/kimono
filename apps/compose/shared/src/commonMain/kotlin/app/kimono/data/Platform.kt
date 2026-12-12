@@ -35,6 +35,8 @@ interface Platform {
     fun openUrl(url: String)
     /** Music's player: background audio with the system's media controls; null where there is none. */
     val musicAudio: app.kimono.music.MusicAudio? get() = null
+    /** Showing what you play on Discord; null where the Discord app isn't on this phone. */
+    val discord: app.kimono.music.DiscordStatus? get() = null
     /** A directory the OS keeps (Music's downloads); the cache where there's no other. */
     fun keepDir(): String = cacheDir()
     /** Room left on the phone, in bytes; null where it won't say. */

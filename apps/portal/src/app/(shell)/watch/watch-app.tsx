@@ -347,9 +347,6 @@ export function WatchApp({ me, household, accent, signOut, phoneApp = false }: {
   const listCards = all ? all.rows.find((r) => r.id === "list")?.items ?? [] : null;
 
   return <WatchContext.Provider value={watch}>
-    {/* Shippori Mincho's heavy cut, for titles; the Portal carries only the 600. */}
-    {/* eslint-disable-next-line @next/next/no-page-custom-font -- an App Router page, loaded with it */}
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&display=swap" precedence="default" />
     <div ref={root} className={cx("kw k-night", locked && "kw-locked")}>
       {!profile ? <section className="kw-profiles" aria-label="Choose a profile">
         <div>

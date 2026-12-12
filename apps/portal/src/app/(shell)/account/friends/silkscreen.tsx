@@ -26,7 +26,7 @@ export function SilkscreenBadge({ since, you, name }: { since: string; you: bool
       <b>Silkscreen Kimono <span className="fr-ss-check" role="img" aria-label="verified"><LineIcon name="check" /></span></b>
       <small>Verified · since {when}</small>
     </button>
-    {open ? <InkSheet title="Silkscreen Kimono" icon="reader" tint="#b0263c" onClose={() => setOpen(false)}
+    {open ? <InkSheet title="Silkscreen Kimono" icon="reader" tint="#b0263c" onClose={() => setOpen(false)} // kata: art
       actions={<Seal tone="quiet" compact onClick={() => setOpen(false)}>Close</Seal>}>
       <div className="fr-ss-sheet">
         <Stage className="fr-ss-big" />

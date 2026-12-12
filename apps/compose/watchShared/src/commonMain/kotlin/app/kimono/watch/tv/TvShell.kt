@@ -58,10 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
+import androidx.compose.material3.Text
 import app.kimono.watch.Entry
 import app.kimono.watch.LocalWatch
 import app.kimono.watch.TvShellSlot
@@ -90,7 +87,6 @@ import app.kimono.watch.ui.Ic
 import app.kimono.watch.ui.Img
 import app.kimono.watch.ui.ListViewModel
 import app.kimono.watch.ui.Logo
-import app.kimono.watch.ui.PreviewVideo
 import app.kimono.watch.ui.reducedMotion
 import app.kimono.watch.ui.ProgressLine
 import app.kimono.watch.ui.Ribbon
@@ -105,9 +101,10 @@ private val gutter = 48.dp
 /**
  * Watch on a TV: the demo's wide layout (top nav, a full-bleed hero that
  * turns into a muted preview, rows of 16:9 cards) with D-pad focus on
- * androidx.tv surfaces: a focused card grows and takes the blush outline.
+ * its focusable surfaces: a focused card grows and takes the blush outline.
+ * The same screens are Android TV's and a desktop's under a controller.
  */
-object AndroidTvShell : TvShellSlot {
+object WatchTvShell : TvShellSlot {
     @Composable
     override fun Show(profile: Profile, home: HomeViewModel, hot: HotViewModel, list: ListViewModel, top: Entry?, go: Go, onSearch: () -> Unit, onProfiles: () -> Unit, onSettings: () -> Unit, onBack: () -> Unit) =
         TvShell(profile, home, hot, list, top, go, onSearch, onProfiles, onSettings, onBack)
@@ -117,13 +114,17 @@ object AndroidTvShell : TvShellSlot {
 fun TvShell(profile: Profile, home: HomeViewModel, hot: HotViewModel, list: ListViewModel, top: Entry?, go: Go, onSearch: () -> Unit, onProfiles: () -> Unit, onSettings: () -> Unit, onBack: () -> Unit) {
     val app = LocalWatch.current
     var page by rememberSaveable { mutableStateOf("home") }
+    var arrived by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(Night.bg)) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (top == null) 1f else 0f }) {
+            /* Changing page throws away the pill that had focus; the new page's own pill takes it, so the D-pad still has somewhere to stand. */
+            val to: (String) -> Unit = { arrived = true; page = it; if (it == "list") list.refresh() }
+            val nav: @Composable () -> Unit = { Nav(page, to, arrived && top == null, { arrived = false }, profile, onSearch, onProfiles, onSettings) }
             when (page) {
-                "home" -> TvHome(profile, home, go, active = top == null, onFriends = { page = "friends" }) { Nav(page, { page = it; if (it == "list") list.refresh() }, profile, onSearch, onProfiles, onSettings) }
-                "hot" -> TvHot(hot, go) { Nav(page, { page = it }, profile, onSearch, onProfiles, onSettings) }
-                "friends" -> TvFriends(go) { Nav(page, { page = it; if (it == "list") list.refresh() }, profile, onSearch, onProfiles, onSettings) }
-                else -> TvList(list, go) { Nav(page, { page = it; list.refresh() }, profile, onSearch, onProfiles, onSettings) }
+                "home" -> TvHome(profile, home, go, active = top == null, onFriends = { to("friends") }, nav = nav)
+                "hot" -> TvHot(hot, go, nav)
+                "friends" -> TvFriends(go, nav)
+                else -> TvList(list, go, nav)
             }
         }
         val still = reducedMotion()
@@ -142,12 +143,15 @@ fun TvShell(profile: Profile, home: HomeViewModel, hot: HotViewModel, list: List
 }
 
 @Composable
-private fun Nav(page: String, onPage: (String) -> Unit, profile: Profile, onSearch: () -> Unit, onProfiles: () -> Unit, onSettings: () -> Unit) {
+private fun Nav(page: String, onPage: (String) -> Unit, takeFocus: Boolean, onTook: () -> Unit, profile: Profile, onSearch: () -> Unit, onProfiles: () -> Unit, onSettings: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = gutter, end = gutter, top = 20.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         Brand()
         Spacer(Modifier.width(8.dp))
+        val here = remember { FocusRequester() }
+        /* Home hands focus to Play itself once it has loaded. */
+        LaunchedEffect(page, takeFocus) { if (takeFocus) { if (page != "home") runCatching { here.requestFocus() }; onTook() } }
         listOf("home" to "Home", "friends" to "Friends", "list" to "My list").forEach { (id, label) ->
-            Pill(onClick = { onPage(id) }) { Text(label, style = ui(15, if (page == id) FontWeight.Bold else FontWeight.Normal, if (page == id) Night.fg else Night.fg2), modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) }
+            Pill(onClick = { onPage(id) }, modifier = if (page == id) Modifier.focusRequester(here) else Modifier) { Text(label, style = ui(15, if (page == id) FontWeight.Bold else FontWeight.Normal, if (page == id) Night.fg else Night.fg2), modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) }
         }
         Spacer(Modifier.weight(1f))
         Pill(onClick = onSearch, shape = CircleShape) { Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { I(Ic.search) } }
@@ -212,7 +216,7 @@ private fun TvHero(featured: Card?, rows: List<WatchRow>, go: Go, active: Boolea
     BoxWithConstraints(Modifier.fillMaxWidth().height(440.dp)) {
         if (featured != null) {
             Img(featured.backdropLarge ?: featured.backdrop, Modifier.fillMaxSize())
-            PreviewVideo(featured.id, featured.fresh?.season ?: if (featured.isFilm) 0 else 1, featured.fresh?.episode ?: if (featured.isFilm) 0 else 1, true, active, { playing = it }, Modifier.requiredWidth(maxOf(maxWidth, maxHeight * 16f / 9f)).fillMaxHeight().align(Alignment.Center))
+            LocalWatch.current.preview.Show(featured.id, featured.fresh?.season ?: if (featured.isFilm) 0 else 1, featured.fresh?.episode ?: if (featured.isFilm) 0 else 1, true, active, { playing = it }, Modifier.requiredWidth(maxOf(maxWidth, maxHeight * 16f / 9f)).fillMaxHeight().align(Alignment.Center))
         }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x8C110C0A), 0.22f to Color.Transparent, 0.45f to Color.Transparent, 0.82f to Color(0xD9110C0A), 1f to Night.bg)))
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color(0xB3110C0A), 0.55f to Color.Transparent)))

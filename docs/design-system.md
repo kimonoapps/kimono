@@ -50,6 +50,11 @@ when no one picked) and step apart under `prefers-contrast: more`.
 | primary container | `--k-primary-container` | `#ffd9df` | the selected thing, the room you are in |
 | secondary container | `--k-secondary-container` | `#f6e0e2` | a plum-tinted pick |
 | tertiary container | `--k-tertiary-container` | `#dce8cf` | running |
+| primary | `--k-primary` | suō | a filled pick, a focus ring; inside an app it is the app's colour |
+| secondary | `--k-secondary` | `#74565c` | a quiet plum mark |
+| tertiary | `--k-tertiary` | moss | running |
+| inverse surface | `--k-inverse-surface` | `#382e2b` | a snackbar, a tooltip, a reply chip |
+| scrim | `--k-scrim` | `#000` | what a sheet or a photo's controls darken with, always through `color-mix` |
 
 Each container has an `--k-on-…` partner for its text. Text on a suō fill is
 `--k-on-accent`.
@@ -73,6 +78,18 @@ Inside an app, the shell sets `--k-accent`, `--k-accent-deep` and
 
 The sakura crossing blends from the current accent to the destination's.
 Entering an app blends house pink into its colour, and returning blends back.
+In code an app sets its colour once, on a wrapper: `<AccentScope accent={app.accent}>`,
+or `className="k-accent"` with `style={accentStyle(app.accent)}`. `accent.css`
+mixes every shade from that one seed in the browser, by day and by night; no
+shade is computed in JS. Components read colours, corners, shadows and motion
+from `theme` (`theme.accent.deepen(20)`, `theme.surface.scrim(40)`,
+`theme.radius.l`), which hands back `var(--k-…)` and `color-mix()` only, so
+every value follows light and dark. A hex is left only where nothing reads
+CSS: SVGs served as files (blooms, crests, favicons) and Compose's
+`KataTokens.kt`. The Portal's `lint` fails on any other colour of its own
+(`scripts/check-colours.mjs`); art and identity lines say so with a
+`kata: art` or `kata: identity` comment.
+
 Everything else keeps the house roles. An app is recognised by its mark and
 by what it asks of you, never by a tinted room.
 
@@ -85,7 +102,11 @@ separates siblings and never draws a box.
 
 Only a surface that floats above the page casts a shadow:
 `--k-shadow-raised`, which is plum-tinted and used for menus, dialogs and
-popovers. Paper grain, hairline enclosures and the 3px frame are retired.
+popovers. An object resting on its ground (the picked segment of a switch, a
+cover, a thumb on a track) takes `--k-shadow-rest`. A shadow tuned by hand
+mixes from `--k-shadow-ink` (plum by day, black at night), never from
+`--k-plum`, which turns cream at night. Paper grain, hairline enclosures and
+the 3px frame are retired.
 
 ### 組 Kumi — composition
 
@@ -106,7 +127,10 @@ Material's corner scale, with nothing between the steps.
 | `--k-r-s` | 8px | chips, the door's plate, small fields |
 | `--k-r-m` | 12px | fields, code panes, menus, the seal |
 | `--k-r-l` | 16px | the door, cards |
+| `--k-r-l-plus` | 20px | a large card |
 | `--k-r-xl` | 28px | trays, dialogs, sheets |
+| `--k-r-xl-plus` | 32px | a hero card |
+| `--k-r-2xl` | 48px | a full-bleed panel's top corners |
 | `--k-r-full` | 999px | portraits, blossom hearts, real circles |
 
 Shapes morph on interaction. A door tightens from `l` to `m` on reach, and a
@@ -120,25 +144,40 @@ of their name in plum Mincho, drawn by Kimono (`Portrait` in the Portal).
 ## Type
 
 Shippori Mincho names things; Zen Maru Gothic does the work (ADR 0005). The
-scale is the phone's.
+scale is the phone's. Every piece of text wears one **role** (ADR 0007): a face
+token and a weight token in `tokens.css`. Nothing else names a family or a
+weight, so changing a typeface or a weight is one edit there.
 
-| Role | Face | Size / line |
-| --- | --- | --- |
-| display | Mincho 600 | 52 / 56 · 42 / 46 · 34 / 38 |
-| headline | Mincho 600 | 30 / 34 · 26 / 31 · 22 / 27 |
-| title, large | Mincho 600 | 21 / 26 |
-| title | Gothic 700 | 16 / 22 · 14 / 20 |
-| body | Gothic | **16 / 24** · 14 / 20 · 12.5 / 18 |
-| label | Gothic 700 | 13 / 16 · 12 / 16 · 11 / 14 |
-| mono | `--k-mono` | 13, never smaller |
+| Role | Tokens | Face, weight | Sizes on the scale |
+| --- | --- | --- | --- |
+| name | `--k-face-name` `--k-weight-name` | Mincho 600 | the greeting 46 · a lockup 26 · a poster's title, any size |
+| headline | `--k-face-headline` `--k-weight-headline` | Mincho 600 | display 52 / 42 / 34 · headline 30 / 26 / 22 · title, large 21 |
+| title | `--k-face-title` `--k-weight-title` | Gothic 700 | 16 / 22 · 14 / 20 |
+| label | `--k-face-label` `--k-weight-label` | Gothic 700 | 13 / 16 · 12 / 16 · 11 / 14 |
+| body | `--k-face-body` `--k-weight-body` | Gothic 400 | **16 / 24** · 14 / 20 · 12.5 / 18 |
+| caption | `--k-face-caption` `--k-weight-caption` | Gothic 500 | 14 / 20 · 12.5 / 18 |
+| mono | `--k-face-mono` `--k-weight-mono` | `--k-mono` 400 | 13, never smaller |
+| arabic | `--k-face-arabic` `--k-weight-arabic` | Scheherazade 400 | Quranic text and hadith |
 
+```css
+.kb-card-title { font: var(--k-weight-title) 15px/1.25 var(--k-face-title); }
+```
+
+- **Name** is the greeting, the Kimono wordmark, an app's name in its lockup,
+  and a film's or show's title. It is its own role so the title face can
+  change in one place.
 - **Mincho names**: pages, apps, and the one sentence that matters. It is
   never body copy and never a row title.
+- **Titles are one weight.** No weight ramp, nothing bolder than its role.
 - **Body is 16px.** 14px is for secondary copy, and nothing is set at 12px.
 - **Mono is only ever an address, a number or code.**
 - Only Mincho 600 is loaded, and `font-synthesis: none` stops faux bold.
+- The faces load from `styles/faces.css`. The Books reader's reading fonts are
+  the reader's choice and stay outside the roles.
 
-`.k-title`, `.k-heading`, `.k-label` and `.k-caption` carry the common roles.
+`.k-type-name` … `.k-type-arabic` set a role and no size; `<Type kind="…">` and
+`<Name>` render them. `.k-display`, `.k-title`, `.k-heading`, `.k-label` and
+`.k-caption` are the set pieces, with the scale's sizes.
 
 ## Space and size
 
@@ -160,7 +199,7 @@ measure for the header and every page: `--k-shell-width`, inset by
 | 400ms | `--k-t-seat` | a joint seating |
 | 900ms | `--k-t-cross` | a crossing between apps |
 
-Spatial movement uses `--k-spring`, Material's expressive spring. Colour and
+Spatial movement uses `--k-spring`, Material's expressive spring (`--k-spring-fast` for a small thing that snaps, like a thumb). Colour and
 opacity use `--k-ease-settle`. Departures use `--k-ease-leave` and never take
 more than 180ms. Wood seats on `--k-ease-seat`.
 
@@ -291,6 +330,7 @@ An app never draws its own version of these (`parts.tsx`, `page.tsx`):
 | --- | --- |
 | `PageHeader` | The page's title in Mincho, a sentence, actions on the right; `back` puts the way back before the title. |
 | `BackButton` / `.k-back` | The way back: 44px round, a chevron. A link that goes back takes the class and `<BackGlyph />`. |
+| `.k-list` / `.k-list-row` | The segmented list: rows on the container tone 3px apart, the ends rounded, a hovered row rounding to the pointer. The class goes on whatever the row is (link, div, a form's button). Inside: `.k-list-text` (`<b>` title, `<small>` line), `.k-list-meta`, `.k-list-go`; `.k-danger` for a destructive row, `.k-swipe` with `.k-list-reveal` for an action shown on hover. `Rows` / `Row` are the divided rows inside a tray. |
 | `SectionHeader` | Above every row or list: headline Mincho 22/27, a quiet count, and "See all". Never "Show all". |
 | `Carousel` | Any row that scrolls sideways. Snaps per item; round arrows on a pointer screen, only at an end with more beyond it. `--k-carousel-pad` sets a gutter, `--k-carousel-arrow-top` centres the arrows on the pictures. |
 | `Toast` / `useToast` | A word along the bottom, in inverse ink: 3.2s, or 6s when it offers something to press. |
@@ -311,6 +351,11 @@ dots, radio rings, checklist rings). **Controls, containers and text are never
 brushed.** The brush is the personality, and the M3 roles stay underneath it.
 The bar for a dialog, sheet or menu is the phone's appearance dialog (commit
 `2043f86`).
+
+Marks drawn in JS (`InkBlot`'s `tint`, `InkCard`'s `colour`, loaders) mix
+their own washes and cannot read a CSS variable. They read `TINT` from
+`@kimono/ui` (`TINT.suo`, `.plum`, `.moss`, `.secondary`, `.quiet`,
+`.inkSoft`), never a copied hex.
 
 ## Identity
 
@@ -340,6 +385,17 @@ respected, `prefers-contrast` honoured, text contrast of at least 4.5:1 (3:1
 for large or bold text of 24px and up), hit targets of at least 48px, and **no
 state encoded by colour alone**: every stateful thing also changes form or
 says a word.
+
+## What may keep its own colours
+
+Apps read Kata for every colour, corner, shadow and duration. Raw values are
+allowed only where the thing drawn is an object or a picture, not interface:
+the login sun-disc and its folds, Times' sky scenes, lamp and ensō, the 3D
+book and its cover palette, the reader's page themes, vinyl and record discs,
+the widgets' tickets, notes, clocks and devices, and Watch's night palette
+(built from Kata's night tokens). An app's identity colour (`--k-app-accent`)
+and another app's colour shown inside it (Drive's `--dv-code`) are named once
+at the app's root. The audit in `design/audit-kata-2026-12.md` lists them.
 
 ## What was cut
 

@@ -76,7 +76,7 @@ interface PlayerLauncher {
     fun join(partyId: String)
 }
 
-/** What the TV draws instead of the phone's shell; the Android app passes its androidx.tv screens. */
+/** What the TV draws instead of the phone's shell: [app.kimono.watch.tv.WatchTvShell] on Android TV and on a desktop under a controller. */
 fun interface TvShellSlot {
     @Composable fun Show(profile: Profile, home: HomeViewModel, hot: HotViewModel, list: ListViewModel, top: Entry?, go: Go, onSearch: () -> Unit, onProfiles: () -> Unit, onSettings: () -> Unit, onBack: () -> Unit)
 }

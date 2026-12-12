@@ -1,8 +1,8 @@
 "use client";
 
-import { accentRamp, cx } from "@kimono/ui";
+import { accentStyle, cx } from "@kimono/ui";
 import { usePathname } from "next/navigation";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { FileDropLayer } from "@/components/file-drop";
 import { PageTransition } from "@/components/page-transition";
 import { Rail, type RailApp, type RailRoom } from "@/components/rail";
@@ -28,7 +28,7 @@ export function ShellFrame({ apps, rooms, admin, you, defaultPins, used, childre
   const pathname = usePathname();
   const app = appAt(apps, pathname);
   const active = pathname === "/" ? "home" : under(pathname, "/admin") ? "admin" : under(pathname, "/account") ? "account" : undefined;
-  return <div className={cx("app-frame", app && "in-app")} data-app={app?.id} style={app ? palette(app.accent) : undefined}>
+  return <div className={cx("app-frame", app && "in-app k-accent")} data-app={app?.id} style={app ? accentStyle(app.accent) : undefined}>
     <Rail apps={apps} current={app?.id} rooms={app ? rooms[app.id] : undefined} active={active} admin={admin} defaultPins={defaultPins} used={used} you={you} />
     <main className="main-content"><PageTransition>{children}</PageTransition></main>
     <FileDropLayer />
@@ -44,11 +44,3 @@ function appAt(apps: RailApp[], pathname: string) {
     .sort((a, b) => b.href.length - a.href.length)[0];
 }
 
-/** Inside an app, its own colour leads (shell.css maps the neutrals around it). */
-function palette(accent: string): CSSProperties {
-  const ramp = accentRamp(accent);
-  return {
-    "--k-app-base": ramp.deep,
-    "--k-app-tint": ramp.tint,
-  } as CSSProperties;
-}

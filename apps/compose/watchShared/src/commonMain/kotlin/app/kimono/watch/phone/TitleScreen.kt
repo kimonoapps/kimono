@@ -76,6 +76,7 @@ import app.kimono.watch.ui.I
 import app.kimono.watch.ui.Ic
 import app.kimono.watch.ui.Img
 import app.kimono.watch.ui.Logo
+import app.kimono.watch.ui.dpadMoves
 import app.kimono.watch.ui.PaperButton
 import app.kimono.watch.ui.ProgressLine
 import app.kimono.watch.ui.RingButton
@@ -295,7 +296,8 @@ private fun Actions(page: TitlePage, vm: TitleViewModel, go: Go, dl: Map<String,
         Box {
             Act(when (page.rating) { "down" -> Ic.down; "love" -> Ic.love; else -> Ic.up }, "Rate", page.rating != null) { rating = true }
             if (rating) Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, -170), onDismissRequest = { rating = false }, properties = androidx.compose.ui.window.PopupProperties(focusable = true)) {
-                Row(Modifier.clip(RoundedCornerShape(999.dp)).background(Night.surface3).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                app.kimono.watch.ui.DpadLayer()
+                Row(Modifier.dpadMoves().clip(RoundedCornerShape(999.dp)).background(Night.surface3).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("down" to Ic.down, "up" to Ic.up, "love" to Ic.love).forEach { (k, icon) ->
                         Box(Modifier.size(44.dp).clip(CircleShape).clickableScale({ vm.rate(k); rating = false }, focusScale = 1.12f), contentAlignment = Alignment.Center) { I(icon, tint = if (page.rating == k) Night.blush else Night.fg2) }
                     }
@@ -466,7 +468,8 @@ private fun LazyListScope.episodes(page: TitlePage, season: Int, loading: Boolea
                     Text(page.seasons.firstOrNull { it.number == season }?.name?.takeIf { it.isNotBlank() && !it.startsWith("Season") }?.let { "Season $season" } ?: "Season $season", style = ui(16, FontWeight.Bold))
                     if (page.seasons.size > 1) I(Ic.more, modifier = Modifier.rotate(turn))
                 }
-                DropdownMenu(open, { open = false }, offset = DpOffset(0.dp, 6.dp), containerColor = Night.surface3, shape = RoundedCornerShape(12.dp), modifier = Modifier.widthIn(min = 240.dp)) {
+                DropdownMenu(open, { open = false }, offset = DpOffset(0.dp, 6.dp), containerColor = Night.surface3, shape = RoundedCornerShape(12.dp), modifier = Modifier.dpadMoves().widthIn(min = 240.dp)) {
+            app.kimono.watch.ui.DpadLayer()
                     page.seasons.forEach { s ->
                         Row(Modifier.fillMaxWidth().clickableScaleClipped(RoundedCornerShape(8.dp), { open = false; vm.season(s.number) }).padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

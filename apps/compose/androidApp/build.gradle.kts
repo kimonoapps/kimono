@@ -44,6 +44,7 @@ android {
 
 dependencies {
     implementation(project(":shared"))
+    implementation(project(":discord"))
     implementation(libs.activity.compose)
     implementation(libs.browser)
     implementation(libs.work)

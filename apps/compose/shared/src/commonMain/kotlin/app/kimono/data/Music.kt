@@ -91,7 +91,8 @@ data class PlaylistPage(
 @Serializable data class SearchResults(val tracks: List<Track> = emptyList(), val albums: List<Album> = emptyList(), val artists: List<Artist> = emptyList(), val genre: GenreFound? = null)
 /** A genre a search named ("city pop", "90s"): its songs, two an artist, and its artists. */
 @Serializable data class GenreFound(val tag: String, val title: String, val tracks: List<Track> = emptyList(), val artists: List<Artist> = emptyList())
-@Serializable data class SongStatus(val stage: String, val fraction: Double? = null)
+/** Where a song is on its way to playing; [loudness] is YouTube's measure of it in dB over its reference, once known (for even volume). */
+@Serializable data class SongStatus(val stage: String, val fraction: Double? = null, val loudness: Double? = null)
 @Serializable data class QueueSource(val kind: String, val id: String, val title: String)
 /** A playlist or album you played from lately, kept on the phone for Listen again: [covers] for its picture. */
 @Serializable data class RecentPlace(val kind: String, val id: String, val title: String, val covers: List<String> = emptyList())

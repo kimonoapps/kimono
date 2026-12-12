@@ -1,0 +1,56 @@
+/* ─────────────────────────────────────────────────────────────
+   覧 List — the segmented list: rows on the container tone, 3px apart,
+   the first and last rounded, a hovered row rounding to meet the pointer.
+   Settings, people, devices, services: anything a person picks from.
+   Put the look on whatever the row is (a link, a div, a button in a form)
+   with `k-list-row`; `Rows` / `Row` are the divided rows inside a tray.
+   ───────────────────────────────────────────────────────────── */
+
+.k-list { display: grid; gap: 3px; }
+.k-list > .k-list-row, .k-list > form > button.k-list-row {
+  display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 12px 20px;
+  background: var(--k-container); border-radius: var(--k-r-s); text-decoration: none; cursor: pointer;
+  transition: background-color var(--k-t-state), border-radius var(--k-t-seat) var(--k-spring), transform var(--k-t-fold) var(--k-spring);
+}
+.k-list > .k-list-row:first-child { border-top-left-radius: var(--k-r-xl); border-top-right-radius: var(--k-r-xl); }
+.k-list > .k-list-row:last-child { border-bottom-left-radius: var(--k-r-xl); border-bottom-right-radius: var(--k-r-xl); }
+.k-list > .k-list-row:hover { background: var(--k-container-high); border-radius: var(--k-r-l-plus); }
+.k-list > .k-list-row:active { border-radius: var(--k-r-xl); }
+/* A row that holds a dropdown doesn't sink when pressed: its list would sink with it, out from under the pointer. */
+.k-list > .k-list-row:not(:has(.k-choice)):active { transform: scale(.985); transition: transform var(--k-t-tap); }
+.k-list > div.k-list-row { cursor: default; }
+
+/* A row that unfolds (details > summary.k-list-row): the fold carries the
+   row's tone and corners, and what it holds opens under the row, inside it. */
+.k-list > details { background: var(--k-container); border-radius: var(--k-r-s); transition: background-color var(--k-t-state), border-radius var(--k-t-seat) var(--k-spring); }
+.k-list > details:first-child { border-top-left-radius: var(--k-r-xl); border-top-right-radius: var(--k-r-xl); }
+.k-list > details:last-child { border-bottom-left-radius: var(--k-r-xl); border-bottom-right-radius: var(--k-r-xl); }
+.k-list > details:not([open]):hover { background: var(--k-container-high); border-radius: var(--k-r-l-plus); }
+.k-list > details > summary.k-list-row { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 12px 20px; list-style: none; cursor: pointer; }
+.k-list > details > summary.k-list-row::-webkit-details-marker { display: none; }
+.k-list > details > summary.k-list-row:focus-visible { outline: 2px solid var(--k-primary); outline-offset: -2px; border-radius: inherit; }
+
+/* A row that is a form's only button (sign out). */
+.k-list > form > button.k-list-row { width: 100%; border: 0; font: inherit; text-align: left; color: inherit; border-radius: var(--k-r-s) var(--k-r-s) var(--k-r-xl) var(--k-r-xl); }
+.k-list > form:only-child > button.k-list-row { border-radius: var(--k-r-xl); }
+.k-list > form > button.k-list-row:hover { background: var(--k-container-high); }
+
+/* The words: a title, a quieter line under it. */
+.k-list-text { min-width: 0; flex: 1; display: grid; gap: 1px; }
+.k-list-text b { font-weight: var(--k-weight-title); font-size: 16px; }
+.k-list-text small { font-size: 14px; color: var(--k-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k-list-row.k-danger .k-list-text b { color: color-mix(in srgb, var(--k-suo-deep) var(--k-tint), var(--k-night-ink)); }
+/* A short fact on the right, and the way in. */
+.k-list-meta { font-size: 14px; color: var(--k-on-surface-variant); white-space: nowrap; }
+.k-list-go { width: 9px; height: 9px; border-right: 2px solid var(--k-on-surface-variant); border-bottom: 2px solid var(--k-on-surface-variant); transform: rotate(-45deg); margin-right: 4px; flex: none; }
+
+/* What leads a row: a blot, a portrait, an app's bloom. */
+.k-list-row .k-ink-blot { width: 44px; height: 44px; }
+.k-list .k-list-row .k-ink-portrait { width: 44px; height: 44px; flex: none; }
+.k-list .k-list-row .k-app-bloom { width: 40px; height: 40px; }
+
+/* An action that shows on hover (always on touch): end a session, remove a device. */
+.k-list .k-list-row .k-list-reveal { margin: 0; }
+.k-list-row.k-swipe .k-list-reveal { opacity: 0; transform: translateX(12px); transition: opacity var(--k-t-state), transform var(--k-t-seat) var(--k-spring); }
+.k-list-row.k-swipe:hover .k-list-reveal, .k-list-row.k-swipe:focus-within .k-list-reveal { opacity: 1; transform: none; }
+@media (hover: none), (max-width: 720px) { .k-list-row.k-swipe .k-list-reveal { opacity: 1; transform: none; } }

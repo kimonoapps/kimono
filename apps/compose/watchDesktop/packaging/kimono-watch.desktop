@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Kimono Watch
+Comment=Films, series and anime from your Kimono
+Exec=kimono-watch %u
+Icon=kimono-watch
+Terminal=false
+Categories=AudioVideo;Video;Player;
+MimeType=x-scheme-handler/kimono-watch;
+StartupWMClass=app-kimono-watch-desktop-MainKt
+Actions=TV;
+
+[Desktop Action TV]
+Name=Open as TV (controller, full screen)
+Exec=kimono-watch --tv

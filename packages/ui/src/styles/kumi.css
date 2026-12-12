@@ -26,7 +26,7 @@
   display: flex;
   align-items: center;
   gap: var(--k-space-2);
-  font: 700 13px/16px var(--k-sans);
+  font: var(--k-weight-label) 13px/16px var(--k-face-label);
   letter-spacing: .03em;
   text-transform: none;
   color: var(--k-on-surface-variant);

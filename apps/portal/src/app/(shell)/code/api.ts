@@ -27,6 +27,8 @@ export type Workspace = {
   createdAt: number; updatedAt: number; lastSeq: number;
   /** When its owner archived it, if they did. */
   archivedAt?: number | null;
+  /** A temporary chat: in no list, told nothing about its person, deleted when they leave it. */
+  temp?: boolean;
   /** The model that answered its last message. */
   lastModel?: "fable" | "opus" | "sonnet" | "haiku" | null;
   turn: { id: string; state: TurnState; startedAt: number; endedAt: number | null } | null;
@@ -134,7 +136,7 @@ export type ChatSharing = { people: { username: string; access: "read" | "edit" 
 export type ArtifactSharing = { token: string | null; public: boolean; people: string[]; publicLinks?: boolean };
 export type SharedArtifact = { token: string; name: string; title: string; owner: string; updatedAt: number };
 /** Everything in the list: your chats, and what others shared with you. */
-export type Lists = { workspaces: Workspace[]; shared: Workspace[]; sharedArtifacts: SharedArtifact[] };
+export type Lists = { workspaces: Workspace[]; shared: Workspace[]; sharedArtifacts: SharedArtifact[]; /** Temporary chats still open: in no list. */ temporary: Workspace[] };
 /** What a share link opens. */
 export type LinkInfo =
   | { kind: "chat"; id: string; title: string; owner: string; access: Access | null }
@@ -204,9 +206,9 @@ export const code = {
     method: "POST", body: audio, headers: { "Content-Type": audio.type || "audio/webm" },
   }),
   typers: () => call<{ typing: Record<string, string[]> }>("/typing").then((r) => r.typing ?? {}),
-  lists: () => call<Lists>("/workspaces").then((r) => ({ workspaces: r.workspaces, shared: r.shared ?? [], sharedArtifacts: r.sharedArtifacts ?? [] })),
+  lists: () => call<Lists>("/workspaces").then((r) => ({ workspaces: r.workspaces, shared: r.shared ?? [], sharedArtifacts: r.sharedArtifacts ?? [], temporary: r.temporary ?? [] })),
   workspace: (id: string) => call<Workspace>(ws(id)),
-  start: (input: { owner?: string; name?: string; base?: string; prompt: string; effort?: Effort; folder?: string; hold?: boolean }) => call<Workspace>("/workspaces", json("POST", { ...input, ...(modelNow() === "auto" ? { effort: undefined } : {}), model: modelNow() })),
+  start: (input: { owner?: string; name?: string; base?: string; prompt: string; effort?: Effort; folder?: string; hold?: boolean; temp?: boolean }) => call<Workspace>("/workspaces", json("POST", { ...input, ...(modelNow() === "auto" ? { effort: undefined } : {}), model: modelNow() })),
   rename: (id: string, title: string) => call<Workspace>(ws(id), json("PATCH", { title })),
   remove: (id: string) => call<void>(ws(id), { method: "DELETE" }),
   archive: (id: string, archived: boolean) => call<Workspace>(ws(id), json("PATCH", { archived })),

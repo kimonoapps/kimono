@@ -363,16 +363,5 @@ private fun DrawScope.drawCase(angle: Float, look: CaseLook, word: TextLayoutRes
 
 /* Kimono's branch, as KimonoBranchVector draws it, as paths in the website's coordinates. */
 private val BranchParts: List<Path> by lazy {
-    val petal = "M50 48 C36 39 31 21 41 9 C45 4 50 2 50 2 C55 4 59 7 62 11 C69 22 63 39 50 48Z"
-    val stems = listOf(
-        "M2 108 C26 98 43 84 55 66 C62 55 71 47 79 43 L81 47 C73 51 66 60 59 72 C47 90 30 106 6 116Z",
-        "M56 69 C55 61 52 54 47 47 L50 44 C56 51 59 59 59.5 66Z",
-        "M27 97 C40 96 51 100 58 108 L55 111 C49 104 39 100 27 100Z",
-    ).map { PathParser().parsePathString(it).toPath() }
-    val blossom = (listOf(0f, 72f, 144f, 216f, 288f).map { deg ->
-        PathParser().parsePathString(petal).toPath().apply { transform(Matrix().apply { translate(50f, 50f); rotateZ(deg); translate(-50f, -50f) }) }
-    } + Path().apply { addOval(Rect(Offset(50f, 50f), 13f)) }).onEach {
-        it.transform(Matrix().apply { translate(83f, 41f); scale(.55f, .55f); translate(-50f, -50f) })
-    }
-    stems + blossom
+    listOf(PathParser().parsePathString(app.kimono.ui.KIMONO_BRANCH_PATH).toPath())
 }

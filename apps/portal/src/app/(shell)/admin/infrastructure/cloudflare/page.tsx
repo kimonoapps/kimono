@@ -1,6 +1,5 @@
 import { Crossing } from "@/components/crossing";
-import { LineIcon } from "@/components/line-icon";
-import { Seal } from "@kimono/ui";
+import { Seal, PageHeader, BackGlyph } from "@kimono/ui";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/app-shell";
 import { connectCloudflareTunnel, disconnectTunnel, getPlatformSettings } from "@/lib/settings";
@@ -42,10 +41,7 @@ export default async function CloudflareConnectionPage({ searchParams }: { searc
 
   return <AppShell user={session.user} brandColors={settings.brand.colors} active="admin">
     <div className="page admin-page cloudflare-connect-page">
-      <div className="topbar">
-        <Crossing kind="kakejiku" className="back" href={returnHref} aria-label="Back"><LineIcon name="back" /></Crossing>
-        <span><h1>{app ? `Publish ${app.name}` : "Connect Cloudflare"}</h1><p className="sub">{app ? "Kimono will create a secure connection, then bring you back to choose the app\u2019s address." : "Create a secure connection for apps you want to publish."}</p></span>
-      </div>
+      <PageHeader back={<Crossing kind="kakejiku" className="k-back" href={returnHref} aria-label="Back"><BackGlyph /></Crossing>} title={<>{app ? `Publish ${app.name}` : "Connect Cloudflare"}</>} description={app ? "Kimono will create a secure connection, then bring you back to choose the app\u2019s address." : "Create a secure connection for apps you want to publish."} />
       <div className="cloudflare-flow">
         <div className="app-panel">
           {query.saved ? <p className="admin-notice success">Cloudflare created and connected the tunnel.</p> : null}

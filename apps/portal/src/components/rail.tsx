@@ -3,7 +3,7 @@
 import { Crossing } from "@/components/crossing";
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { AppBloom, cx, type GlyphName } from "@kimono/ui";
+import { AppBloom, cx, KIMONO_BRANCH_SMALL, type GlyphName } from "@kimono/ui";
 import { noteUse, usePins } from "@/components/pins";
 import { AppTiles } from "@/components/app-card";
 import { LineIcon, type LineIconName } from "@/components/line-icon";
@@ -238,13 +238,5 @@ function PinMenu({ x, y, label, onClose, children }: { x: number; y: number; lab
 
 /** Kimono's ink branch, small, for the top of the rail. */
 function Branch() {
-  return <svg viewBox="1 12 111 106" aria-hidden="true"><g fill="currentColor">
-    <path d="M2 108 C26 98 43 84 55 66 C62 55 71 47 79 43 L81 47 C73 51 66 60 59 72 C47 90 30 106 6 116Z"/>
-    <path d="M56 69 C55 61 52 54 47 47 L50 44 C56 51 59 59 59.5 66Z"/>
-    <path d="M27 97 C40 96 51 100 58 108 L55 111 C49 104 39 100 27 100Z"/>
-    <g transform="translate(83 41) scale(.55) translate(-50 -50)">
-      {[0, 72, 144, 216, 288].map((a) => <path key={a} transform={`rotate(${a} 50 50)`} d="M50 48 C36 39 31 21 41 9 C45 4 50 2 50 2 C55 4 59 7 62 11 C69 22 63 39 50 48Z"/>)}
-      <circle cx="50" cy="50" r="13"/>
-    </g>
-  </g></svg>;
+  return <svg viewBox="1 12 111 106" aria-hidden="true"><path fill="currentColor" d={KIMONO_BRANCH_SMALL}/></svg>;
 }

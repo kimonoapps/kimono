@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { InkPortraitFrame, Seal, InkMeter, InkWave } from "@kimono/ui";
+import { InkPortraitFrame, Seal, InkMeter, InkWave, TINT } from "@kimono/ui";
 import { Crossing } from "@/components/crossing";
 import { InkSheet } from "@/components/ink-sheet";
 import { LineIcon, type LineIconName } from "@/components/line-icon";
@@ -398,7 +398,7 @@ function CountUp({ to }: { to: string }) {
   return <>{Number.isFinite(target) ? shown.toFixed(decimals) : to}</>;
 }
 
-const tints: Record<string, string> = { suo: "#a84d63", plum: "#4e2b37", moss: "#5c7150", ai: "#2e5e8a", kuchiba: "#b8732c", sakura: "#d77b8c", sumi: "#3a3634" };
+const tints: Record<string, string> = { suo: TINT.suo, plum: TINT.plum, moss: TINT.moss, ai: "#2e5e8a", kuchiba: "#b8732c", sakura: "#d77b8c", sumi: "#3a3634" };
 function Note({ w }: { w: Widget }) {
   const tint = tints[w.config?.tint ?? ""] ?? "#d77b8c";
   return <div className="wg-card wg-note" style={{ "--wg-tint": tint } as React.CSSProperties}>
@@ -686,9 +686,9 @@ type Found = { key: string; title: string; subtitle: string; cover: string | nul
 /* The gallery's shelves: each app's widgets together, then the ones about you. */
 const shelves: { title: string; tint: string; kinds: WidgetKind[] }[] = [
   { title: "Music", tint: "#946c25", kinds: ["listening", "song", "album", "onrepeat", "playlist", "loved", "artists"] },
-  { title: "Books", tint: "#5c7150", kinds: ["reading", "review", "bookshelf", "book", "yearbooks"] },
-  { title: "Watch", tint: "#a84d63", kinds: ["watching", "watched", "show"] },
-  { title: "About you", tint: "#74565c", kinds: ["friends", "status", "note", "quote", "countdown", "clock", "stats", "links"] },
+  { title: "Books", tint: TINT.moss, kinds: ["reading", "review", "bookshelf", "book", "yearbooks"] },
+  { title: "Watch", tint: TINT.suo, kinds: ["watching", "watched", "show"] },
+  { title: "About you", tint: TINT.secondary, kinds: ["friends", "status", "note", "quote", "countdown", "clock", "stats", "links"] },
 ];
 
 /* What a preview shows for a widget that's made from your choices. */

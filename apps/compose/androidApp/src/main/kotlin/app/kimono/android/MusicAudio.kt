@@ -66,6 +66,92 @@ class AndroidMusicAudio(private val context: Context) : MusicAudio {
     val active: Boolean get() = wantPlay
     /* Some streams (HE-AAC signalled implicitly) read at twice their real length: their clock is scaled back to the song's. */
     private var scale = 1.0
+    /* Even volume: how loud the song playing comes out (MediaPlayer only turns down). */
+    private var gain = 1f
+
+    /* The next song, readied in a second player that MediaPlayer starts the instant this one ends (no gap). */
+    private var next: MediaPlayer? = null
+    private var nextId: String? = null
+    private var nextInfo: NowPlayingInfo? = null
+    private var nextScale = 1.0
+    private var nextReady = false
+
+    private fun dropNext() {
+        next?.let { n -> runCatching { player?.setNextMediaPlayer(null) }; n.release() }
+        next = null; nextId = null; nextInfo = null; nextReady = false
+    }
+
+    /** What the readied player says about its length: twice the song's means its clock runs at half (see [scale]). */
+    private fun scaleOf(p: MediaPlayer, info: NowPlayingInfo?): Double {
+        val real = info?.duration ?: 0.0
+        val got = p.duration / 1000.0
+        return if (real > 0 && got / real in 1.8..2.2) 2.0 else 1.0
+    }
+
+    /** The player that ended has handed over to the readied one, which is playing: it becomes the player. */
+    private fun handOver(from: MediaPlayer) {
+        val to = next ?: return
+        val id = nextId ?: return
+        next = null; nextId = null; nextReady = false
+        player = to
+        prepared = true
+        scale = nextScale
+        startAt = 0.0
+        info = nextInfo ?: info
+        from.release()
+        info?.let { show(it) }
+        events?.movedOn(id)
+    }
+
+    private fun listen(made: MediaPlayer) {
+        made.setOnCompletionListener { p ->
+            if (p !== player) return@setOnCompletionListener
+            if (next != null && nextReady && wantPlay) handOver(p) else { publish(); events?.ended() }
+        }
+        made.setOnErrorListener { p, _, _ ->
+            if (p === player) { prepared = false; publish(); events?.failed() }
+            else if (p === next) dropNext()
+            true
+        }
+        made.setOnInfoListener { p, what, _ ->
+            if (p === player) when (what) {
+                MediaPlayer.MEDIA_INFO_BUFFERING_START -> events?.changed(true, true)
+                MediaPlayer.MEDIA_INFO_BUFFERING_END -> events?.changed(isPlaying, false)
+            }
+            false
+        }
+    }
+
+    private fun source(made: MediaPlayer, url: String, headers: Map<String, String>) {
+        if (url.startsWith("file://")) made.setDataSource(url.removePrefix("file://"))
+        else made.setDataSource(context, Uri.parse(url), headers)
+    }
+
+    override fun setGain(gain: Float) {
+        this.gain = gain.coerceIn(0f, 1f)
+        player?.let { p -> runCatching { p.setVolume(this.gain, this.gain) } }
+    }
+
+    override fun queueNext(id: String, url: String, headers: Map<String, String>, info: NowPlayingInfo, gain: Float) {
+        dropNext()
+        val made = MediaPlayer()
+        next = made; nextId = id; nextInfo = info
+        made.setAudioAttributes(attributes)
+        made.setWakeMode(context, android.os.PowerManager.PARTIAL_WAKE_LOCK)
+        made.setVolume(gain.coerceIn(0f, 1f), gain.coerceIn(0f, 1f))
+        listen(made)
+        made.setOnPreparedListener { p ->
+            if (p !== next) return@setOnPreparedListener
+            nextScale = scaleOf(p, info)
+            val now = player
+            if (now == null || !prepared) { dropNext(); return@setOnPreparedListener }
+            nextReady = runCatching { now.setNextMediaPlayer(p) }.isSuccess
+            if (!nextReady) dropNext()
+        }
+        try { source(made, url, headers); made.prepareAsync() } catch (_: Exception) { dropNext() }
+    }
+
+    override fun clearNext() = dropNext()
 
     val session: MediaSession by lazy {
         MediaSession(context, "Kimono Music").apply {
@@ -76,16 +162,26 @@ class AndroidMusicAudio(private val context: Context) : MusicAudio {
                 override fun onSkipToPrevious() { events?.remote("prev", 0.0) }
                 override fun onSeekTo(pos: Long) { events?.remote("seek", pos / 1000.0) }
                 override fun onStop() { events?.remote("pause", 0.0) }
+                override fun onPlayFromMediaId(mediaId: String?, extras: android.os.Bundle?) { mediaId?.let { onPlayFromId?.invoke(it) } }
+                override fun onPlayFromSearch(query: String?, extras: android.os.Bundle?) { onPlayFromSearch?.invoke(query.orEmpty()) }
             })
             setSessionActivity(PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE))
         }
     }
+
+    /** Your Discord status, following the song (when turned on). */
+    val discord = AndroidDiscordStatus(context)
+
+    /** What the car or the Assistant asks to play ([MusicBrowser]): a song from a list it showed, or a search. */
+    var onPlayFromId: ((String) -> Unit)? = null
+    var onPlayFromSearch: ((String) -> Unit)? = null
 
     /* Headphones out: the music stops rather than coming out of the speaker. */
     private val noisy = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { if (isPlaying) events?.remote("pause", 0.0) } }
     private var noisyOn = false
 
     override fun load(url: String, headers: Map<String, String>, at: Double, play: Boolean, info: NowPlayingInfo) {
+        dropNext()
         player?.release()
         prepared = false
         scale = 1.0
@@ -97,28 +193,18 @@ class AndroidMusicAudio(private val context: Context) : MusicAudio {
         player = made
         made.setAudioAttributes(attributes)
         made.setWakeMode(context, android.os.PowerManager.PARTIAL_WAKE_LOCK)
+        made.setVolume(gain, gain)
         made.setOnPreparedListener { p ->
             if (p !== player) return@setOnPreparedListener
             prepared = true
-            val real = info?.duration ?: 0.0
-            val got = p.duration / 1000.0
-            scale = if (real > 0 && got / real in 1.8..2.2) 2.0 else 1.0
+            scale = scaleOf(p, this.info)
             if (startAt > 0.5) p.seekTo((startAt * scale * 1000).toLong(), MediaPlayer.SEEK_CLOSEST)
             events?.ready()
             if (wantPlay) play() else publish()
         }
-        made.setOnCompletionListener { p -> if (p === player) { publish(); events?.ended() } }
-        made.setOnErrorListener { p, _, _ -> if (p === player) { prepared = false; publish(); events?.failed() }; true }
-        made.setOnInfoListener { p, what, _ ->
-            if (p === player) when (what) {
-                MediaPlayer.MEDIA_INFO_BUFFERING_START -> events?.changed(true, true)
-                MediaPlayer.MEDIA_INFO_BUFFERING_END -> events?.changed(isPlaying, false)
-            }
-            false
-        }
+        listen(made)
         try {
-            if (url.startsWith("file://")) made.setDataSource(url.removePrefix("file://"))
-            else made.setDataSource(context, Uri.parse(url), headers)
+            source(made, url, headers)
             made.prepareAsync()
         } catch (_: Exception) { main.post { events?.failed() } }
         show(info)
@@ -165,6 +251,7 @@ class AndroidMusicAudio(private val context: Context) : MusicAudio {
     }
 
     override fun stop() {
+        dropNext()
         player?.release(); player = null; prepared = false; wantPlay = false
         awake(false)
         audioManager.abandonAudioFocusRequest(focus)
@@ -205,10 +292,11 @@ class AndroidMusicAudio(private val context: Context) : MusicAudio {
             .build())
         val playing = isPlaying || (wantPlay && !prepared)
         session.setPlaybackState(PlaybackState.Builder()
-            .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS)
+            .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_PLAY_FROM_MEDIA_ID or PlaybackState.ACTION_PLAY_FROM_SEARCH)
             .setState(if (!prepared && wantPlay) PlaybackState.STATE_BUFFERING else if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, (position * 1000).toLong(), if (playing) rate else 0f)
             .build())
         MusicService.refresh(context, this, playing || wantPlay)
+        discord.update(i.title, i.artist, i.album, i.artwork, isPlaying, position, length)
     }
 
     fun notification(playing: Boolean): Notification {

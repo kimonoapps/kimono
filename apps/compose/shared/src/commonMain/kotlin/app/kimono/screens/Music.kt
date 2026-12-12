@@ -543,6 +543,7 @@ fun MusicYouScreen(player: MusicPlayer, me: app.kimono.data.AccountProfile?, go:
             }
             if (m.onRepeat.isNotEmpty()) item { Shelf("On repeat") { items(m.onRepeat, key = { "r" + it.key }) { t -> SleeveTile(t.title, t.byline, t.cover, player.current?.key == t.key && player.playing) { player.pick(m.onRepeat, m.onRepeat.indexOf(t), QueueSource("repeat", "me", "On repeat")) } } } }
             if (m.artists.isNotEmpty()) item { Shelf("Your top artists") { items(m.artists, key = { it.key }) { ArtistTile(it, go, 104.dp) } } }
+            player.discord?.let { discord -> item(key = "discord") { DiscordRow(discord) } }
         }
     }
     if (bringing) BringInDialog(player, onClose = { bringing = false; tries++ }, open = go)
@@ -642,4 +643,21 @@ fun MusicHistoryScreen(player: MusicPlayer, go: MusicGo, back: () -> Unit) {
     SongList(player, "History", tracks, problem, QueueSource("history", "all", "History"), go, back, "What you play shows up here.") { tries++ }
 }
 
-
+/** Your Discord status showing the song you're playing, where the Discord app is on the phone. */
+@Composable
+private fun DiscordRow(discord: app.kimono.music.DiscordStatus) {
+    val on = discord.on.collectAsState().value
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().clickable { discord.turn(!on) }.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+    ) {
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+            Text("Show on Discord", style = MaterialTheme.typography.bodyLarge)
+            Text("Your status says what you're playing", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        androidx.compose.material3.Switch(
+            checked = on, onCheckedChange = { discord.turn(it) },
+            colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.primary, checkedThumbColor = MaterialTheme.colorScheme.surfaceContainerLow, uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh, uncheckedThumbColor = MaterialTheme.colorScheme.outline, uncheckedBorderColor = MaterialTheme.colorScheme.outline),
+        )
+    }
+}

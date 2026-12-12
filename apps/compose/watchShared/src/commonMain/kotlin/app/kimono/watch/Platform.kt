@@ -16,8 +16,8 @@ import kotlin.time.Clock
 
 /*
  * What the shared screens need from the device they run on. Android fills
- * it with ExoPlayer, Media3 downloads and its TV screens; the iPhone app will
- * fill it with its own player the same way.
+ * it with ExoPlayer and Media3 downloads; the iPhone and desktop apps fill it
+ * with libmpv the same way.
  */
 
 /** How far a download has got: 0–1, or done. */
@@ -140,6 +140,17 @@ interface PlaybackEngine {
     @Composable fun Captions(modifier: Modifier)
 }
 
+/** What's on, for a Discord status: [detail] is the episode ("S1 E3 · Pilot"), seconds throughout. */
+data class NowWatching(val title: String, val detail: String?, val art: String?, val position: Double, val duration: Double, val playing: Boolean)
+
+/** "Watching …" on the person's Discord profile, through the Discord app on the same device. Off until they turn it on. */
+interface WatchDiscord {
+    val on: StateFlow<Boolean>
+    fun turn(on: Boolean)
+    /** What's on now, or null when nothing is (the player closed). Called often: the same thing isn't sent twice. */
+    fun show(now: NowWatching?)
+}
+
 /** A muted preview of a title, for the hero and the title page. */
 fun interface PreviewPlayer {
     @Composable fun Show(titleId: String, season: Int, episode: Int, muted: Boolean, active: Boolean, onPlaying: (Boolean) -> Unit, modifier: Modifier)
@@ -151,7 +162,7 @@ class WatchServices(
     val api: WatchApi,
     val toasts: Toasts,
     val downloads: WatchDownloads,
-    val tv: Boolean,
+    tv: Boolean,
     val preview: PreviewPlayer,
     /** This install's id, as the server keeps quality per device. */
     val deviceId: String,
@@ -165,7 +176,14 @@ class WatchServices(
     val reducedMotion: () -> Boolean = { false },
     /** A QR code's modules, row by row (true is dark), or null where the device can't make one. */
     val qr: (String) -> List<BooleanArray>? = { null },
+    /** Discord status, where the device can reach a Discord app. */
+    val discord: WatchDiscord? = null,
 ) {
+    private val tvMode = androidx.compose.runtime.mutableStateOf(tv)
+    /** The TV's 10-foot screens, driven by focus: always on a TV; on a desktop while a controller drives it. */
+    val tv: Boolean get() = tvMode.value
+    fun setTv(on: Boolean) { tvMode.value = on }
+
     /** The person's preferences, read once signed in and kept as they change them. */
     val prefs = app.kimono.watch.ui.PrefsStore(api)
 }

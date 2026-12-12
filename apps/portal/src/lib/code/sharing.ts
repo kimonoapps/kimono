@@ -99,8 +99,14 @@ export function chatSharing(db: DatabaseSync, id: string): ChatSharing {
   return { people: people.map((p) => ({ username: p.username, access: p.access })), link: link ? { token: link.token, access: link.access } : null };
 }
 
+/* A temporary chat is its person's alone, and gone when they leave: nothing of it is shared. */
+function notTemp(workspace: Workspace) {
+  if (workspace.temp) throw new CodeProblem("A temporary chat can't be shared.");
+}
+
 /** Invites [username] to read or write in the chat, changes what they may do, or (null) takes them off it. */
 export function shareChat(db: DatabaseSync, workspace: Workspace, username: unknown, access: unknown, now = Date.now()): ChatSharing {
+  notTemp(workspace);
   if (typeof username !== "string" || !/^[A-Za-z0-9._@-]{1,150}$/.test(username)) throw new CodeProblem("Choose someone to share with.");
   const who = username.toLowerCase();
   if (who === workspace.owner) throw new CodeProblem("It's already yours.");
@@ -113,6 +119,7 @@ export function shareChat(db: DatabaseSync, workspace: Workspace, username: unkn
 
 /** Turns the chat's link on (anyone can read; "edit" lets signed-in people write too), or off (null). Turning it off and on makes a new link, and so does letting it write: a link handed out to read never starts writing. */
 export function setChatLink(db: DatabaseSync, workspace: Workspace, access: unknown): ChatSharing {
+  notTemp(workspace);
   if (access === null) db.prepare("DELETE FROM chat_links WHERE workspace_id = ?").run(workspace.id);
   else if (access === "read" || access === "edit") {
     db.prepare("INSERT INTO chat_links (workspace_id, token, access) VALUES (?, ?, ?) ON CONFLICT (workspace_id) DO UPDATE SET access = excluded.access, token = CASE WHEN chat_links.access = 'read' AND excluded.access = 'edit' THEN excluded.token ELSE chat_links.token END").run(workspace.id, newId(16), access);
@@ -154,6 +161,7 @@ function linkFor(db: DatabaseSync, workspaceId: string, name: string) {
 
 /** Lets [username] open the artifact (true), or not any more (false). */
 export function shareArtifact(db: DatabaseSync, workspace: Workspace, name: string, username: unknown, on: unknown, now = Date.now()): ArtifactSharing {
+  notTemp(workspace);
   if (typeof username !== "string" || !/^[A-Za-z0-9._@-]{1,150}$/.test(username)) throw new CodeProblem("Choose someone to share with.");
   linkFor(db, workspace.id, name);
   if (on === false) db.prepare("DELETE FROM artifact_people WHERE workspace_id = ? AND name = ? AND username = ?").run(workspace.id, name, username.toLowerCase());
@@ -163,6 +171,7 @@ export function shareArtifact(db: DatabaseSync, workspace: Workspace, name: stri
 
 /** Makes the artifact's link open for anyone (true), or only for the people it's shared with (false). */
 export function setArtifactPublic(db: DatabaseSync, workspace: Workspace, name: string, on: unknown): ArtifactSharing {
+  notTemp(workspace);
   linkFor(db, workspace.id, name);
   db.prepare("UPDATE artifact_links SET public = ? WHERE workspace_id = ? AND name = ?").run(on === true ? 1 : 0, workspace.id, name);
   return artifactSharing(db, workspace.id, name);

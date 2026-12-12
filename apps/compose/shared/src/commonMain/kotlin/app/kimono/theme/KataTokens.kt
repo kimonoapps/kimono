@@ -11,6 +11,7 @@ object Kata {
     val faint = Color(0xFF6B605A)
     val plum = Color(0xFF4E2B37)
     val onWash = Color(0xFF4E2B37)
+    val washPaper = Color(0xFFFFF8F4)
     val suo = Color(0xFFA84D63)
     val suoDeep = Color(0xFF7E3448)
     val suoPad = Color(0xFF5F2535)
@@ -45,6 +46,12 @@ object Kata {
     val onSecondaryContainer = Color(0xFF4E2B37)
     val tertiaryContainer = Color(0xFFDCE8CF)
     val onTertiaryContainer = Color(0xFF3E5236)
+    val primary = Color(0xFFA84D63)
+    val onPrimary = Color(0xFFFFFDF8)
+    val secondary = Color(0xFF74565C)
+    val tertiary = Color(0xFF5C7150)
+    val inverseSurface = Color(0xFF382E2B)
+    val onInverseSurface = Color(0xFFFFEDE8)
     val hover = Color(0xFFF7EFE1)
     val selected = Color(0xFFF7E4E4)
     val ground = Color(0xFFFFFBF7)
@@ -56,8 +63,10 @@ object Kata {
     val accentDeep = Color(0xFF7E3448)
     val accentPale = Color(0xFFF2CBD2)
     val appAccent = Color(0xFFA84D63)
+    val appMark = Color(0xFFA84D63)
     val nightInk = Color(0xFFF2E1CA)
     val onAccent = Color(0xFFFFFDF8)
+    val shadowInk = Color(0xFF4E2B37)
 
     object Size {
         val hairline = 1.dp
@@ -68,6 +77,9 @@ object Kata {
         val rL = 16.dp
         val rXl = 28.dp
         val rFull = 999.dp
+        val rLPlus = 20.dp
+        val rXlPlus = 32.dp
+        val r2xl = 48.dp
         val rSeal = 12.dp
         val r1 = 8.dp
         val r2 = 12.dp

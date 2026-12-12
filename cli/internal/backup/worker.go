@@ -42,8 +42,69 @@ func execute(ctx context.Context, name string, args, env []string, dir string, o
 	// settings. Never inherit a RESTIC_PASSWORD_COMMAND or an alternate backend.
 	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + os.Getenv("HOME"), "LANG=C.UTF-8"}
 	cmd.Env = append(cmd.Env, env...)
-	cmd.Stderr = io.Discard // Credentials and application data must not reach logs.
-	return cmd.Run()
+	// Error output never reaches logs. Its last lines, with every credential in
+	// env blanked, are kept on the failed run so the admin can see why.
+	var stderr tail
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		return &CommandError{Err: err, Output: redact(stderr.String(), env)}
+	}
+	return nil
+}
+
+// CommandError carries what a failed tool printed, kept apart from the message.
+type CommandError struct {
+	Err    error
+	Output string
+}
+
+func (e *CommandError) Error() string { return e.Err.Error() }
+func (e *CommandError) Unwrap() error { return e.Err }
+
+// tail keeps the last 8 KiB written to it.
+type tail struct{ buf []byte }
+
+func (t *tail) Write(p []byte) (int, error) {
+	t.buf = append(t.buf, p...)
+	if len(t.buf) > 8192 {
+		t.buf = t.buf[len(t.buf)-8192:]
+	}
+	return len(p), nil
+}
+func (t *tail) String() string { return string(t.buf) }
+
+// redact blanks every env value long enough to be a secret, then keeps the
+// last few meaningful lines.
+func redact(output string, env []string) string {
+	for _, pair := range env {
+		if _, value, ok := strings.Cut(pair, "="); ok && len(value) >= 6 {
+			output = strings.ReplaceAll(output, value, "•••")
+		}
+	}
+	var lines []string
+	for _, line := range strings.Split(output, "\n") {
+		line = strings.TrimSpace(line)
+		if line != "" && !strings.HasPrefix(line, "{") {
+			lines = append(lines, line)
+		}
+	}
+	if len(lines) > 6 {
+		lines = lines[len(lines)-6:]
+	}
+	text := strings.Join(lines, "\n")
+	if len(text) > 900 {
+		text = "…" + text[len(text)-900:]
+	}
+	return text
+}
+
+// detailOf finds the tool output behind an error, if a tool failed.
+func detailOf(err error) string {
+	var command *CommandError
+	if errors.As(err, &command) {
+		return command.Output
+	}
+	return ""
 }
 func (w *Worker) dir() string        { return filepath.Join(w.State, "backups") }
 func (w *Worker) statusPath() string { return filepath.Join(w.dir(), "status.json") }
@@ -74,6 +135,7 @@ func (w *Worker) Tick(ctx context.Context) error {
 		if status.State == "running" {
 			status.State = "failed"
 			status.Message = "The previous backup operation was interrupted. It will be retried on schedule."
+			finishRun(&status, "interrupted", "Stopped partway, likely by a server restart or update.", "", status.UpdatedAt)
 			if err := w.saveStatus(&status); err != nil {
 				return err
 			}
@@ -89,6 +151,9 @@ func (w *Worker) Tick(ctx context.Context) error {
 			if err == nil || config.Enabled {
 				status.State = "failed"
 				status.Message = configErr.Error()
+				now := w.Now().UTC().Format(time.RFC3339)
+				status.Runs = append([]Run{{Action: "backup", Trigger: "schedule", StartedAt: now, Outcome: "running"}}, status.Runs...)
+				finishRun(&status, "failed", "Backup settings are invalid: "+configErr.Error(), "", now)
 				return w.saveStatus(&status)
 			}
 			return nil
@@ -97,7 +162,7 @@ func (w *Worker) Tick(ctx context.Context) error {
 			if !Due(config, status, w.Now()) {
 				return nil
 			}
-			request = Request{Action: "backup"}
+			request = Request{Action: "backup", Trigger: "schedule"}
 		} else if err := os.Remove(requestPath); err != nil {
 			return err
 		}
@@ -153,15 +218,23 @@ func (w *Worker) perform(ctx context.Context, c Config, r Request, s *Status) (r
 	if r.Action == "backup" {
 		s.LastAttempt = w.Now().UTC().Format(time.RFC3339)
 	}
+	trigger := r.Trigger
+	if trigger == "" {
+		trigger = "manual"
+	}
+	s.Runs = append([]Run{{Action: r.Action, Trigger: trigger, StartedAt: w.Now().UTC().Format(time.RFC3339), Outcome: "running"}}, s.Runs...)
 	if err := w.saveStatus(s); err != nil {
 		return err
 	}
 	defer func() {
+		now := w.Now().UTC().Format(time.RFC3339)
 		if result != nil {
 			s.State = "failed"
 			s.Message = result.Error()
+			finishRun(s, "failed", result.Error(), detailOf(result), now)
 		} else {
 			s.State = "ready"
+			finishRun(s, "ok", s.Message, "", now)
 		}
 		if err := w.saveStatus(s); result == nil {
 			result = err
@@ -172,9 +245,11 @@ func (w *Worker) perform(ctx context.Context, c Config, r Request, s *Status) (r
 	}
 	switch r.Action {
 	case "backup":
-		if err := w.backup(ctx, c); err != nil {
+		summary, items, err := w.backup(ctx, c)
+		if err != nil {
 			return err
 		}
+		s.Runs[0].Snapshot, s.Runs[0].Bytes, s.Runs[0].Added, s.Runs[0].Items = summary.ID, summary.Bytes, summary.Added, items
 		s.LastSuccess = w.Now().UTC().Format(time.RFC3339)
 		// Prune only after a complete snapshot. Never expire snapshots on an export
 		// failure or restic's partial-backup exit code 3.
@@ -274,19 +349,19 @@ func (w *Worker) repository(ctx context.Context, c Config, initialize bool) erro
 	return fmt.Errorf("cannot open backup repository; check B2 credentials, endpoint, and recovery password: %w", err)
 }
 
-func (w *Worker) backup(ctx context.Context, c Config) error {
+func (w *Worker) backup(ctx context.Context, c Config) (uploadSummary, int, error) {
 	var plan Plan
 	if err := readJSON(filepath.Join(w.State, "deployment", "plan.json"), &plan); err != nil {
-		return fmt.Errorf("cannot read application backup declarations: %w", err)
+		return uploadSummary{}, 0, fmt.Errorf("cannot read application backup declarations: %w", err)
 	}
 	var items []Item
 	seen := map[string]bool{}
 	for _, item := range plan.Items {
 		if err := item.Validate(); err != nil {
-			return err
+			return uploadSummary{}, 0, err
 		}
 		if seen[item.ID] {
-			return fmt.Errorf("duplicate backup item %s", item.ID)
+			return uploadSummary{}, 0, fmt.Errorf("duplicate backup item %s", item.ID)
 		}
 		seen[item.ID] = true
 		if c.Selected(item) {
@@ -296,20 +371,20 @@ func (w *Worker) backup(ctx context.Context, c Config) error {
 	for id, selected := range c.Items {
 		appID, _, _ := strings.Cut(id, "/")
 		if selected && c.Apps[appID] && !seen[id] {
-			return fmt.Errorf("selected backup item %s is no longer declared; review backup settings", id)
+			return uploadSummary{}, 0, fmt.Errorf("selected backup item %s is no longer declared; review backup settings", id)
 		}
 	}
 	if len(items) == 0 && !c.Platform {
-		return fmt.Errorf("no backup items are selected")
+		return uploadSummary{}, 0, fmt.Errorf("no backup items are selected")
 	}
 	// Database exports precede files (including Immich's library).
 	sort.SliceStable(items, func(i, j int) bool { return databaseMethod(items[i].Method) && !databaseMethod(items[j].Method) })
 	stage := filepath.Join(w.Home, "backup-work", "stage")
 	if err := os.RemoveAll(stage); err != nil {
-		return err
+		return uploadSummary{}, 0, err
 	}
 	if err := os.MkdirAll(stage, 0700); err != nil {
-		return err
+		return uploadSummary{}, 0, err
 	}
 	defer os.RemoveAll(stage)
 	var captured []Item
@@ -318,46 +393,46 @@ func (w *Worker) backup(ctx context.Context, c Config) error {
 		// missing volume into a successful empty backup.
 		if !item.Active && item.Volume != "" {
 			if err := w.Command(ctx, "docker", []string{"volume", "inspect", item.Volume}, nil, "", io.Discard); err != nil {
-				return fmt.Errorf("%s: selected data volume is unavailable; deselect this item if the app has never been started", item.ID)
+				return uploadSummary{}, 0, fmt.Errorf("%s: selected data volume is unavailable; deselect this item if the app has never been started", item.ID)
 			}
 		}
 		target := filepath.Join(stage, "apps", item.AppID)
 		if err := os.MkdirAll(target, 0700); err != nil {
-			return err
+			return uploadSummary{}, 0, err
 		}
 		parts := strings.Split(item.ID, "/")
 		filename := parts[1] + map[string]string{"files": ".tar", "sqlite": ".sqlite", "postgres": ".dump", "settings": ".json"}[item.Method]
 		if err := w.capture(ctx, item, filepath.Join(target, filename)); err != nil {
-			return fmt.Errorf("%s: export failed (%s); check the app is running and source paths exist: %w", item.ID, item.Method, err)
+			return uploadSummary{}, 0, fmt.Errorf("%s: export failed (%s); check the app is running and source paths exist: %w", item.ID, item.Method, err)
 		}
 		captured = append(captured, item)
 	}
 	if c.Platform {
 		if err := w.platform(ctx, c, stage); err != nil {
-			return fmt.Errorf("platform backup failed: %w", err)
+			return uploadSummary{}, 0, fmt.Errorf("platform backup failed: %w", err)
 		}
 	}
 	manifest := map[string]any{"version": 1, "createdAt": w.Now().UTC().Format(time.RFC3339), "consistency": "online: database exports precede live file copies; cross-item point-in-time consistency is not guaranteed", "items": captured, "platform": c.Platform, "compose": plan.Compose}
 	if err := writeJSON(filepath.Join(stage, "manifest.json"), manifest, 0600); err != nil {
-		return err
+		return uploadSummary{}, 0, err
 	}
 	// Stable relative paths and host keep incremental backups and retention
 	// independent of container IDs and changing item selections.
 	env := []string{"RESTIC_REPOSITORY=" + c.Repository(), "RESTIC_PASSWORD=" + c.Password, "AWS_ACCESS_KEY_ID=" + c.KeyID, "AWS_SECRET_ACCESS_KEY=" + c.ApplicationKey, "RESTIC_CACHE_DIR=" + filepath.Join(w.Home, "backup-work", "cache")}
 	var output bytes.Buffer
 	if err := w.Command(ctx, "restic", []string{"--retry-lock", "2m", "backup", "--host", "kimono", "--tag", "kimono-pending", ".", "--json"}, env, stage, &output); err != nil {
-		return fmt.Errorf("encrypted upload failed or was incomplete: %w", err)
+		return uploadSummary{}, 0, fmt.Errorf("encrypted upload failed or was incomplete: %w", err)
 	}
-	id, err := completedSnapshot(output.Bytes())
+	summary, err := completedSnapshot(output.Bytes())
 	if err != nil {
-		return err
+		return uploadSummary{}, 0, err
 	}
 	// restic can leave a snapshot after an incomplete backup. Only promote a
 	// zero-exit upload into the set displayed and managed by retention.
-	if err := w.restic(ctx, c, io.Discard, "tag", "--add", "kimono", "--remove", "kimono-pending", id); err != nil {
-		return fmt.Errorf("upload saved, but marking the snapshot complete failed: %w", err)
+	if err := w.restic(ctx, c, io.Discard, "tag", "--add", "kimono", "--remove", "kimono-pending", summary.ID); err != nil {
+		return uploadSummary{}, 0, fmt.Errorf("upload saved, but marking the snapshot complete failed: %w", err)
 	}
-	return nil
+	return summary, len(captured), nil
 }
 func databaseMethod(method string) bool { return method == "postgres" || method == "sqlite" }
 

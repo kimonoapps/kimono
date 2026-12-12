@@ -1,7 +1,6 @@
-import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { accentRamp, AppBloom } from "@kimono/ui";
+import { accentStyle, AppBloom } from "@kimono/ui";
 import { Crossing } from "@/components/crossing";
 import { apiUser } from "@/lib/api-v1";
 import { db, DriveProblem, joinByLink, publicFile, publicFolder } from "@/lib/drive";
@@ -62,9 +61,7 @@ export default async function PublicNotePage({ params }: Props) {
   }
   const what = await shown(token);
   const app = await notesIdentity(settings);
-  const ramp = accentRamp(app.accent);
-  const palette = { "--k-app-accent": ramp.deep, "--k-accent": ramp.deep, "--k-accent-pale": ramp.tint } as CSSProperties;
-  return <div className="np" style={palette}>
+  return <div className="np k-accent" style={accentStyle(app.accent)}>
     <main className="np-main">
       {what && editLink ? <p className="np-edit"><Crossing kind="kakejiku" href={`/login?callbackUrl=${encodeURIComponent(`/n/${token}`)}`}>Sign in to edit</Crossing></p> : null}
       {what ? <PublicReader title={what.kind === "notebook" ? what.name : null} sections={what.kind === "notebook" ? what.sections : []} notes={what.kind === "notebook" ? what.notes : [what.note]} />

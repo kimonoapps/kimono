@@ -267,6 +267,10 @@ private fun PartBody(part: Part, watch: WatchServices, state: SettingsState, vm:
             Toggle("Show friends what I watch", p.shareWatching, key = "shareWatching") { on -> store.set("shareWatching", on) { it.copy(shareWatching = on) } }
             if (p.shareWatching) Toggle("Invisible for now", p.invisible, key = "invisible") { on -> store.set("invisible", on) { it.copy(invisible = on) } }
             Toggle("Share my list and ratings", p.shareTaste, key = "shareTaste") { on -> store.set("shareTaste", on) { it.copy(shareTaste = on) } }
+            watch.discord?.let { d ->
+                val on by d.on.collectAsState()
+                Toggle("Show on Discord", on) { d.turn(it) }
+            }
         }
         Part.Languages -> {
             Picker("Preferred language", if (p.preferredLanguage == "original") "Original language" else languageName(p.preferredLanguage), listOf("original" to "Original language") + languages, p.preferredLanguage, key = "preferredLanguage") { v ->

@@ -32,4 +32,4 @@ button[aria-busy="true"] { cursor: progress; }
 /* The wavy ring: the bar's wave round a circle, the percent in its middle. */
 .k-ring { position: relative; display: inline-grid; place-items: center; width: 96px; height: 96px; color: var(--k-app-accent, var(--k-suo)); }
 .k-ring > svg { grid-area: 1 / 1; display: block; width: 100%; height: 100%; overflow: visible; }
-.k-ring-percent { grid-area: 1 / 1; font: 700 18px/1 var(--k-sans, system-ui); font-variant-numeric: tabular-nums; color: var(--k-ring-text, currentColor); }
+.k-ring-percent { grid-area: 1 / 1; font: var(--k-weight-title) 18px/1 var(--k-face-title); font-variant-numeric: tabular-nums; color: var(--k-ring-text, currentColor); }

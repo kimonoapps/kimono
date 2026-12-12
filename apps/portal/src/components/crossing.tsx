@@ -1,6 +1,6 @@
 "use client";
 
-import { CrossingProvider as CrossingLayer, useCrossing, accentRamp, cx, type SealTone, type CrossingKind } from "@kimono/ui";
+import { CrossingProvider as CrossingLayer, useCrossing, cx, type SealTone, type CrossingKind } from "@kimono/ui";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
 import { InkLoader } from "@/components/ink-loader";
@@ -206,7 +206,7 @@ export function useCrossTo() {
     if (!external && sameApp(location.pathname, new URL(href, location.href).pathname)) { void navigate(href, true); return; }
     const source = getComputedStyle(document.querySelector(".app-frame") || document.documentElement);
     const portal = getComputedStyle(document.documentElement);
-    const destination = destinationAccent ? accentRamp(destinationAccent) : null;
+    const destination = destinationAccent ? scopeColours(destinationAccent) : null;
     const colors = {
       from: source.getPropertyValue("--k-accent").trim(),
       fromPale: source.getPropertyValue("--k-accent-pale").trim(),
@@ -292,4 +292,17 @@ export function CrossingSeal({ tone = "primary", kind = "kakejiku", compact = fa
 } & Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href">) {
   return <Crossing kind={kind} href={href} external={/^https?:\/\//.test(href)}
     className={cx("k-seal", tone !== "primary" && `k-tone-${tone}`, compact && "k-compact", className)} {...props} />;
+}
+
+/** The deep and pale colours an app's accent scope gives, read from a probe so they follow light and dark. */
+function scopeColours(accent: string) {
+  const probe = document.createElement("div");
+  probe.className = "k-accent";
+  probe.hidden = true;
+  probe.style.setProperty("--k-accent-seed", accent);
+  document.body.append(probe);
+  const style = getComputedStyle(probe);
+  const colours = { deep: style.getPropertyValue("--k-accent").trim(), tint: style.getPropertyValue("--k-accent-pale").trim() };
+  probe.remove();
+  return colours;
 }

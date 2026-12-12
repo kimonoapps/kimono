@@ -300,6 +300,11 @@ fun WorkspaceScreen(code: Code, drive: Drive, platform: Platform, id: String, sh
     }
 
     val w = workspace
+    /* A temporary chat this run of the app didn't start (the app was shut and brought back, or its address was
+       opened): it was left behind, so it goes, and a new chat takes its place. */
+    LaunchedEffect(w?.id, w?.temp) {
+        if (w != null && w.temp && code.tempChat != w.id) { runCatching { code.remove(w.id) }; open("code") }
+    }
     val time = ticking(w?.running == true)
     var renaming by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -336,6 +341,7 @@ fun WorkspaceScreen(code: Code, drive: Drive, platform: Platform, id: String, sh
                             w == null -> null
                             !connected -> "Reconnecting…"
                             !owns -> "Shared by ${people.nameOf(w.owner)}"
+                            w.temp -> "Deleted when you leave"
                             w.isApp && w.running -> "Working ${elapsedText(time - w.turn!!.startedAt)}"
                             w.isProject -> "${w.repo.name} · ${w.branch}"
                             w.folder != null -> w.folder.name
@@ -358,9 +364,9 @@ fun WorkspaceScreen(code: Code, drive: Drive, platform: Platform, id: String, sh
                     if (owns || w?.pullRequest != null) Box {
                         IconButton(onClick = { menu = true }) { Icon(kimonoIcon("more"), "More") }
                         InkMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            if (owns && w != null) InkMenuItem("Share", icon = "share", onClick = { menu = false; sharing = true })
+                            if (owns && w != null && !w.temp) InkMenuItem("Share", icon = "share", onClick = { menu = false; sharing = true })
                             if (owns) InkMenuItem("Rename", icon = "edit", onClick = { menu = false; renaming = true })
-                            if (owns && w != null && !w.isProject && projects.isNotEmpty()) InkMenuItem(if (w.folder == null) "Put in a project" else "Move to another project", icon = "move", onClick = { menu = false; moving = true })
+                            if (owns && w != null && !w.isProject && !w.temp && projects.isNotEmpty()) InkMenuItem(if (w.folder == null) "Put in a project" else "Move to another project", icon = "move", onClick = { menu = false; moving = true })
                             if (w?.pullRequest != null) InkMenuItem("Pull request #${w.pullRequest.number}", icon = "pr", onClick = { menu = false; platform.openUrl(w.pullRequest.url) })
                         }
                     }
@@ -594,7 +600,7 @@ private fun ChatBody(code: Code, drive: Drive, platform: Platform, marks: AiMark
             /* Let out once: scrolled away and back, or already out, it just shows. */
             is Item.Say -> if (item.key > liveFrom && (revealed[item.key] ?: -1) < item.text.length) RevealWords(item.text, from = revealed[item.key]) { revealed[item.key] = it } else Markdown(item.text)
             is Item.Tools -> ToolGroup(code, marks, item.calls, live = w.running && item === lastTools, open)
-            is Item.Done -> DoneNote(item.event, item.answer, ratings[item.key], asking = asking == item.key, reply = if (ratings[item.key] != null) replies[item.key] else null) { rating, note ->
+            is Item.Done -> DoneNote(item.event, item.answer, ratings[item.key], asking = asking == item.key, reply = if (ratings[item.key] != null) replies[item.key] else null, kept = !w.temp) { rating, note ->
                 ratings = if (rating == null) ratings - item.key else ratings + (item.key to rating)
                 /* Not saved: show what the server has, not what was hoped. */
                 scope.launch { runCatching { code.rate(w.id, item.key, rating, note) }.onSuccess { ratings = it }.onFailure { runCatching { code.ratings(w.id) }.onSuccess { ratings = it } } }
@@ -1456,7 +1462,7 @@ private fun askingFor(items: List<Item>, ratings: Map<Long, Int>): Long? {
 }
 
 @Composable
-private fun DoneNote(e: CodeEvent.Done, answer: String, rating: Int?, asking: Boolean, reply: String? = null, rate: (Int?, String?) -> Unit) {
+private fun DoneNote(e: CodeEvent.Done, answer: String, rating: Int?, asking: Boolean, reply: String? = null, /** False in a temporary chat: nothing of it is kept, so no thumbs. */ kept: Boolean = true, rate: (Int?, String?) -> Unit) {
     @Suppress("DEPRECATION") val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) { if (copied) { kotlinx.coroutines.delay(1500); copied = false } }
@@ -1485,13 +1491,13 @@ private fun DoneNote(e: CodeEvent.Done, answer: String, rating: Int?, asking: Bo
             Row(Modifier.padding(start = 14.dp, top = 6.dp, bottom = 6.dp, end = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(kimonoIcon("close"), null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
                 Text(e.error ?: "It stopped with an error.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.weight(1f))
-                thumbs()
+                if (kept) thumbs()
             }
         }
         /* Which Claude answered, and how long it took. Never what it cost. */
         else -> Row(verticalAlignment = Alignment.CenterVertically) {
             Note(null, listOfNotNull(e.model?.let { modelNames[it] }, e.durationMs?.let { elapsedText(it) }).joinToString(" · "), Modifier.weight(1f))
-            thumbs()
+            if (kept) thumbs()
         }
     }
     if (reply != null && !e.cancelled) Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
@@ -1806,7 +1812,7 @@ private fun Composer(code: Code, drive: Drive, platform: Platform, marks: AiMark
                                 pending += item
                                 when {
                                     file.size > Code.LARGEST_ATTACHMENT -> item.failed = "Over 4 GB"
-                                    file.size > Code.MAX_ATTACHMENT && !w.isOwner -> item.failed = "Over 20 MB"
+                                    file.size > Code.MAX_ATTACHMENT && (!w.isOwner || w.temp) -> item.failed = "Over 20 MB"
                                     else -> launch { try { item.attachment = code.attach(w.id, file) { item.sent = it } } catch (p: KimonoProblem) { item.failed = p.message ?: "Didn't attach" } }
                                 }
                             }

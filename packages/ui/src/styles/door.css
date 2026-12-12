@@ -49,7 +49,7 @@
   border-radius: var(--k-r-s);
   background: var(--k-container-lowest);
   color: var(--k-on-surface);
-  font: 700 13px/16px var(--k-sans);
+  font: var(--k-weight-label) 13px/16px var(--k-face-label);
   letter-spacing: .03em;
   white-space: nowrap;
   box-shadow: 0 1px 2px rgba(78, 43, 55, .14);

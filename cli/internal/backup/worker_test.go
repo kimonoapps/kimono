@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -369,7 +370,7 @@ func TestMissingSelectionFailsBeforeExport(t *testing.T) {
 		t.Fatal("export should not run")
 		return nil
 	}
-	if err := w.backup(context.Background(), c); err == nil || !strings.Contains(err.Error(), "no longer declared") {
+	if _, _, err := w.backup(context.Background(), c); err == nil || !strings.Contains(err.Error(), "no longer declared") {
 		t.Fatalf("missing item was not reported: %v", err)
 	}
 }
@@ -442,5 +443,47 @@ func TestImportKitWithSettingsResumesSchedule(t *testing.T) {
 	}
 	if !restored.Enabled || restored.HourUTC != 5 || restored.Daily != 9 || !restored.Items["immich/previews"] || restored.Password != c.Password {
 		t.Fatalf("settings not resumed: %+v", restored)
+	}
+}
+
+func TestRunsFoldRepeatedFailuresAndKeepToolOutput(t *testing.T) {
+	s := Status{}
+	for i := 0; i < 3; i++ {
+		s.Runs = append([]Run{{Action: "backup", Trigger: "schedule", StartedAt: "t", Outcome: "running"}}, s.Runs...)
+		finishRun(&s, "failed", "encrypted upload failed", fmt.Sprint("try ", i), "t")
+	}
+	if len(s.Runs) != 1 || s.Runs[0].Attempts != 3 || s.Runs[0].Detail != "try 2" {
+		t.Fatalf("retries did not fold: %+v", s.Runs)
+	}
+	s.Runs = append([]Run{{Action: "backup", Outcome: "running"}}, s.Runs...)
+	finishRun(&s, "ok", "done", "", "t")
+	if len(s.Runs) != 2 || s.Runs[0].Outcome != "ok" {
+		t.Fatalf("success was folded: %+v", s.Runs)
+	}
+}
+
+func TestRedactBlanksCredentialsAndKeepsLastLines(t *testing.T) {
+	out := redact("{\"message_type\":\"status\"}\nFatal: unable to open config file: Stat: The Access Key Id AKIA123456 you provided does not exist\n", []string{"AWS_ACCESS_KEY_ID=AKIA123456", "LANG=C"})
+	if strings.Contains(out, "AKIA123456") || !strings.Contains(out, "Fatal: unable to open") || strings.Contains(out, "message_type") {
+		t.Fatalf("unexpected redaction: %q", out)
+	}
+}
+
+func TestInterruptedRunIsMarked(t *testing.T) {
+	w, _ := fixture(t)
+	status := Status{State: "running", Runs: []Run{{Action: "backup", Outcome: "running", StartedAt: "t"}}}
+	if err := writeJSON(w.statusPath(), status, 0644); err != nil {
+		t.Fatal(err)
+	}
+	w.Command = func(context.Context, string, []string, []string, string, io.Writer) error {
+		return fmt.Errorf("offline")
+	}
+	_ = w.Tick(context.Background())
+	var after Status
+	if err := readJSON(w.statusPath(), &after); err != nil {
+		t.Fatal(err)
+	}
+	if len(after.Runs) == 0 || after.Runs[len(after.Runs)-1].Outcome != "interrupted" {
+		t.Fatalf("interrupted run not marked: %+v", after.Runs)
 	}
 }

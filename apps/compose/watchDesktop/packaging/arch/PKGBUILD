@@ -1,0 +1,23 @@
+# Kimono Watch for Arch and CachyOS: the app Gradle built (createDistributable,
+# with its own Java runtime) under /opt, launched as kimono-watch. mpv and
+# SDL3 come from the system: libmpv plays, SDL3 reads controllers.
+# Built by ../build-arch.sh, which runs Gradle first and passes the version.
+pkgname=kimono-watch
+pkgver=${KIMONO_VERSION:-0.1.0}
+pkgrel=1
+pkgdesc="Kimono Watch: films, series and anime from your Kimono, with a TV mode for controllers"
+arch=('x86_64')
+url="https://kimonolabs.dev"
+license=('MIT')
+depends=('mpv' 'sdl3')
+options=('!strip' '!debug')
+_app="${KIMONO_APP_DIR:?run build-arch.sh}"
+_packaging="${KIMONO_PACKAGING_DIR:?run build-arch.sh}"
+
+package() {
+  install -d "$pkgdir/opt/kimono-watch" "$pkgdir/usr/bin"
+  cp -a "$_app/." "$pkgdir/opt/kimono-watch/"
+  ln -s /opt/kimono-watch/bin/kimono-watch "$pkgdir/usr/bin/kimono-watch"
+  install -Dm644 "$_packaging/kimono-watch.desktop" "$pkgdir/usr/share/applications/kimono-watch.desktop"
+  install -Dm644 "$_packaging/kimono-watch.png" "$pkgdir/usr/share/pixmaps/kimono-watch.png"
+}

@@ -5,7 +5,7 @@ import { initialOf } from "@kimono/account";
 import { cx, InkPortraitFrame } from "@kimono/ui";
 
 /** Each person's own colour, the same everywhere (Watch's profile tiles wear it). */
-const tints = ["#7E3448", "#3E5236", "#5B3F45", "#8A5A2B", "#3F4A5B", "#5A4A2B"];
+const tints = ["#7E3448", "#3E5236", "#5B3F45", "#8A5A2B", "#3F4A5B", "#5A4A2B"]; // kata: identity
 export const tintOf = (username: string) => tints[[...username].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % tints.length];
 
 /**

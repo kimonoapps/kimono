@@ -259,6 +259,25 @@ memories; it keeps, changes and forgets them with `kimono-remember` (`--change
 ID`, `--forget ID`), and the chat says so. Both reach the node with every turn
 as context joined to the system prompt; another person's never do.
 
+## Temporary chats
+
+A new chat can be started as **Temporary** (the chip under the box). It is a chat (`workspaces.temp`), never a
+project, and:
+
+- It is told nothing about its person: not their name, instructions, memories, earlier chats, Notes, Books or
+  Drive. Its sandbox is made in nobody's name, `kimono-remember` does nothing in it, and it gets only the date.
+  Their tools still answer (the web, Pro Tools, connected apps): those are one session per person.
+- It is kept nowhere else: in no list (web, phone, Home), in no later chat's history, with no Drive folder, no
+  name from what was said, no thumbs or reports, no two takes, and it can't be shared.
+- It lives only as long as the screen it was started on shows it, and is then deleted for good
+  (`eraseWorkspace`): on the web when its person goes anywhere else in Kimono AI, reloads or shuts the tab; on the
+  phone once it's off the back stack. One found open that the page or app didn't start itself (a reload, the app
+  brought back) is deleted on sight. It is also deleted, open or not, after half an hour with
+  nothing happening in it (`sweepTempChats`, every minute): no message, nothing from the agent, nobody writing.
+  A turn still working keeps it.
+
+`scripts/test-temp-chats.mjs` runs all of it against a stand-in node.
+
 ## Feedback
 
 Each answer's Done line has a thumbs up and down. A thumb opens a dialog first:

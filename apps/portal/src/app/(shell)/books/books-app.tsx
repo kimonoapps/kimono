@@ -461,7 +461,7 @@ function YourReview({ review, onSave }: { review: string | null; onSave: (text: 
       {draft.length > REVIEW_MAX - 400 ? <span className="kb-chars">{REVIEW_MAX - draft.length}</span> : null}
       <span className="kb-grow" />
       <button type="button" className="kb-btn" disabled={saving} onClick={() => setEditing(false)}>Cancel</button>
-      <button type="submit" className="kb-btn kb-filled" disabled={saving || !text || text === review}>{saving ? <MorphLoader tone="plain" ink="#000000" label="Saving" className="kb-ink" /> : review ? "Save" : "Post"}</button>
+      <button type="submit" className="kb-btn kb-filled" disabled={saving || !text || text === review}>{saving ? <MorphLoader tone="plain" label="Saving" className="kb-ink" /> : review ? "Save" : "Post"}</button>
     </div>
   </form>;
 }
@@ -774,7 +774,7 @@ function FileActions({ files, prefers, onPrefers, onRead }: {
       <button className={cx("kb-btn kb-filled", looking && "kb-looking", !looking && !best && "kb-absent", getting && "kb-getting")}
         style={getting ? { "--got": getting.fraction ?? 0 } as React.CSSProperties : undefined}
         aria-busy={looking || Boolean(getting)} aria-expanded={both && !prefers ? asking : undefined} onClick={read}>
-        {looking ? <MorphLoader tone="plain" ink="#000000" label="Looking for a copy" className="kb-ink" /> : <svg viewBox="0 0 24 24" aria-hidden><path d="M12 6.5C10 5 7.5 4.5 4 5v13c3.5-.5 6 0 8 1.5 2-1.5 4.5-2 8-1.5V5c-3.5-.5-6 0-8 1.5Zm0 0V19.5" /></svg>}
+        {looking ? <MorphLoader tone="plain" label="Looking for a copy" className="kb-ink" /> : <svg viewBox="0 0 24 24" aria-hidden><path d="M12 6.5C10 5 7.5 4.5 4 5v13c3.5-.5 6 0 8 1.5 2-1.5 4.5-2 8-1.5V5c-3.5-.5-6 0-8 1.5Zm0 0V19.5" /></svg>}
         {best?.sample ? "Preview" : "Read"}
         {getting ? <span className="kb-got" aria-hidden /> : null}
       </button>

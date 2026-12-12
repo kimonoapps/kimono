@@ -1,4 +1,4 @@
-import { apiUser, crossSite, readJson, unauthorized } from "@/lib/api-v1";
+import { apiError, apiUser, crossSite, readJson, unauthorized } from "@/lib/api-v1";
 import { code, db, feedbackVersions, shareOf, workspaceAs } from "@/lib/code";
 import { report } from "@/lib/code/feedback";
 
@@ -15,7 +15,7 @@ export async function POST(request: Request, { params }: Context) {
   const { id } = await params;
   const reason = (read.body as { reason?: unknown }).reason;
   return code(user, async (config) => {
-    workspaceAs(db(), id, user.username, "read", shareOf(request));
+    if (workspaceAs(db(), id, user.username, "read", shareOf(request)).temp) return apiError(409, "Nothing is kept from a temporary chat.");
     report(db(), id, typeof reason === "string" ? reason : "", Date.now(), await feedbackVersions(config));
     return new Response(null, { status: 204 });
   }, false);

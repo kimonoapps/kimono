@@ -24,17 +24,16 @@ a.wg-card:hover { background: var(--k-container); transform: translateY(-2px); }
 .wg-s .wg-card { flex-direction: column; justify-content: center; text-align: center; gap: 8px; padding: 12px; }
 .wg-l .wg-card { flex-direction: column; justify-content: center; text-align: center; }
 .wg-words { display: grid; gap: 2px; min-width: 0; }
-.wg-words b { font: 600 18px/1.25 var(--k-display); color: var(--k-on-surface); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wg-words b { font: var(--k-weight-headline) 18px/1.25 var(--k-face-headline); color: var(--k-on-surface); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .wg-l .wg-words b, .wg-xl .wg-words b { font-size: 24px; }
 .wg-words em { font-style: normal; font-size: 14px; color: var(--k-on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wg-kicker { display: inline-flex; align-items: center; gap: 6px; font: 700 12px/16px var(--k-sans); letter-spacing: .02em; color: color-mix(in srgb, var(--fr-color, var(--k-suo)) 70%, var(--k-on-surface)); }
+.wg-kicker { display: inline-flex; align-items: center; gap: 6px; font: var(--k-weight-label) 12px/16px var(--k-face-label); letter-spacing: .02em; color: color-mix(in srgb, var(--fr-color, var(--k-suo)) 70%, var(--k-on-surface)); }
 .wg-empty { display: grid; justify-items: center; gap: 8px; width: 100%; color: var(--k-on-surface-variant); font-size: 14px; text-align: center; }
 .wg-empty .line-icon { width: 26px; height: 26px; opacity: .6; }
 .wg-live { width: 8px; height: 8px; border-radius: 50%; background: var(--k-moss); animation: fr-live 1.8s var(--k-ease-settle) infinite; }
 .wg-progress { position: relative; display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .wg-progress .wg-wave { flex: 1; height: 10px; color: var(--fr-color, var(--k-suo)); }
 .wg-progress small { font-size: 12px; color: var(--k-on-surface-variant); }
-
 
 @keyframes wg-spin { to { transform: rotate(360deg); } }
 
@@ -43,8 +42,8 @@ a.wg-card:hover { background: var(--k-container); transform: translateY(-2px); }
 .wg-fav-art { position: relative; flex: none; width: 112px; aspect-ratio: 1; display: grid; place-items: center; }
 .wg-l .wg-fav-art { width: min(70%, 220px); }
 .wg-s .wg-fav-art { width: 100px; }
-.wg-fav-art img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; border-radius: var(--k-r-m); box-shadow: 0 12px 24px -10px rgba(0, 0, 0, .6); }
-.wg-sleeve .wg-fav-art img { border-radius: 4px; }
+.wg-fav-art img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; border-radius: var(--k-r-m); box-shadow: 0 12px 24px -10px color-mix(in srgb, var(--k-scrim) 60%, transparent); }
+.wg-sleeve .wg-fav-art img { border-radius: var(--k-r-xs); }
 .wg-fav-disc { position: absolute; inset: 4%; border-radius: 50%; background: radial-gradient(circle, var(--fr-color, var(--k-suo)) 0 22%, #16130f 22.5% 30%, transparent 30.5%), repeating-radial-gradient(circle, #1c1814 0 1.2px, #0e0c0a 1.2px 2.6px); transform: translateX(18%); transition: transform var(--k-t-seat) var(--k-spring); }
 a.wg-sleeve:hover .wg-fav-disc { transform: translateX(42%) rotate(40deg); }
 .wg-sleeve .wg-fav-art { margin-right: 12%; }
@@ -52,18 +51,17 @@ a.wg-sleeve:hover .wg-fav-disc { transform: translateX(42%) rotate(40deg); }
 
 /* ── Reading and watching ─────────────────────────────────────────────── */
 
-
 .wg-book { flex: none; display: grid; place-items: center; width: 108px; }
 .wg-book .kb-book { --w: 92px; }
 .wg-l .wg-book .kb-book { --w: 150px; }
 .wg-s .wg-book .kb-book { --w: 78px; }
 .wg-watching { padding: 0; align-items: flex-end; background: #120f0d; }
-.wg-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--k-ease-settle); }
+.wg-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform var(--k-t-cross) var(--k-ease-settle); }
 a.wg-watching:hover .wg-poster { transform: scale(1.04); }
 .wg-watch-shade { position: absolute; inset: 0; background: linear-gradient(transparent 35%, rgba(10, 8, 7, .88)); }
 .wg-on-image { position: relative; padding: 14px 16px; text-align: left; width: 100%; }
-.wg-on-image b { color: #fff; }
-.wg-on-image em { color: rgba(255, 255, 255, .75); }
+.wg-on-image b { color: var(--k-paper-lift); }
+.wg-on-image em { color: color-mix(in srgb, var(--k-paper-lift) 75%, transparent); }
 .wg-on-image .wg-kicker { color: #f2b8c4; }
 .wg-on-image .wg-wave { color: #f3e7e2; }
 .wg-on-image .wg-bar i { background: #e86f8c; }
@@ -79,29 +77,29 @@ a.wg-watching:hover .wg-poster { transform: scale(1.04); }
 .wg-l .wg-artist-face, .wg-xl .wg-artist-face { width: 92px; }
 .wg-artist-face img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; transition: transform var(--k-t-fold) var(--k-spring); }
 .wg-artist:hover .wg-artist-face img { transform: scale(1.06) rotate(-3deg); }
-.wg-artist-face b { font: 600 26px var(--k-display); color: var(--k-plum); }
-.wg-artist-face i { position: absolute; left: -2px; top: -2px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--fr-color, var(--k-suo)); color: #fff; font: 700 12px var(--k-sans); font-style: normal; box-shadow: 0 0 0 3px var(--k-container-low); }
+.wg-artist-face b { font: var(--k-weight-headline) 26px var(--k-face-headline); color: var(--k-plum); }
+.wg-artist-face i { position: absolute; left: -2px; top: -2px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--fr-color, var(--k-suo)); color: var(--k-paper-lift); font: var(--k-weight-label) 12px var(--k-face-label); font-style: normal; box-shadow: 0 0 0 3px var(--k-container-low); }
 .wg-stats { flex-direction: column; align-items: flex-start; justify-content: space-between; }
 .wg-s .wg-stats { align-items: center; }
 .wg-facts { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .wg-facts > span { display: grid; }
-.wg-facts b { font: 600 34px/1 var(--k-display); color: var(--fr-color, var(--k-suo)); }
+.wg-facts b { font: var(--k-weight-headline) 34px/1 var(--k-face-headline); color: var(--fr-color, var(--k-suo)); }
 .wg-facts small { font-size: 13px; color: var(--k-on-surface-variant); }
 .wg-s .wg-facts { justify-content: center; }
 .wg-s .wg-facts b { font-size: 28px; }
 
 /* ── A note under tape, a status ──────────────────────────────────────── */
 
-.wg-note { --wg-tint: #d77b8c; overflow: visible; align-items: flex-start; background: color-mix(in srgb, var(--wg-tint) 22%, #fbf3e6); color: #2b2421; transform: rotate(-1.4deg); box-shadow: 0 10px 22px -12px rgba(0, 0, 0, .55); }
+.wg-note { --wg-tint: var(--k-sakura); overflow: visible; align-items: flex-start; background: color-mix(in srgb, var(--wg-tint) 22%, #fbf3e6); color: #2b2421; transform: rotate(-1.4deg); box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--k-scrim) 55%, transparent); }
 .wg-cell:nth-child(even) .wg-note { transform: rotate(1.2deg); }
-.wg-note p { margin: 6px 0 0; font: 600 17px/1.4 var(--k-display); white-space: pre-line; overflow: hidden; }
+.wg-note p { margin: 6px 0 0; font: var(--k-weight-headline) 17px/1.4 var(--k-face-headline); white-space: pre-line; overflow: hidden; }
 .wg-l .wg-note p { font-size: 24px; }
-.wg-tape { position: absolute; left: 50%; top: -9px; width: 64px; height: 20px; margin-left: -32px; background: color-mix(in srgb, var(--wg-tint) 45%, rgba(255, 255, 255, .55)); opacity: .85; transform: rotate(-3deg); clip-path: polygon(3% 0, 97% 4%, 100% 100%, 0 96%); }
+.wg-tape { position: absolute; left: 50%; top: -9px; width: 64px; height: 20px; margin-left: -32px; background: color-mix(in srgb, var(--wg-tint) 45%, color-mix(in srgb, var(--k-paper-lift) 55%, transparent)); opacity: .85; transform: rotate(-3deg); clip-path: polygon(3% 0, 97% 4%, 100% 100%, 0 96%); }
 .wg-s .wg-note { justify-content: flex-start; text-align: left; }
 
-.wg-emoji { font-size: 52px; line-height: 1; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .25)); animation: wg-bob 3.2s var(--k-ease-settle) infinite; }
+.wg-emoji { font-size: 52px; line-height: 1; filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--k-scrim) 25%, transparent)); animation: wg-bob 3.2s var(--k-ease-settle) infinite; }
 @keyframes wg-bob { 50% { transform: translateY(-4px) rotate(4deg); } }
-.wg-status p { margin: 0; font: 600 17px/1.35 var(--k-display); }
+.wg-status p { margin: 0; font: var(--k-weight-headline) 17px/1.35 var(--k-face-headline); }
 @media (prefers-reduced-motion: reduce) { .wg-emoji { animation: none; } }
 
 /* ── Their time ───────────────────────────────────────────────────────── */
@@ -116,7 +114,7 @@ a.wg-watching:hover .wg-poster { transform: scale(1.04); }
 .wg-minute { stroke: var(--fr-color, var(--k-suo)); stroke-width: 3; stroke-linecap: round; }
 .wg-pin { fill: currentColor; }
 .wg-clock-says { display: grid; justify-items: center; gap: 1px; }
-.wg-clock-says b { font: 700 14px/18px var(--k-sans); }
+.wg-clock-says b { font: var(--k-weight-title) 14px/18px var(--k-face-title); }
 .wg-apart { font-size: 12.5px; opacity: .8; }
 .wg-s .wg-clock .wg-face { width: 84px; height: 84px; }
 
@@ -127,17 +125,17 @@ a.wg-watching:hover .wg-poster { transform: scale(1.04); }
   display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 14px 6px 6px; border-radius: var(--k-r-l);
   background: var(--k-container); color: var(--k-on-surface); text-decoration: none;
   transition: background var(--k-t-state), transform var(--k-t-fold) var(--k-spring);
-  animation: wg-in .5s var(--k-spring) both; animation-delay: calc(120ms + var(--i, 0) * 60ms);
+  animation: wg-in var(--k-t-seat) var(--k-spring) both; animation-delay: calc(120ms + var(--i, 0) * 60ms);
 }
 .wg-links a:hover { background: var(--k-container-high); transform: translateX(4px); }
-.wg-links a.is-first { min-height: 60px; background: var(--fr-color, var(--k-suo)); color: #fff; }
-.wg-links a.is-first:hover { background: color-mix(in srgb, var(--fr-color, var(--k-suo)) 86%, #000); }
+.wg-links a.is-first { min-height: 60px; background: var(--fr-color, var(--k-suo)); color: var(--k-paper-lift); }
+.wg-links a.is-first:hover { background: color-mix(in srgb, var(--fr-color, var(--k-suo)) 86%, var(--k-scrim)); }
 .wg-link-mark { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--k-r-m); background: var(--k-surface); color: var(--fr-color, var(--k-suo)); overflow: hidden; }
 .is-first .wg-link-mark { width: 46px; height: 46px; }
 .wg-link-mark .line-icon { width: 20px; height: 20px; }
 .wg-favicon { width: 60%; height: 60%; object-fit: contain; }
 .wg-link-words { display: grid; flex: 1; min-width: 0; }
-.wg-link-words b { font: 700 15px/19px var(--k-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wg-link-words b { font: var(--k-weight-title) 15px/19px var(--k-face-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wg-link-words small { font-size: 12.5px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wg-link-go { width: 18px; height: 18px; opacity: .6; transition: transform var(--k-t-fold) var(--k-spring), opacity var(--k-t-state); }
 .wg-links a:hover .wg-link-go { transform: translate(3px, -3px); opacity: 1; }
@@ -154,18 +152,18 @@ a.wg-watching:hover .wg-poster { transform: scale(1.04); }
 @keyframes wg-wiggle { from { transform: rotate(-.6deg); } to { transform: rotate(.6deg); } }
 @media (prefers-reduced-motion: reduce) { .is-arranging .wg-cell { animation: none; } }
 .wg-edit { position: absolute; inset: 0; pointer-events: none; }
-.wg-x { position: absolute; left: -8px; top: -8px; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--k-on-surface); color: var(--k-surface); cursor: pointer; pointer-events: auto; box-shadow: 0 4px 10px rgba(0, 0, 0, .35); }
+.wg-x { position: absolute; left: -8px; top: -8px; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--k-on-surface); color: var(--k-surface); cursor: pointer; pointer-events: auto; box-shadow: 0 4px 10px color-mix(in srgb, var(--k-scrim) 35%, transparent); }
 .wg-x .line-icon { width: 16px; height: 16px; }
 .wg-sizes { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 2px; padding: 3px; border-radius: var(--k-r-m); background: var(--k-container-highest); box-shadow: var(--k-shadow-raised); pointer-events: auto; }
 .wg-sizes button { display: grid; place-items: center; width: 30px; height: 28px; border: 0; border-radius: var(--k-r-s); background: none; cursor: pointer; }
 .wg-sizes button[aria-pressed="true"] { background: var(--k-secondary-container); }
-.wg-size-glyph { display: block; border: 2px solid var(--k-on-surface-variant); border-radius: 3px; }
+.wg-size-glyph { display: block; border: 2px solid var(--k-on-surface-variant); border-radius: var(--k-r-xs); }
 .wg-sizes button[aria-pressed="true"] .wg-size-glyph { border-color: var(--k-on-surface); }
 .wg-glyph-s { width: 10px; height: 10px; }
 .wg-glyph-m { width: 18px; height: 10px; }
 .wg-glyph-l { width: 16px; height: 16px; }
 .wg-glyph-xl { width: 22px; height: 14px; }
-.wg-add { display: grid; place-items: center; align-content: center; gap: 8px; width: 100%; height: 100%; border: 0; border-radius: var(--k-r-xl); background: var(--k-container); color: var(--k-on-surface-variant); font: 700 14px/20px var(--k-sans); cursor: pointer; animation: none !important; transition: background var(--k-t-state), color var(--k-t-state); }
+.wg-add { display: grid; place-items: center; align-content: center; gap: 8px; width: 100%; height: 100%; border: 0; border-radius: var(--k-r-xl); background: var(--k-container); color: var(--k-on-surface-variant); font: var(--k-weight-title) 14px/20px var(--k-face-title); cursor: pointer; animation: none !important; transition: background var(--k-t-state), color var(--k-t-state); }
 .wg-add:hover { background: var(--k-container-high); color: var(--k-on-surface); }
 .wg-add .line-icon { width: 28px; height: 28px; }
 
@@ -174,7 +172,7 @@ a.wg-watching:hover .wg-poster { transform: scale(1.04); }
 .wg-pick { display: flex; align-items: center; gap: 12px; padding: 10px; border: 0; border-radius: var(--k-r-l); background: none; color: var(--k-on-surface); text-align: left; cursor: pointer; transition: background var(--k-t-state); }
 .wg-pick:hover { background: var(--k-container-highest); }
 .wg-pick > span:last-child { display: grid; }
-.wg-pick b { font: 700 15px/20px var(--k-sans); }
+.wg-pick b { font: var(--k-weight-title) 15px/20px var(--k-face-title); }
 .wg-pick small { font-size: 13px; color: var(--k-on-surface-variant); }
 .wg-pick-mark { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: var(--k-r-m); background: color-mix(in srgb, var(--k-suo) 16%, var(--k-container-high)); color: var(--k-suo); }
 .wg-pick-mark .line-icon { width: 22px; height: 22px; }
@@ -185,7 +183,7 @@ a.wg-watching:hover .wg-poster { transform: scale(1.04); }
 .wg-found button:hover { background: var(--k-container-highest); }
 .wg-found img, .wg-found-none { width: 48px; height: 48px; border-radius: var(--k-r-s); object-fit: cover; background: var(--k-container-high); flex: none; }
 .wg-found span { display: grid; min-width: 0; }
-.wg-found b { font: 600 15px/20px var(--k-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wg-found b { font: var(--k-weight-title) 15px/20px var(--k-face-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wg-found small { font-size: 13px; color: var(--k-on-surface-variant); }
 .wg-emoji-pick { display: flex; flex-wrap: wrap; gap: 6px; }
 .wg-emoji-pick button { width: 44px; height: 44px; border: 0; border-radius: var(--k-r-m); background: var(--k-container-highest); font-size: 22px; cursor: pointer; }
@@ -205,7 +203,7 @@ a.wg-watching:hover .wg-poster { transform: scale(1.04); }
 
 .wg-cell { animation: wg-in .7s var(--k-spring) both; animation-delay: calc(80ms + var(--n, 0) * 70ms); }
 @keyframes wg-in { from { opacity: 0; transform: translateY(18px) scale(.97); } }
-a.wg-card:hover, .wg-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px -18px rgba(0, 0, 0, .45); }
+a.wg-card:hover, .wg-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px -18px color-mix(in srgb, var(--k-scrim) 45%, transparent); }
 .wg-note:hover { transform: rotate(0deg) translateY(-4px) scale(1.02); }
 .wg-sec { stroke: var(--fr-color, var(--k-suo)); stroke-width: 1.4; stroke-linecap: round; transform-origin: 50px 50px; animation: wg-sweep 60s linear infinite; animation-delay: var(--sec, 0s); }
 @keyframes wg-sweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
@@ -215,17 +213,17 @@ a.wg-card:hover, .wg-card:hover { transform: translateY(-3px); box-shadow: 0 14p
 
 .wg-gallery { display: grid; gap: 18px; }
 /* The shelf's colour, lifted toward the sheet's own ink so it reads on a dark ground and a light one. */
-.wg-shelf h3 { margin: 0 0 8px; font: 600 18px/24px var(--k-display); color: color-mix(in srgb, var(--wg-shelf) 42%, var(--k-on-surface)); }
+.wg-shelf h3 { margin: 0 0 8px; font: var(--k-weight-title) 18px/24px var(--k-face-title); color: color-mix(in srgb, var(--wg-shelf) 42%, var(--k-on-surface)); }
 .wg-shelf-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .wg-pick { display: grid; align-content: start; justify-items: start; gap: 4px; padding: 8px; border: 0; border-radius: var(--k-r-l); background: none; color: var(--k-on-surface); text-align: left; cursor: pointer; transition: background var(--k-t-state), transform var(--k-t-fold) var(--k-spring); }
 .wg-pick:hover { background: var(--k-container-highest); transform: translateY(-2px); }
-.wg-pick b { font: 700 14px/18px var(--k-sans); }
+.wg-pick b { font: var(--k-weight-title) 14px/18px var(--k-face-title); }
 .wg-pick small { font-size: 12.5px; line-height: 16px; color: var(--k-on-surface-variant); }
 .wg-preview { display: grid; place-items: center; width: 100%; height: 118px; margin-bottom: 4px; border-radius: var(--k-r-m); background: color-mix(in srgb, var(--wg-shelf) 10%, var(--k-container-high)); overflow: hidden; }
 .wg-preview .wg-cell { width: 150px; height: 150px; transform: scale(.72); animation: none; pointer-events: none; }
 /* Sites draw their icons for a light page: their marks stay light by night too. */
 .wg-link-mark:has(.wg-favicon), .fr-socials a:has(.wg-favicon) { background: #fbf6ef; }
-.wg-links-edit { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 32px; margin-top: 2px; padding: 0 10px; border: 0; border-radius: var(--k-r-s); background: none; color: var(--k-on-surface-variant); font: 700 13px/16px var(--k-sans); cursor: pointer; }
+.wg-links-edit { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 32px; margin-top: 2px; padding: 0 10px; border: 0; border-radius: var(--k-r-s); background: none; color: var(--k-on-surface-variant); font: var(--k-weight-label) 13px/16px var(--k-face-label); cursor: pointer; }
 .wg-links-edit:hover { background: var(--k-container); color: var(--k-on-surface); }
 .wg-links-edit .line-icon { width: 15px; height: 15px; }
 .wg-links-empty { border: 0; cursor: pointer; }
@@ -237,16 +235,16 @@ a.wg-card:hover, .wg-card:hover { transform: translateY(-3px); box-shadow: 0 14p
 .wg-preview .wg-cell.wg-m { width: 330px; height: 160px; transform: scale(.58); }
 
 /* ── A rating, as Books marks it ── */
-.wg-rated { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px 0 6px; border-radius: var(--k-r-full); background: var(--k-container-high); font: 700 12px/16px var(--k-sans); color: var(--k-on-surface-variant); justify-self: start; }
+.wg-rated { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px 0 6px; border-radius: var(--k-r-full); background: var(--k-container-high); font: var(--k-weight-label) 12px/16px var(--k-face-label); color: var(--k-on-surface-variant); justify-self: start; }
 .wg-rated svg { width: 14px; height: 14px; fill: currentColor; }
 .wg-rated-love { color: #c2405e; background: color-mix(in srgb, #c2405e 14%, var(--k-container-high)); }
-.wg-rated-up { color: #5c7150; background: color-mix(in srgb, #5c7150 14%, var(--k-container-high)); }
+.wg-rated-up { color: var(--k-moss); background: color-mix(in srgb, var(--k-moss) 14%, var(--k-container-high)); }
 
 /* ── A review ── */
 .wg-review { align-items: flex-start; }
 .wg-l .wg-review { flex-direction: column; align-items: center; text-align: left; }
 .wg-l .wg-review .wg-words { width: 100%; }
-.wg-review-words { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px; font: 500 15px/1.5 var(--k-display); color: var(--k-on-surface); quotes: "“" "”"; }
+.wg-review-words { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px; font: var(--k-weight-headline) 15px/1.5 var(--k-face-headline); color: var(--k-on-surface); quotes: "“" "”"; }
 .wg-review-words::before { content: open-quote; color: var(--fr-color, var(--k-suo)); font-size: 1.4em; line-height: 0; margin-right: 2px; }
 .wg-review-words::after { content: close-quote; color: var(--fr-color, var(--k-suo)); }
 
@@ -256,30 +254,30 @@ a.wg-card:hover, .wg-card:hover { transform: translateY(-3px); box-shadow: 0 14p
 .wg-shelf-books { display: flex; align-items: flex-end; gap: 3px; height: 74%; padding: 0 10px; }
 .wg-spine {
   position: relative; flex: 1 1 0; max-width: 44px; min-width: 18px; height: var(--h); display: flex; align-items: center; justify-content: center;
-  border-radius: 3px 3px 1px 1px; overflow: hidden; text-decoration: none !important;
+  border-radius: var(--k-r-xs) var(--k-r-xs) var(--k-r-xs) var(--k-r-xs); overflow: hidden; text-decoration: none !important;
   background: hsl(var(--hue) 32% 38%); background-image: var(--cover, none); background-size: auto 100%; background-position: 15% center;
-  box-shadow: inset -3px 0 0 rgba(0, 0, 0, .25), inset 2px 0 0 rgba(255, 255, 255, .12);
+  box-shadow: inset -3px 0 0 color-mix(in srgb, var(--k-scrim) 25%, transparent), inset 2px 0 0 color-mix(in srgb, var(--k-paper-lift) 12%, transparent);
   transform-origin: bottom center; transition: transform var(--k-t-fold) var(--k-spring);
-  animation: wg-spine-in .6s var(--k-spring) both; animation-delay: calc(var(--i) * 35ms);
+  animation: wg-spine-in var(--k-t-seat) var(--k-spring) both; animation-delay: calc(var(--i) * 35ms);
 }
-.wg-spine::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .35), rgba(0, 0, 0, .1) 40%, rgba(0, 0, 0, .3)); }
-.wg-spine span { position: relative; writing-mode: vertical-rl; transform: rotate(180deg); max-height: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 11px/1 var(--k-display); color: #fbf6ef; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.wg-spine::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--k-scrim) 35%, transparent), color-mix(in srgb, var(--k-scrim) 10%, transparent) 40%, color-mix(in srgb, var(--k-scrim) 30%, transparent)); }
+.wg-spine span { position: relative; writing-mode: vertical-rl; transform: rotate(180deg); max-height: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--k-weight-headline) 11px/1 var(--k-face-headline); color: #fbf6ef; text-shadow: 0 1px 2px color-mix(in srgb, var(--k-scrim) 60%, transparent); }
 .wg-spine i { position: absolute; top: 5px; font-style: normal; font-size: 10px; color: #ff8fa8; }
 .wg-spine:hover { transform: translateY(-8px) rotate(-4deg); z-index: 1; }
 @keyframes wg-spine-in { from { opacity: 0; transform: translateY(16px) rotate(-6deg); } }
-.wg-plank { display: block; height: 14px; margin: 0 -16px; background: #8c6444; box-shadow: inset 0 3px 0 #a37a56, 0 -1px 0 rgba(0, 0, 0, .2); }
+.wg-plank { display: block; height: 14px; margin: 0 -16px; background: #8c6444; box-shadow: inset 0 3px 0 #a37a56, 0 -1px 0 color-mix(in srgb, var(--k-scrim) 20%, transparent); }
 
 /* ── Year in books: a ring ── */
 .wg-year { position: relative; }
 .wg-ring { flex: none; width: 104px; height: 104px; transform: rotate(-90deg); }
 .wg-s .wg-ring { position: absolute; inset: 50% auto auto 50%; margin: -52px 0 0 -52px; }
 .wg-ring-track { fill: none; stroke: var(--k-container-high); stroke-width: 9; }
-.wg-ring-fill { fill: none; stroke: #5c7150; stroke-width: 9; stroke-linecap: round; transition: stroke-dasharray 1.2s var(--k-ease-settle); animation: wg-ring 1.4s var(--k-ease-settle) both; }
+.wg-ring-fill { fill: none; stroke: var(--k-moss); stroke-width: 9; stroke-linecap: round; transition: stroke-dasharray var(--k-t-cross) var(--k-ease-settle); animation: wg-ring 1.4s var(--k-ease-settle) both; }
 @keyframes wg-ring { from { stroke-dasharray: 0 251.3; } }
 .wg-year-n { display: grid; justify-items: center; }
 .wg-s .wg-year-n { position: relative; }
 .wg-m .wg-year-n { position: absolute; left: 16px; width: 104px; }
-.wg-year-n b { font: 600 30px/1 var(--k-display); color: #5c7150; }
+.wg-year-n b { font: var(--k-weight-headline) 30px/1 var(--k-face-headline); color: var(--k-moss); }
 .wg-year-n small { font-size: 12px; color: var(--k-on-surface-variant); }
 
 /* ── Watched lately: posters fanned like a hand of cards ── */
@@ -293,7 +291,7 @@ a.wg-card:hover, .wg-card:hover { transform: translateY(-3px); box-shadow: 0 14p
   transform: translateX(calc(var(--off) * 50%)) translateY(calc(var(--off) * var(--off) * 9% / var(--n))) rotate(calc(var(--off) * 26deg / var(--n)));
 }
 /* Each poster's place in the hand never moves, so the pointer always finds the one it's over: only its picture is drawn up, in its place, and the others dim. */
-.wg-fan-card img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 7px; box-shadow: 0 8px 18px -8px rgba(0, 0, 0, .6); transition: transform .4s var(--k-spring), filter .3s; }
+.wg-fan-card img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--k-r-s); box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--k-scrim) 60%, transparent); transition: transform var(--k-t-seat) var(--k-spring), filter var(--k-t-fold); }
 .wg-fan-card:hover img { transform: translateY(-9%); }
 .wg-fan-cards:has(.wg-fan-card:hover) .wg-fan-card:not(:hover) img { filter: brightness(.55); }
 /* Medium: the label keeps the left of the card and the hand the rest. */
@@ -305,28 +303,28 @@ a.wg-card:hover, .wg-card:hover { transform: translateY(-3px); box-shadow: 0 14p
 
 /* ── A playlist, loved songs, on repeat ── */
 .wg-playlist-art { position: relative; }
-.wg-play-mark { position: absolute; right: 6px; bottom: 6px; z-index: 2; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--fr-color, var(--k-suo)); color: #fff; box-shadow: 0 6px 14px -6px rgba(0, 0, 0, .6); transform: scale(.9); transition: transform var(--k-t-fold) var(--k-spring); }
+.wg-play-mark { position: absolute; right: 6px; bottom: 6px; z-index: 2; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--fr-color, var(--k-suo)); color: var(--k-paper-lift); box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--k-scrim) 60%, transparent); transform: scale(.9); transition: transform var(--k-t-fold) var(--k-spring); }
 .wg-play-mark svg { width: 18px; height: 18px; fill: currentColor; margin-left: 2px; }
 a.wg-card:hover .wg-play-mark { transform: scale(1.08); }
 .wg-loved { align-items: center; }
 .wg-loved-stack { position: relative; flex: none; width: 104px; height: 104px; }
-.wg-loved-sleeve { position: absolute; inset: 0; border-radius: var(--k-r-s); overflow: hidden; background: var(--k-container-high); box-shadow: 0 6px 14px -6px rgba(0, 0, 0, .5); transform: rotate(calc(var(--i) * -7deg)) translate(calc(var(--i) * -6px), calc(var(--i) * 3px)); z-index: calc(3 - var(--i)); transition: transform .5s var(--k-spring); }
+.wg-loved-sleeve { position: absolute; inset: 0; border-radius: var(--k-r-s); overflow: hidden; background: var(--k-container-high); box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--k-scrim) 50%, transparent); transform: rotate(calc(var(--i) * -7deg)) translate(calc(var(--i) * -6px), calc(var(--i) * 3px)); z-index: calc(3 - var(--i)); transition: transform var(--k-t-seat) var(--k-spring); }
 .wg-loved:hover .wg-loved-sleeve { transform: rotate(calc(var(--i) * -14deg)) translate(calc(var(--i) * -14px), calc(var(--i) * 4px)); }
 .wg-loved-sleeve img { width: 100%; height: 100%; object-fit: cover; }
 .wg-loved-line { display: block; color: inherit; text-decoration: none !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
-.wg-loved-line b { font: 600 14px/20px var(--k-sans); display: inline; -webkit-line-clamp: unset; }
+.wg-loved-line b { font: var(--k-weight-title) 14px/20px var(--k-face-title); display: inline; -webkit-line-clamp: unset; }
 .wg-loved-line:hover b { color: var(--fr-color, var(--k-suo)); }
-.wg-repeat-badge { position: absolute; right: -6px; top: -6px; z-index: 2; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--fr-color, var(--k-suo)); color: #fff; box-shadow: 0 0 0 3px var(--k-container-low); animation: wg-turn 4s linear infinite; }
+.wg-repeat-badge { position: absolute; right: -6px; top: -6px; z-index: 2; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--fr-color, var(--k-suo)); color: var(--k-paper-lift); box-shadow: 0 0 0 3px var(--k-container-low); animation: wg-turn 4s linear infinite; }
 .wg-repeat-badge .line-icon { width: 16px; height: 16px; }
 @keyframes wg-turn { to { transform: rotate(-360deg); } }
 
 /* ── A countdown, a quote ── */
 .wg-count { display: grid; justify-items: center; flex: none; min-width: 86px; }
-.wg-count b { font: 600 46px/1 var(--k-display); color: var(--fr-color, var(--k-suo)); }
+.wg-count b { font: var(--k-weight-headline) 46px/1 var(--k-face-headline); color: var(--fr-color, var(--k-suo)); }
 .wg-count small { font-size: 12px; color: var(--k-on-surface-variant); }
 .wg-quote { position: relative; margin: 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; padding: 18px 22px; background: color-mix(in srgb, var(--fr-color, var(--k-suo)) 10%, var(--k-container-low)); }
-.wg-quote-mark { position: absolute; left: 10px; top: -18px; font: 600 110px/1 var(--k-display); color: var(--fr-color, var(--k-suo)); opacity: .22; }
-.wg-quote blockquote { position: relative; margin: 0; font: 600 18px/1.4 var(--k-display); color: var(--k-on-surface); }
+.wg-quote-mark { position: absolute; left: 10px; top: -18px; font: var(--k-weight-headline) 110px/1 var(--k-face-headline); color: var(--fr-color, var(--k-suo)); opacity: .22; }
+.wg-quote blockquote { position: relative; margin: 0; font: var(--k-weight-headline) 18px/1.4 var(--k-face-headline); color: var(--k-on-surface); }
 .wg-l .wg-quote blockquote, .wg-xl .wg-quote blockquote { font-size: 26px; }
 .wg-quote figcaption { font-size: 13px; color: var(--k-on-surface-variant); }
 .wg-quote figcaption::before { content: "— "; }
@@ -344,18 +342,18 @@ a.wg-ticket-card:hover { background: none; transform: rotate(-1.5deg) translateY
 .wg-ticket {
   --tear: 32%; --end: 40px; --hole: 8px;
   position: relative; display: flex; width: 100%; height: 100%; min-height: 0;
-  border-radius: 10px; background: #f3e3c7; color: #3a2a1e; box-shadow: 0 12px 24px -12px rgba(0, 0, 0, .5);
+  border-radius: var(--k-r-m); background: #f3e3c7; color: #3a2a1e; box-shadow: 0 12px 24px -12px color-mix(in srgb, var(--k-scrim) 50%, transparent);
   /* Punched at both tear lines, top and bottom: the picture end, and the stub the usher keeps. */
-  --punch: transparent var(--hole), #000 calc(var(--hole) + .5px);
+  --punch: transparent var(--hole), var(--k-scrim) calc(var(--hole) + .5px);
   -webkit-mask: radial-gradient(circle at var(--tear) 0, var(--punch)), radial-gradient(circle at var(--tear) 100%, var(--punch)), radial-gradient(circle at calc(100% - var(--end)) 0, var(--punch)), radial-gradient(circle at calc(100% - var(--end)) 100%, var(--punch));
           mask: radial-gradient(circle at var(--tear) 0, var(--punch)), radial-gradient(circle at var(--tear) 100%, var(--punch)), radial-gradient(circle at calc(100% - var(--end)) 0, var(--punch)), radial-gradient(circle at calc(100% - var(--end)) 100%, var(--punch));
   -webkit-mask-composite: source-in; mask-composite: intersect;
 }
-.wg-ticket-stub { position: relative; flex: none; width: var(--tear); overflow: hidden; border-radius: 10px 0 0 10px; background: #a84d63; }
+.wg-ticket-stub { position: relative; flex: none; width: var(--tear); overflow: hidden; border-radius: var(--k-r-m) 0 0 var(--k-r-m); background: var(--k-suo); }
 .wg-ticket-stub img { width: 100%; height: 100%; object-fit: cover; }
 .wg-ticket-main { position: relative; display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; padding: 10px 14px 10px 16px; border-left: 2px dashed rgba(58, 42, 30, .4); text-align: left; }
-.wg-ticket-admit { font: 700 10.5px/14px var(--k-sans); letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; color: #a84d63; }
-.wg-ticket-main b { font: 600 21px/1.15 var(--k-display); color: #2b1f16; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wg-ticket-admit { font: var(--k-weight-label) 10.5px/14px var(--k-face-label); letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; color: var(--k-suo); }
+.wg-ticket-main b { font: var(--k-weight-headline) 21px/1.15 var(--k-face-headline); color: #2b1f16; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .wg-ticket-main em { font-style: normal; font-size: 13px; color: #6b5442; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The stub that tears off, with its bar code. */
 .wg-ticket-end { display: flex; flex: none; align-items: center; justify-content: center; gap: 5px; width: var(--end); padding: 12px 0; border-left: 2px dashed rgba(58, 42, 30, .4); }
@@ -369,64 +367,64 @@ a.wg-ticket-card:hover { background: none; transform: rotate(-1.5deg) translateY
 
 /* ── Counts: how often they've played it ──────────────────────────────── */
 
-.wg-artist-plays { font-style: normal; font-size: 12px; line-height: 14px; color: var(--k-ink-muted, #7a6a63); font-variant-numeric: tabular-nums; }
-.wg-times { display: inline-flex; align-items: baseline; gap: 5px; margin-top: 8px; font-size: 13px; color: var(--k-ink-muted, #7a6a63); }
-.wg-times b { font: 600 22px/1 var(--k-display); color: var(--fr-color, #a84d63); font-variant-numeric: tabular-nums; }
+.wg-artist-plays { font-style: normal; font-size: 12px; line-height: 14px; color: var(--k-faint); font-variant-numeric: tabular-nums; }
+.wg-times { display: inline-flex; align-items: baseline; gap: 5px; margin-top: 8px; font-size: 13px; color: var(--k-faint); }
+.wg-times b { font: var(--k-weight-headline) 22px/1 var(--k-face-headline); color: var(--fr-color, var(--k-suo)); font-variant-numeric: tabular-nums; }
 
 /* ── Friends, on the board ────────────────────────────────────────────── */
 
 .wg-friends { gap: 10px; }
 .wg-friends .wg-kicker { display: inline-flex; align-items: center; gap: 8px; }
-.wg-only { display: inline-flex; align-items: center; gap: 3px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--k-ink-muted, #7a6a63); }
+.wg-only { display: inline-flex; align-items: center; gap: 3px; font-weight: var(--k-weight-caption); letter-spacing: 0; text-transform: none; color: var(--k-faint); }
 .wg-only .line-icon { width: 12px; height: 12px; }
 .wg-faces { gap: 10px 12px; }
-.wg-friend { display: grid; justify-items: center; gap: 6px; width: 60px; color: inherit; text-decoration: none !important; transition: transform .35s var(--k-spring); }
+.wg-friend { display: grid; justify-items: center; gap: 6px; width: 60px; color: inherit; text-decoration: none !important; transition: transform var(--k-t-seat) var(--k-spring); }
 .wg-friend:hover { transform: translateY(-3px) rotate(-3deg); }
 .wg-friend small { font-size: 12px; max-width: 60px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wg-friend-more b { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--fr-color, #a84d63) 55%, transparent); color: var(--fr-color, #a84d63); font: 600 14px/1 var(--k-sans); }
+.wg-friend-more b { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--fr-color, var(--k-suo)) 55%, transparent); color: var(--fr-color, var(--k-suo)); font: var(--k-weight-title) 14px/1 var(--k-face-title); }
 .wg-friends-more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
-.wg-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 10px; border-radius: 4px 12px 4px 12px; font-size: 12.5px; font-weight: 600; color: var(--fr-color, #a84d63); background: color-mix(in srgb, var(--fr-color, #a84d63) 12%, transparent); text-decoration: none !important; transition: background .2s; }
-.wg-chip:hover { background: color-mix(in srgb, var(--fr-color, #a84d63) 22%, transparent); }
+.wg-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 10px; border-radius: var(--k-r-xs) var(--k-r-m) var(--k-r-xs) var(--k-r-m); font-size: 12.5px; font-weight: var(--k-weight-label); color: var(--fr-color, var(--k-suo)); background: color-mix(in srgb, var(--fr-color, var(--k-suo)) 12%, transparent); text-decoration: none !important; transition: background var(--k-t-state); }
+.wg-chip:hover { background: color-mix(in srgb, var(--fr-color, var(--k-suo)) 22%, transparent); }
 .wg-chip .line-icon { width: 14px; height: 14px; }
-.wg-chip.is-new i { width: 7px; height: 7px; border-radius: 50%; background: var(--k-moss, #5f8a4e); }
+.wg-chip.is-new i { width: 7px; height: 7px; border-radius: 50%; background: var(--k-moss); }
 
 /* Your own board: a dashed [ + ] at the end adds a widget; a pin in a widget's corner (on hover) starts arranging; Done sits under the board. */
 .wg-add-dashed { background: none; box-shadow: none; border: 2px dashed color-mix(in srgb, var(--k-on-surface-variant) 38%, transparent); color: var(--k-on-surface-variant); }
-.wg-add-dashed:hover { background: color-mix(in srgb, var(--k-accent, var(--k-suo)) 8%, transparent); border-color: var(--k-accent, var(--k-suo)); color: var(--k-accent, var(--k-suo)); }
-.wg-add-dashed .line-icon { width: 34px; height: 34px; transition: transform .4s var(--k-spring); }
+.wg-add-dashed:hover { background: color-mix(in srgb, var(--k-accent) 8%, transparent); border-color: var(--k-accent); color: var(--k-accent); }
+.wg-add-dashed .line-icon { width: 34px; height: 34px; transition: transform var(--k-t-seat) var(--k-spring); }
 .wg-add-dashed:hover .line-icon { transform: rotate(90deg) scale(1.1); }
-.wg-arrange { position: absolute; z-index: 3; top: 10px; right: 10px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 10px 4px 10px 4px; background: color-mix(in srgb, var(--k-surface) 82%, transparent); color: var(--k-on-surface-variant); cursor: pointer; opacity: 0; transform: scale(.85); transition: opacity var(--k-t-state), transform .3s var(--k-spring), color var(--k-t-state); backdrop-filter: blur(6px); }
+.wg-arrange { position: absolute; z-index: 3; top: 10px; right: 10px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: var(--k-r-m) var(--k-r-xs) var(--k-r-m) var(--k-r-xs); background: color-mix(in srgb, var(--k-surface) 82%, transparent); color: var(--k-on-surface-variant); cursor: pointer; opacity: 0; transform: scale(.85); transition: opacity var(--k-t-state), transform var(--k-t-fold) var(--k-spring), color var(--k-t-state); backdrop-filter: blur(6px); }
 .wg-cell:hover > .wg-arrange, .wg-arrange:focus-visible { opacity: 1; transform: none; }
 .wg-arrange:hover { color: var(--k-on-surface); }
 .wg-arrange .line-icon { width: 17px; height: 17px; }
 @media (hover: none) { .wg-arrange { opacity: .85; transform: none; } }
-.wg-done { position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px auto 0; max-width: 560px; padding: 8px 8px 8px 18px; border-radius: 16px 6px 16px 6px; background: var(--k-container-highest); box-shadow: 0 8px 28px rgba(0, 0, 0, .28); font: 600 13.5px/18px var(--k-sans); color: var(--k-on-surface-variant); }
+.wg-done { position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px auto 0; max-width: 560px; padding: 8px 8px 8px 18px; border-radius: var(--k-r-l) var(--k-r-s) var(--k-r-l) var(--k-r-s); background: var(--k-container-highest); box-shadow: 0 8px 28px color-mix(in srgb, var(--k-scrim) 28%, transparent); font: var(--k-weight-title) 13.5px/18px var(--k-face-title); color: var(--k-on-surface-variant); }
 .wg-done .line-icon { width: 18px; height: 18px; margin-right: 6px; }
 
 /* ── Now playing (2026-11-15): the sleeve on a wash of the cover's own colours; listening, the record slides out and turns ── */
-.wg-np { isolation: isolate; gap: 18px; padding: 16px 18px; background: #16110e; color: #fff; text-align: left; }
-.wg-np-wash { position: absolute; inset: -40%; z-index: -1; background: center / cover no-repeat; filter: blur(38px) saturate(1.6) brightness(.62); transform: scale(1.1); transition: opacity .6s; }
+.wg-np { isolation: isolate; gap: 18px; padding: 16px 18px; background: #16110e; color: var(--k-paper-lift); text-align: left; }
+.wg-np-wash { position: absolute; inset: -40%; z-index: -1; background: center / cover no-repeat; filter: blur(38px) saturate(1.6) brightness(.62); transform: scale(1.1); transition: opacity var(--k-t-seat); }
 .wg-np::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, rgba(10, 8, 6, .35), rgba(10, 8, 6, .05) 60%); pointer-events: none; }
 .wg-np-sleeve { position: relative; flex: none; height: 100%; aspect-ratio: 1.42; }
-.wg-np-cover { position: absolute; left: 0; top: 0; z-index: 1; display: grid; place-items: center; height: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 6px 3px 3px 6px; background: #2a221d; color: rgba(255, 255, 255, .5); box-shadow: 0 14px 26px -12px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.wg-np-cover { position: absolute; left: 0; top: 0; z-index: 1; display: grid; place-items: center; height: 100%; aspect-ratio: 1; overflow: hidden; border-radius: var(--k-r-s) var(--k-r-xs) var(--k-r-xs) var(--k-r-s); background: #2a221d; color: color-mix(in srgb, var(--k-paper-lift) 50%, transparent); box-shadow: 0 14px 26px -12px color-mix(in srgb, var(--k-scrim) 70%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--k-paper-lift) 8%, transparent); }
 .wg-np-cover img { width: 100%; height: 100%; object-fit: cover; }
 .wg-np-cover .line-icon { width: 30%; height: 30%; }
 /* The record: grooves, a still sheen, and the label (the cover again) that turns. */
-.wg-np-record { position: absolute; left: 0; top: 4%; height: 92%; aspect-ratio: 1; border-radius: 50%; transform: translateX(16%); transition: transform 1s var(--k-spring);
-  background: radial-gradient(circle, #0c0a08 0 3%, transparent 3.5%), repeating-radial-gradient(circle, #1b1714 0 1px, #0b0908 1px 2.4px); box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .8), inset 0 0 0 2px #2b251f; }
-.wg-np-record::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 30deg, transparent 0 10%, rgba(255, 255, 255, .13) 14%, transparent 20% 60%, rgba(255, 255, 255, .09) 64%, transparent 70%); pointer-events: none; }
-.wg-np-label { position: absolute; inset: 32%; border-radius: 50%; background: #a84d63 center / cover; box-shadow: 0 0 0 2px #0c0a08; }
+.wg-np-record { position: absolute; left: 0; top: 4%; height: 92%; aspect-ratio: 1; border-radius: 50%; transform: translateX(16%); transition: transform var(--k-t-cross) var(--k-spring);
+  background: radial-gradient(circle, #0c0a08 0 3%, transparent 3.5%), repeating-radial-gradient(circle, #1b1714 0 1px, #0b0908 1px 2.4px); box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--k-scrim) 80%, transparent), inset 0 0 0 2px #2b251f; }
+.wg-np-record::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 30deg, transparent 0 10%, color-mix(in srgb, var(--k-paper-lift) 13%, transparent) 14%, transparent 20% 60%, color-mix(in srgb, var(--k-paper-lift) 9%, transparent) 64%, transparent 70%); pointer-events: none; }
+.wg-np-label { position: absolute; inset: 32%; border-radius: 50%; background: var(--k-suo) center / cover; box-shadow: 0 0 0 2px #0c0a08; }
 .wg-np-label::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12%; height: 12%; translate: -50% -50%; border-radius: 50%; background: #0c0a08; }
 .wg-np.is-live .wg-np-record { transform: translateX(56%); }
 .wg-np.is-live .wg-np-label { animation: wg-spin 2.2s linear infinite; }
 a.wg-np:hover .wg-np-record { transform: translateX(26%); }
 a.wg-np.is-live:hover .wg-np-record { transform: translateX(62%); }
 .wg-np-words { display: grid; justify-items: start; gap: 3px; min-width: 0; max-width: 100%; }
-.wg-np-words b { font: 600 19px/1.22 var(--k-display); color: #fff; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.wg-np-words em { font-style: normal; font-size: 13.5px; color: rgba(255, 255, 255, .72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wg-np-state { display: inline-flex; align-items: center; gap: 7px; font: 700 12px/16px var(--k-sans); letter-spacing: .02em; color: rgba(255, 255, 255, .78); }
+.wg-np-words b { font: var(--k-weight-headline) 19px/1.22 var(--k-face-headline); color: var(--k-paper-lift); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wg-np-words em { font-style: normal; font-size: 13.5px; color: color-mix(in srgb, var(--k-paper-lift) 72%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wg-np-state { display: inline-flex; align-items: center; gap: 7px; font: var(--k-weight-label) 12px/16px var(--k-face-label); letter-spacing: .02em; color: color-mix(in srgb, var(--k-paper-lift) 78%, transparent); }
 .wg-np-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
-.wg-np-bars i { width: 3px; height: 100%; border-radius: 1px 1px 0 0; background: #fff; transform-origin: bottom; animation: wg-np-bar 1s ease-in-out infinite alternate; }
+.wg-np-bars i { width: 3px; height: 100%; border-radius: var(--k-r-xs) var(--k-r-xs) 0 0; background: var(--k-paper-lift); transform-origin: bottom; animation: wg-np-bar 1s ease-in-out infinite alternate; }
 .wg-np-bars i:nth-child(2) { animation-duration: .7s; animation-delay: -.3s; }
 .wg-np-bars i:nth-child(3) { animation-duration: 1.2s; animation-delay: -.6s; }
 .wg-np-bars i:nth-child(4) { animation-duration: .85s; animation-delay: -.15s; }
@@ -439,15 +437,15 @@ a.wg-np.is-live:hover .wg-np-record { transform: translateX(62%); }
 .wg-s .wg-np-sleeve { height: 86%; }
 .wg-np.is-empty { background: var(--k-container-low); color: var(--k-on-surface-variant); }
 /* A new song: the record tucks in and the old sleeve is pulled off to the side; the next one is set down, its record slips out, and its name comes up. */
-.wg-np-sleeve, .wg-np-words { transition: transform .42s var(--k-ease-settle), opacity .3s; }
+.wg-np-sleeve, .wg-np-words { transition: transform var(--k-t-seat) var(--k-ease-settle), opacity var(--k-t-fold); }
 .wg-np-sleeve { animation: wg-np-set .7s var(--k-spring) backwards; }
 .wg-np-record { animation: wg-np-slip 1s .3s var(--k-spring) backwards; }
-.wg-np-words { animation: wg-np-rise .6s .2s var(--k-spring) backwards; }
+.wg-np-words { animation: wg-np-rise var(--k-t-seat) .2s var(--k-spring) backwards; }
 .wg-np-wash { animation: wg-np-fade .9s ease-out backwards; }
 .wg-np.is-changing .wg-np-sleeve { transform: translateX(-70%) rotate(-10deg); opacity: 0; }
-.wg-np.is-changing .wg-np-record { transform: translateX(0); transition-duration: .25s; }
+.wg-np.is-changing .wg-np-record { transform: translateX(0); transition-duration: var(--k-t-fold); }
 .wg-np.is-changing .wg-np-words { transform: translateY(8px); opacity: 0; }
-.wg-np.is-changing .wg-np-wash { opacity: 0; transition-duration: .42s; }
+.wg-np.is-changing .wg-np-wash { opacity: 0; transition-duration: var(--k-t-seat); }
 @keyframes wg-np-set { from { transform: translateX(60%) rotate(9deg); opacity: 0; } }
 @keyframes wg-np-slip { from { transform: translateX(0); } }
 @keyframes wg-np-rise { from { transform: translateY(10px); opacity: 0; } }
@@ -462,24 +460,24 @@ a.wg-np.is-live:hover .wg-np-record { transform: translateX(62%); }
 .wg-reading .kb-book { --w: 84px; --turn: 24deg; }
 .wg-l .wg-reading .kb-book { --w: 148px; }
 .wg-s .wg-reading .kb-book { --w: 74px; }
-.wg-reading .kb-book-body { transition: transform .5s var(--b-spring, var(--k-spring)); }
+.wg-reading .kb-book-body { transition: transform var(--k-t-seat) var(--b-spring, var(--k-spring)); }
 a.wg-reading:hover .kb-book { --open: -50deg; --b-shade: 1; --lift: -4px; }
 @media (prefers-reduced-motion: reduce) { .wg-book-float { animation: none !important; } }
 
 /* A widget your privacy settings keep from people who can see your profile: a warning tag on its foot, the widget itself untouched. */
-.wg-kept { position: absolute; z-index: 4; left: 50%; bottom: -11px; translate: -50% 0; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 4px 0 9px; white-space: nowrap; border-radius: 10px 4px 10px 4px;
-  background: #e8b04a; color: #3a2a12; font: 700 12px/1 var(--k-sans); box-shadow: 0 6px 14px -6px rgba(0, 0, 0, .5); }
+.wg-kept { position: absolute; z-index: 4; left: 50%; bottom: -11px; translate: -50% 0; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 4px 0 9px; white-space: nowrap; border-radius: var(--k-r-m) var(--k-r-xs) var(--k-r-m) var(--k-r-xs);
+  background: #e8b04a; color: #3a2a12; font: var(--k-weight-label) 12px/1 var(--k-face-label); box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--k-scrim) 50%, transparent); }
 .wg-kept > .line-icon { width: 13px; height: 13px; }
-.wg-kept button { height: 20px; padding: 0 8px; border: 0; border-radius: 7px 3px 7px 3px; background: #3a2a12; color: #f6e2b8; font: 700 11.5px/1 var(--k-sans); cursor: pointer; }
+.wg-kept button { height: 20px; padding: 0 8px; border: 0; border-radius: var(--k-r-s) var(--k-r-xs) var(--k-r-s) var(--k-r-xs); background: #3a2a12; color: #f6e2b8; font: var(--k-weight-label) 11.5px/1 var(--k-face-label); cursor: pointer; }
 .wg-kept button:hover { background: #1e150a; }
 .wg-cell:has(.wg-kept) > :first-child { box-shadow: inset 0 0 0 2px color-mix(in srgb, #e8b04a 70%, transparent); }
 
 /* ── Favourites, redrawn (2026-11-20): the cover sized to its card, on a soft wash of its own colours; every line centred when stacked; side by side when the card is wider than tall ── */
 .wg-cell { container-type: size; }
 .wg-fav { isolation: isolate; }
-.wg-fav-wash { position: absolute; inset: -30%; z-index: -1; background: center / cover no-repeat; filter: blur(42px) saturate(1.5); opacity: .24; pointer-events: none; transition: opacity .6s; animation: wg-drift 16s ease-in-out infinite alternate; }
+.wg-fav-wash { position: absolute; inset: -30%; z-index: -1; background: center / cover no-repeat; filter: blur(42px) saturate(1.5); opacity: .24; pointer-events: none; transition: opacity var(--k-t-seat); animation: wg-drift 16s ease-in-out infinite alternate; }
 a.wg-fav:hover .wg-fav-wash { opacity: .36; }
-.wg-fav .wg-fav-art { transition: transform .5s var(--k-spring); }
+.wg-fav .wg-fav-art { transition: transform var(--k-t-seat) var(--k-spring); }
 a.wg-fav:hover .wg-fav-art { transform: rotate(-2deg) translateY(-2px); }
 .wg-m .wg-fav-art { width: auto; height: calc(100cqh - 32px); max-width: 45cqw; }
 .wg-s .wg-fav-art { width: min(100px, 100cqh - 36px); }
@@ -513,30 +511,30 @@ a.wg-fav:hover .wg-fav-art { transform: rotate(-2deg) translateY(-2px); }
 /* ── Watching: a show is watched on a screen, so this is the screen. The show's still, stopped where they are with the player's own scrubber; it sits turned a little and faces your pointer. Beside it the title, the episode, and the season as a mark an episode. ── */
 .wg-watch { gap: 20px; overflow: visible; }
 .wg-screen-wrap { flex: none; height: 84%; max-width: 50%; margin-left: 4px; aspect-ratio: 16 / 9; perspective: 800px; }
-.wg-device { display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; transform: translateY(var(--lift, 0px)) rotateX(var(--rx, 2deg)) rotateY(var(--ry, 12deg)); transition: transform .5s var(--k-spring); }
+.wg-device { display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; transform: translateY(var(--lift, 0px)) rotateX(var(--rx, 2deg)) rotateY(var(--ry, 12deg)); transition: transform var(--k-t-seat) var(--k-spring); }
 a.wg-watch:hover .wg-device { --lift: -3px; }
-.wg-screen { --bezel: 3px; position: relative; display: grid; place-items: center; flex: 1 1 0; width: 100%; min-height: 0; overflow: hidden; border-radius: 8px; background: #0b0908; color: rgba(255, 255, 255, .5); box-shadow: 0 0 0 var(--bezel) #0b0908, 0 0 0 calc(var(--bezel) + 1px) color-mix(in srgb, var(--k-on-surface) 16%, transparent), 0 18px 26px -14px rgba(0, 0, 0, .7); }
+.wg-screen { --bezel: 3px; position: relative; display: grid; place-items: center; flex: 1 1 0; width: 100%; min-height: 0; overflow: hidden; border-radius: var(--k-r-s); background: #0b0908; color: color-mix(in srgb, var(--k-paper-lift) 50%, transparent); box-shadow: 0 0 0 var(--bezel) #0b0908, 0 0 0 calc(var(--bezel) + 1px) color-mix(in srgb, var(--k-on-surface) 16%, transparent), 0 18px 26px -14px color-mix(in srgb, var(--k-scrim) 70%, transparent); }
 /* What it stands on: a TV's neck and foot, a laptop's keyboard. Each is drawn so it can't be taken for another. */
 .wg-device-foot { --metal: color-mix(in srgb, var(--k-on-surface) 34%, #0b0908); position: relative; flex: none; background: var(--metal); }
 /* A TV: wide, a hair of bezel, square corners, a standby light, and a proper pedestal. */
 .wg-screen-wrap.is-tv { aspect-ratio: 16 / 10.4; }
-.is-tv .wg-screen { --bezel: 2px; border-radius: 3px; }
+.is-tv .wg-screen { --bezel: 2px; border-radius: var(--k-r-xs); }
 .is-tv .wg-screen::after { content: ""; position: absolute; right: 4%; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: #ff5a4f; }
-.is-tv .wg-device-foot { width: 46%; height: 5px; margin-top: 13px; border-radius: 3px 3px 1px 1px; }
+.is-tv .wg-device-foot { width: 46%; height: 5px; margin-top: 13px; border-radius: var(--k-r-xs) var(--k-r-xs) var(--k-r-xs) var(--k-r-xs); }
 .is-tv .wg-device-foot::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 18%; height: 11px; translate: -50% 0; background: var(--metal); clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%); }
 /* A laptop, seen from the front: the lid with its camera notch, sitting on a thin silver base that runs wider than the lid, with the scoop you open it by. */
 .wg-screen-wrap.is-computer { margin-left: 22px; margin-right: 16px; }
-.is-computer .wg-screen { --bezel: 4px; border-radius: 8px 8px 1px 1px; }
-.is-computer .wg-screen::after { content: ""; position: absolute; left: 50%; top: 0; width: 13%; height: 5px; translate: -50% 0; border-radius: 0 0 4px 4px; background: #0b0908; }
-.is-computer .wg-device-foot { --metal: color-mix(in srgb, var(--k-on-surface) 62%, #0b0908); width: 126%; height: 8px; margin-top: 4px; border-radius: 2px 2px 10px 10px; box-shadow: 0 10px 14px -8px rgba(0, 0, 0, .7); }
-.is-computer .wg-device-foot::before { content: ""; position: absolute; left: 50%; top: 0; width: 15%; height: 3px; translate: -50% 0; border-radius: 0 0 4px 4px; background: rgba(11, 9, 8, .45); }
+.is-computer .wg-screen { --bezel: 4px; border-radius: var(--k-r-s) var(--k-r-s) var(--k-r-xs) var(--k-r-xs); }
+.is-computer .wg-screen::after { content: ""; position: absolute; left: 50%; top: 0; width: 13%; height: 5px; translate: -50% 0; border-radius: 0 0 var(--k-r-xs) var(--k-r-xs); background: #0b0908; }
+.is-computer .wg-device-foot { --metal: color-mix(in srgb, var(--k-on-surface) 62%, #0b0908); width: 126%; height: 8px; margin-top: 4px; border-radius: var(--k-r-xs) var(--k-r-xs) var(--k-r-m) var(--k-r-m); box-shadow: 0 10px 14px -8px color-mix(in srgb, var(--k-scrim) 70%, transparent); }
+.is-computer .wg-device-foot::before { content: ""; position: absolute; left: 50%; top: 0; width: 15%; height: 3px; translate: -50% 0; border-radius: 0 0 var(--k-r-xs) var(--k-r-xs); background: rgba(11, 9, 8, .45); }
 /* A phone, held sideways in a hand: small, fat round corners, the island, its buttons along the top edge. */
 .wg-screen-wrap.is-phone { height: 58%; aspect-ratio: 19.5 / 9; margin-left: 10px; }
 .is-phone .wg-device { rotate: -5deg; }
-.is-phone .wg-screen { --bezel: 6px; border-radius: 15px; overflow: visible; }
-.is-phone .wg-screen img { border-radius: 15px; }
-.is-phone .wg-screen::after { content: ""; position: absolute; left: 3%; top: 50%; width: 6px; height: 26%; translate: 0 -50%; border-radius: 4px; background: #0b0908; }
-.is-phone .wg-screen::before { content: ""; position: absolute; left: 20%; top: -9px; width: 26%; height: 3px; border-radius: 2px 2px 0 0; background: linear-gradient(90deg, var(--btn) 0 34%, transparent 34% 46%, var(--btn) 46%); --btn: color-mix(in srgb, var(--k-on-surface) 34%, #0b0908); }
+.is-phone .wg-screen { --bezel: 6px; border-radius: var(--k-r-l); overflow: visible; }
+.is-phone .wg-screen img { border-radius: var(--k-r-l); }
+.is-phone .wg-screen::after { content: ""; position: absolute; left: 3%; top: 50%; width: 6px; height: 26%; translate: 0 -50%; border-radius: var(--k-r-xs); background: #0b0908; }
+.is-phone .wg-screen::before { content: ""; position: absolute; left: 20%; top: -9px; width: 26%; height: 3px; border-radius: var(--k-r-xs) var(--k-r-xs) 0 0; background: linear-gradient(90deg, var(--btn) 0 34%, transparent 34% 46%, var(--btn) 46%); --btn: color-mix(in srgb, var(--k-on-surface) 34%, #0b0908); }
 .wg-screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* No still to show: the poster, from where its faces usually are. */
 .wg-screen.is-poster img { object-position: center 28%; }
@@ -544,15 +542,15 @@ a.wg-watch:hover .wg-device { --lift: -3px; }
 /* Not on right now: the picture dims and the pause mark sits on it. On: it's bright, and the label and the ink line are moving. */
 .wg-screen.is-paused img { filter: brightness(.5) saturate(.75); }
 .wg-screen-pause { position: relative; z-index: 1; display: flex; gap: 22%; width: 11%; aspect-ratio: 1; }
-.wg-screen-pause i { flex: 1; border-radius: 2px; background: #fff; opacity: .92; }
+.wg-screen-pause i { flex: 1; border-radius: var(--k-r-xs); background: var(--k-paper-lift); opacity: .92; }
 .wg-live-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
-.wg-live-bars i { width: 3px; height: 100%; border-radius: 1px 1px 0 0; background: currentColor; transform-origin: bottom; animation: wg-np-bar 1s ease-in-out infinite alternate; }
+.wg-live-bars i { width: 3px; height: 100%; border-radius: var(--k-r-xs) var(--k-r-xs) 0 0; background: currentColor; transform-origin: bottom; animation: wg-np-bar 1s ease-in-out infinite alternate; }
 .wg-live-bars i:nth-child(2) { animation-duration: .7s; animation-delay: -.3s; }
 .wg-live-bars i:nth-child(3) { animation-duration: 1.2s; animation-delay: -.6s; }
 .wg-watch .wg-progress { width: 100%; max-width: 220px; }
 @media (prefers-reduced-motion: reduce) { .wg-live-bars i { animation: none; } }
 .wg-eps { display: flex; gap: 3px; width: 100%; max-width: 220px; margin-top: 6px; }
-.wg-eps i { position: relative; flex: 1 1 0; max-width: 14px; height: 5px; overflow: hidden; border-radius: 2px; background: color-mix(in srgb, var(--k-on-surface) 16%, transparent); }
+.wg-eps i { position: relative; flex: 1 1 0; max-width: 14px; height: 5px; overflow: hidden; border-radius: var(--k-r-xs); background: color-mix(in srgb, var(--k-on-surface) 16%, transparent); }
 .wg-eps i.is-done { background: var(--fr-color, var(--k-suo)); }
 .wg-eps i.is-now::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--part, 0) * 100%); background: var(--fr-color, var(--k-suo)); }
 .wg-s .wg-watch { padding: 14px; }
@@ -563,7 +561,7 @@ a.wg-watch:hover .wg-device { --lift: -3px; }
 .wg-l .wg-watch { align-items: flex-start; justify-content: flex-end; gap: 16px; padding: 18px; text-align: left; }
 .wg-l .wg-screen-wrap { flex: 1 1 0; min-height: 0; width: auto; height: auto; max-width: 100%; margin: 4px 0 0 4px; }
 .wg-l .wg-screen-wrap.is-computer { margin-left: 48px; max-width: 72%; }
-.wg-l .is-computer .wg-device-foot { height: 12px; border-radius: 3px 3px 14px 14px; }
+.wg-l .is-computer .wg-device-foot { height: 12px; border-radius: var(--k-r-xs) var(--k-r-xs) var(--k-r-l) var(--k-r-l); }
 .wg-l .wg-screen-wrap.is-phone { flex: none; width: 80%; height: auto; margin: auto 0 auto 12px; }
 .wg-l .wg-watch .wg-words { justify-items: start; width: 100%; }
 .wg-l .wg-eps { max-width: 300px; }
