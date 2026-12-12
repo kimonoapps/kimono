@@ -106,7 +106,7 @@ export function Copies({ copies, names }: { copies: BackupCopy[]; names: Map<str
         <summary className="k-list-row">{row}</summary>
         <div className="run-why copy-holds">
           {[...apps].map(([id, items]) => <p key={id}><b>{called(id)}</b>{items.map((item) => [item.label || item.id.split("/")[1], METHOD[item.method] && (item.label || "").toLowerCase() !== METHOD[item.method] ? METHOD[item.method] : null, size(item.bytes)].filter(Boolean).join(", ")).join(" · ")}</p>)}
-          {holds.platform ? <p><b>Kimono itself</b>Settings, accounts and the identity provider</p> : null}
+          {holds.platform ? <p><b>Kimono itself</b>Settings, accounts and the apps built into Kimono</p> : null}
           {holds.skipped?.length ? <p><b>Left out</b>{itemsNamed(holds.skipped, names)}, gone from its app</p> : null}
           <p className="copy-id">Copy {copy.id.slice(0, 8)}</p>
         </div>
@@ -158,7 +158,7 @@ export function StorageSheet({ config, save }: { config: BackupConfig | null; sa
       <label className="field"><small>Application key</small><input name="applicationKey" type="password" autoComplete="new-password" placeholder={config ? "Kept, leave blank" : ""} /></label>
     </div>
     <div className="pw-switch"><span><b>Nightly backups</b><small>Missed runs catch up</small></span><JointSwitch name="enabled" defaultChecked={config?.enabled || false} label="Nightly backups" /></div>
-    <div className="pw-switch"><span><b>Keep Kimono itself</b><small>Settings, accounts and the identity provider</small></span><JointSwitch name="platform" defaultChecked={config?.platform ?? true} label="Keep Kimono itself" /></div>
+    <div className="pw-switch"><span><b>Keep Kimono itself</b><small>Settings, accounts and the apps built into Kimono</small></span><JointSwitch name="platform" defaultChecked={config?.platform ?? true} label="Keep Kimono itself" /></div>
     <div className="sheet-quad">
       <label className="field"><small>Hour, UTC</small><input type="number" name="hourUTC" min="0" max="23" required defaultValue={config?.hourUTC ?? 3} /></label>
       <label className="field"><small>Daily kept</small><input type="number" name="daily" min="1" max="365" required defaultValue={config?.daily ?? 7} /></label>

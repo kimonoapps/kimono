@@ -50,8 +50,16 @@ export default async function BackupsPage({ searchParams }: { searchParams: Prom
     };
     const selection = appBackupSelection(config, catalog, app.id);
     const count = `${selection.items.length} item${selection.items.length === 1 ? "" : "s"}`;
+    /* An app built into Kimono, with no services of its own, keeps its data in Kimono's own state, so it is in every copy that keeps Kimono itself. */
+    const builtIn = registered?.source === "native" && !scan.definitions.find((definition) => definition.metadata.id === app.definitionId)?.spec.services.length;
     const card = !selection.items.length
-      ? { state: "disabled", dot: "k-ink-dot", label: "Unprotected", detail: "Declares nothing to back up" }
+      ? !builtIn
+        ? { state: "disabled", dot: "k-ink-dot", label: "Unprotected", detail: "Declares nothing to back up" }
+        : !config
+          ? { state: "private", dot: "k-ink-dot", label: "Waiting", detail: "Kept with Kimono itself; add storage to keep it" }
+          : config.platform
+            ? { state: "private", dot: "k-ink-dot k-running", label: "Protected", detail: "Kept with Kimono itself" }
+            : { state: "problem", dot: "k-ink-dot k-wants", label: "Not kept", detail: "Kimono itself is switched off" }
       : !selection.enabled
         ? { state: "disabled", dot: "k-ink-dot", label: "Off", detail: `${count} available` }
         : !selection.kept.length
@@ -172,6 +180,7 @@ export default async function BackupsPage({ searchParams }: { searchParams: Prom
             {config ? <>
               <div className="where-row"><InkBlot tint={TINT.secondary} seed="b2"><LineIcon name="cloud" /></InkBlot><span><b>Backblaze B2</b><small><code>{config.bucket}</code> · folder <code>{config.prefix}</code></small></span><Crossing kind="kakejiku" className="txt" href="/admin/backups?sheet=storage">Change</Crossing></div>
               <div className="where-row"><span><b>{config.enabled ? `Nightly at ${String(config.hourUTC).padStart(2, "0")}:00 UTC` : "Schedule paused"}</b><small>Keeps {config.daily} daily, {config.weekly} weekly, {config.monthly} monthly</small></span><span className={config.enabled ? "k-ink-dot k-running" : "k-ink-dot"}>{config.enabled ? "On" : "Paused"}</span></div>
+              <div className="where-row"><span><b>Kimono itself</b><small>Settings, accounts and the apps built into Kimono</small></span>{config.platform ? <span className="k-ink-dot k-running">Kept</span> : <Crossing kind="kakejiku" className="txt" href="/admin/backups?sheet=storage">Turn on</Crossing>}</div>
               <div className="where-row"><span><b>Recovery kit</b><small>{config.recoverySaved ? "Stored off this server" : "Not confirmed yet; nothing runs until it is"}</small></span>{config.recoverySaved ? <span className="chip t-ter">Saved</span> : <Crossing kind="kakejiku" className="txt" href="/admin/backups?sheet=storage">Confirm</Crossing>}</div>
               <div className="where-row"><span><b>Copies kept</b><small>{status?.snapshots?.length ? `${status.snapshots.length} · newest ${short(status.snapshots[0].time)} · oldest ${short(status.snapshots[status.snapshots.length - 1].time)}` : "None yet"}</small></span><Crossing kind="kakejiku" className="txt" href="/admin/backups?sheet=restore">Restore</Crossing></div>
               <form action={run} className="where-row"><span><b>Stored data</b><small>{status?.lastCheck ? `Last checked ${ago(status.lastCheck, now)}, ${short(status.lastCheck)}` : "Never checked"}</small></span><button className="txt" name="action" value="check" type="submit" disabled={!ready}>Check now</button></form>
