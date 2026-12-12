@@ -857,7 +857,7 @@ private fun Empty(text: String) {
 }
 
 
-/** How the share sheet reads and changes a Drive folder's or file's sharing: the same sheet, without a public link. */
+/** How the share sheet reads and changes a Drive folder's or file's sharing, and a file's link. */
 internal fun driveShareTarget(model: DriveModel, node: DriveNode, canEdit: Boolean) = ShareTarget(
     name = node.name,
     known = null,

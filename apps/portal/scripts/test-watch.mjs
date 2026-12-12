@@ -16,9 +16,11 @@ import * as startRing from '../src/app/(shell)/watch/start.ts';
 import * as flow from '../src/lib/watch/flow.ts';
 import * as screens from '../src/lib/watch/screens.ts';
 import * as trickplay from '../src/lib/watch/trickplay.ts';
+import * as install from '../src/lib/watch/install.ts';
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import vm from 'node:vm';
 
 const day = 24 * 60 * 60 * 1000;
 function fresh() {
@@ -1764,4 +1766,36 @@ test('a remake of the same name is told apart by the year its release names', ()
   assert.equal(other(r('Dune.1984.1080p.BluRay', 'Dune.1984.1080p.BluRay.mkv'), { name: 'Dune', from: 2021, to: 2021 }), true);
   /* Releases kept from before carry no years. */
   assert.equal(other({}), false);
+});
+
+test('installed Watch opens at /watch and its worker answers only its own pages', async () => {
+  const manifest = install.watchManifest({ name: 'Kimono Watch', shortName: 'Watch', description: 'Films.' });
+  assert.deepEqual([manifest.id, manifest.start_url, manifest.scope, manifest.display, manifest.short_name], ['/watch', '/watch', '/watch', 'standalone', 'Watch']);
+  assert.deepEqual(manifest.icons.map((icon) => `${icon.sizes} ${icon.purpose}`), ['192x192 any', '512x512 any', '512x512 maskable']);
+  /* The worker, run against a stand-in for the browser's. */
+  const on = {};
+  let network = async (request) => new Response(`from the network: ${request.url}`);
+  const self = { addEventListener: (type, fn) => { on[type] = fn; }, skipWaiting: () => {}, clients: { claim: async () => {} }, registration: {} };
+  vm.runInNewContext(install.watchServiceWorker('<svg/>'), { self, location: new URL('https://kimono.test/watch'), URL, Response, fetch: (request) => network(request) });
+  const fetched = async (url, { mode = 'navigate', method = 'GET' } = {}) => {
+    let answer = null;
+    on.fetch({ request: { url, mode, method }, preloadResponse: Promise.resolve(undefined), respondWith: (promise) => { answer = promise; } });
+    return answer && (await answer);
+  };
+  assert.match(await (await fetched('https://kimono.test/watch/title/tv-1')).text(), /from the network/);
+  assert.ok(await fetched('https://kimono.test/watch'));
+  for (const left of [
+    ['https://kimono.test/api/v1/watch/home', { mode: 'cors' }],
+    ['https://kimono.test/api/v1/watch/hls/t/index.m3u8', { mode: 'cors' }],
+    ['https://kimono.test/api/v1/watch/image/w300/a.jpg', { mode: 'no-cors' }],
+    ['https://kimono.test/watch', { method: 'POST' }],
+    ['https://kimono.test/watchlist'],
+    ['https://kimono.test/login'],
+    ['https://elsewhere.test/watch'],
+  ]) assert.equal(await fetched(...left), null, left[0]);
+  network = async () => { throw new TypeError('Failed to fetch'); };
+  const offline = await fetched('https://kimono.test/watch');
+  assert.equal(offline.status, 503);
+  assert.match(offline.headers.get('content-type'), /text\/html/);
+  assert.match(await offline.text(), /Try again/);
 });

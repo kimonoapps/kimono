@@ -7,21 +7,26 @@ import type { Metadata } from "next";
  * launcher shows and the phone apps get from /api/v1/apps — so a tab can't
  * drift from the tile. Smaller sizes only widen the heart so the glyph stays
  * legible; 180px sits on paper for the home screen, where iOS rounds the
- * corners itself.
+ * corners itself. An installed app's maskable icon is cut to whatever shape
+ * the launcher likes, down to a circle 80% wide: at the home screen's .8 the
+ * petal tips reach that circle's very edge, so it sits smaller still.
  */
 
-export type FaviconSize = "tiny" | "small" | "large";
+export type FaviconSize = "tiny" | "small" | "large" | "maskable";
 
 /* heart radius, glyph scale */
-const heartAt: Record<FaviconSize, [number, number]> = { tiny: [28, 1], small: [23, .82], large: [20, .72] };
+const heartAt: Record<FaviconSize, [number, number]> = { tiny: [28, 1], small: [23, .82], large: [20, .72], maskable: [20, .72] };
+/* How much of the paper square the bloom takes. */
+const onPaper: Partial<Record<FaviconSize, number>> = { large: .8, maskable: .7 };
 
 export function appFaviconSvg(app: Pick<AppIdentity, "id" | "accent" | "glyph">, size: FaviconSize): string {
   const [centre, glyphScale] = heartAt[size];
   const bloom = bloomSvg(app, { centre, glyph: app.glyph ?? "bloom", glyphScale, standalone: true, unique: `${app.id}-${size}` })
     .replace(' width="100" height="100"', ' viewBox="0 0 100 100"').replace(' viewBox="0 0 100 100" viewBox="0 0 100 100"', ' viewBox="0 0 100 100"');
-  if (size !== "large") return bloom;
+  const scale = onPaper[size];
+  if (!scale) return bloom;
   const inner = bloom.slice(bloom.indexOf(">") + 1, bloom.lastIndexOf("</svg>"));
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#f7f1e8"/><g transform="translate(50 50) scale(.8) translate(-50 -50)">${inner}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#f7f1e8"/><g transform="translate(50 50) scale(${scale}) translate(-50 -50)">${inner}</g></svg>`;
 }
 
 /** The apps with a tab icon of their own, by the name in /app-icon/<name>/. */

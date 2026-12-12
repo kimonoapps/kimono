@@ -29,3 +29,20 @@ docker run --rm \
   -v "$here/headscale/policy.hujson:/etc/headscale/policy.hujson:ro" \
   "docker.io/headscale/headscale:$tag" \
   policy check --force --bypass-grpc-and-access-database-directly --file /etc/headscale/policy.hujson
+
+# The real config, rendered with placeholder values, must load in the pinned
+# release: removed keys stop Headscale from starting at all.
+mkdir -p "$tmp/data"
+sed -e 's|__MESH_DOMAIN__|mesh.example.com|g' \
+  -e 's|__MAGIC_DNS_DOMAIN__|kimono.internal|g' \
+  -e 's|__OIDC_ISSUER__|https://accounts.example.com/application/o/kimono-headscale/|g' \
+  -e 's|__OIDC_CLIENT_ID__|kimono-headscale|g' \
+  -e 's|__NODE_EXPIRY__|180d|g' \
+  -e 's|only_start_if_oidc_is_available: true|only_start_if_oidc_is_available: false|' \
+  "$here/headscale/config.yaml.tmpl" > "$tmp/real.yaml"
+docker run --rm -e HEADSCALE_OIDC_CLIENT_SECRET=placeholder \
+  -v "$tmp/real.yaml:/etc/headscale/config.yaml:ro" \
+  -v "$here/headscale/policy.hujson:/etc/headscale/policy.hujson:ro" \
+  -v "$tmp/data:/var/lib/headscale" --tmpfs /var/run/headscale \
+  "docker.io/headscale/headscale:$tag" configtest
+echo "Config is valid"

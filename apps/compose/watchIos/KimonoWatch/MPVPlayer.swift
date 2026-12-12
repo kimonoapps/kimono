@@ -61,6 +61,9 @@ final class PlayerView: UIView {
         super.didMoveToWindow()
         if window != nil { setNeedsLayout(); layoutIfNeeded(); attached?() }
     }
+    /// Turned between upright and sideways: mpv's output still has the old shape.
+    var turned: (() -> Void)?
+    private var wide: Bool?
     let av = AVView()
     let away = UIStackView()
     let awayName = UILabel()
@@ -94,6 +97,11 @@ final class PlayerView: UIView {
         super.layoutSubviews()
         mpv.frame = bounds
         av.frame = bounds
+        if bounds.width > 1, bounds.height > 1 {
+            let now = bounds.width >= bounds.height
+            if let wide, wide != now, window != nil { turned?() }
+            wide = now
+        }
         away.sizeToFit()
         away.center = CGPoint(x: bounds.midX, y: bounds.midY)
     }
@@ -168,7 +176,24 @@ final class MPVPlayer: NSObject, IosPlayer, AVPictureInPictureControllerDelegate
             self.set("vid", "no")
             self.set("vid", "auto")
         }
+        /*
+         * mpv reads the surface's size when its video output starts and doesn't follow it after: turned upright
+         * (the rotate button), it went on drawing for the sideways screen, stretched or off in a corner. Once the
+         * turn has settled, the output starts again on the surface as it is now.
+         */
+        screen.turned = { [weak self] in
+            guard let self else { return }
+            self.turn?.cancel()
+            let work = DispatchWorkItem { [weak self] in
+                guard let self, self.loaded, self.why == nil, !self.pictureDropped else { return }
+                self.set("vid", "no")
+                self.set("vid", "auto")
+            }
+            self.turn = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
+        }
     }
+    private var turn: DispatchWorkItem?
 
     // MARK: mpv
 

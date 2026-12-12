@@ -134,7 +134,7 @@ class PlayerActivity : ComponentActivity() {
             val ended by (together?.ended ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
             androidx.compose.runtime.LaunchedEffect(ended) { if (ended) { app.toasts.show("The party has ended."); finish() } }
             PlayerScreen(vm, engine, app.tv, pip.value, onExit = ::finish, onRec = rec, party = together, rotate = if (app.tv) null else ::rotate,
-                corner = if (engine.canCast) { { CastButton() } } else null,
+                corner = if (engine.canCast) { { CastButton(it) } } else null,
                 onTogether = { s, e, at -> startActivity(android.content.Intent(this, PlayerActivity::class.java).putExtra("titleId", titleId).putExtra("season", s ?: 0).putExtra("episode", e ?: 0).putExtra("together", true).putExtra("at", at)); finish() },
                 onJoinParty = { id -> startActivity(android.content.Intent(this, PlayerActivity::class.java).putExtra("party", id)); finish() })
         } } }
@@ -222,12 +222,12 @@ class PlayerActivity : ComponentActivity() {
     }
 }
 
-/** The Cast button: Media3's own, in the player's white. */
+/** The Cast button: Media3's own, in the player's white. It keeps its place, and is there only while the controls show. */
 @androidx.compose.runtime.Composable
-private fun CastButton() {
+private fun CastButton(shown: Float) {
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides androidx.compose.ui.graphics.Color.White) {
         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(48.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-            androidx.media3.cast.MediaRouteButton(androidx.compose.ui.Modifier.size(48.dp))
+            if (shown > 0.01f) androidx.media3.cast.MediaRouteButton(androidx.compose.ui.Modifier.size(48.dp))
         }
     }
 }

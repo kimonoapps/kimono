@@ -25,10 +25,14 @@
 .whats-new .wn-got .line-icon { width: 16px; height: 16px; flex: none; }
 
 /* An area: headed as a Settings row is, by its ink blot and name; then its lines in the house's list shape. */
+/* What's new, then what's fixed: a quiet word over each, where a row's words start. */
+.whats-new .wn-kind { margin-top: 28px; }
+.whats-new .wn-kind > h3 { margin: 0 20px; font-family: inherit; font-weight: var(--k-weight-title); font-size: 14px; line-height: 1.2; color: var(--k-on-surface-variant); }
 .whats-new .wn-group { margin-top: 22px; }
-.whats-new .wn-group h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px 12px; font-family: inherit; font-weight: var(--k-weight-title); font-size: 16px; line-height: 1.2; color: var(--k-on-surface); }
-.whats-new .wn-group h3 .k-ink-blot { width: 32px; height: 32px; }
-.whats-new .wn-group h3 .k-ink-blot .line-icon { width: 17px; height: 17px; }
+.whats-new .wn-kind > h3 + .wn-group { margin-top: 14px; }
+.whats-new .wn-group h4 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px 12px; font-family: inherit; font-weight: var(--k-weight-title); font-size: 16px; line-height: 1.2; color: var(--k-on-surface); }
+.whats-new .wn-group h4 .k-ink-blot { width: 32px; height: 32px; }
+.whats-new .wn-group h4 .k-ink-blot .line-icon { width: 17px; height: 17px; }
 .whats-new .wn-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
 .whats-new .wn-group li { background: var(--k-container); border-radius: var(--k-r-s); overflow: hidden; }
 .whats-new .wn-group li:first-child { border-top-left-radius: var(--k-r-xl); border-top-right-radius: var(--k-r-xl); }
@@ -40,7 +44,6 @@
 .whats-new summary { cursor: pointer; transition: background-color var(--k-t-state); }
 .whats-new summary:hover { background: var(--k-container-high); }
 .whats-new .wn-what { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
-.whats-new .wn-what i { margin-left: 10px; font-style: normal; font-weight: var(--k-weight-label); font-size: 13px; color: var(--k-on-surface-variant); }
 .whats-new .wn-open { flex: none; width: 9px; height: 9px; margin-right: 4px; border-right: 2px solid var(--k-on-surface-variant); border-bottom: 2px solid var(--k-on-surface-variant); rotate: 45deg; translate: 0 -2px; transition: rotate var(--k-t-fold), translate var(--k-t-fold); }
 .whats-new details[open] .wn-open { rotate: 225deg; translate: 0 3px; }
 .whats-new details p { margin: -4px 0 0; padding: 0 48px 16px 20px; font-size: 14px; line-height: 1.55; color: var(--k-on-surface-variant); overflow-wrap: anywhere; text-wrap: pretty; }

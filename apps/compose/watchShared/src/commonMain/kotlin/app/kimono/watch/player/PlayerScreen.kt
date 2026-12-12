@@ -102,6 +102,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.layout.ContentScale
@@ -146,8 +147,11 @@ private enum class Sheet { Tracks, Settings, Episodes, Party }
 @Composable
 fun PlayerScreen(
     vm: PlayerViewModel, engine: PlaybackEngine, tv: Boolean, pip: Boolean, onExit: () -> Unit, onRec: (String) -> Unit, party: TogetherViewModel? = null,
-    /** The top corner's own buttons (iPhone: AirPlay and picture in picture). */
-    corner: (@Composable () -> Unit)? = null,
+    /**
+     * The top corner's own buttons (iPhone: AirPlay and picture in picture; Android: Cast), told how far the
+     * controls are showing (0 to 1): a system view among them isn't faded by what's around it, so it fades itself.
+     */
+    corner: (@Composable (shown: Float) -> Unit)? = null,
     /** Phone: turns the player upright, or back on its side; it starts on its side. */
     rotate: (() -> Unit)? = null,
     /** Starts a party on what's playing, from here: the platform reopens the player in it. */
@@ -516,7 +520,9 @@ fun PlayerScreen(
         val name = state.page?.title?.name ?: ""
         val ep = state.current
         /* The title is centred on the screen, not in what the buttons leave; the buttons are always laid out (only faded and inert), so nothing shifts as the controls come and go. */
-        TopBar(Modifier.fillMaxWidth().alpha(if (state.loading) 1f else chrome).padding(top = 14.dp, start = 20.dp, end = 20.dp),
+        /* Held upright, the phone's notch (or island) is at the top: the bar starts under it, so it hides none of the buttons. On its side the bar stays where it was. */
+        val upright = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.let { it.height > it.width }
+        TopBar(Modifier.fillMaxWidth().alpha(if (state.loading) 1f else chrome).then(if (upright && !tv) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)) else Modifier).padding(top = 14.dp, start = 20.dp, end = 20.dp),
             start = { PBtn(Ic.back, onExit, enabled = chrome > 0.5f || state.loading) },
             title = {
                 Text(androidx.compose.ui.text.buildAnnotatedString {
@@ -529,7 +535,7 @@ fun PlayerScreen(
                     val live = chrome > 0.5f && !state.loading
                     if (party != null) PartyFaces(party) { if (live) { chatOpen = false; sheet = if (sheet == Sheet.Party) null else Sheet.Party; show() } }
                     if (rotate != null && !tv) PBtn(Ic.rotate, { rotate(); show() }, iconSize = 24.dp, enabled = live)
-                    if (corner != null) Box(Modifier.then(if (live) Modifier else Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } } })) { corner() }
+                    if (corner != null) Box(Modifier.then(if (live) Modifier else Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } } })) { corner(if (state.loading) 0f else chrome) }
                 }
             })
 

@@ -12,9 +12,10 @@ import type { AreaFace, LoadedChangelog } from "./load";
 /**
  * The releases, newest first. A release is its number, one line saying when
  * it came out, how much changed and who wrote it, and (when it brought one) a
- * new phone app or Kimono Watch to get. Under that, the changes of one area
- * together, headed by the area as Settings heads a row: an ink blot and a
- * name. A change is a line; one with more to say opens to say it.
+ * new phone app or Kimono Watch to get. Under that, what's new and then what's
+ * fixed, each with the changes of one area together, headed by the area as
+ * Settings heads a row: an ink blot and a name. A change is a line; one with
+ * more to say opens to say it.
  *
  * It is one scroll: the page arrives with the latest few releases and earlier
  * ones are fetched a few at a time as the foot of the list comes near, so it
@@ -84,7 +85,13 @@ function Release({ release, areas, tab, latest }: { release: Shown; areas: Loade
     {apps.length ? latest
       ? <Crossing kind="kakejiku" className="wn-get" href="/get-app"><LineIcon name="phone" /><span>Comes with a new {apps.join(" and a new ")}</span><i aria-hidden="true" /></Crossing>
       : <p className="wn-got"><LineIcon name="phone" />Came with a new {apps.join(" and a new ")}</p> : null}
-    {release.groups.map((group) => <Group key={group.area} area={group.area} face={tab ? undefined : areas[group.area]} changes={group.changes} authors={writers.length > 1 ? release.authors : undefined} />)}
+    {(["new", "fixes"] as const).map((kind) => {
+      const groups = release.groups.filter((group) => group.kind === kind);
+      return groups.length ? <div key={kind} className="wn-kind">
+        <h3>{kind === "new" ? "New" : "Fixes"}</h3>
+        {groups.map((group) => <Group key={group.area} area={group.area} face={tab ? undefined : areas[group.area]} changes={group.changes} authors={writers.length > 1 ? release.authors : undefined} />)}
+      </div> : null;
+    })}
   </section>;
 }
 
@@ -92,11 +99,11 @@ function Release({ release, areas, tab, latest }: { release: Shown; areas: Loade
 function Group({ area, face, changes, authors }: { area: string; face?: AreaFace; changes: Change[]; authors?: ChangeAuthor[] }) {
   const mark = marks[area] ?? marks.kimono;
   return <div className="wn-group">
-    {face ? <h3><InkBlot tint={face.accent ?? mark.tint} seed={area}><LineIcon name={mark.icon} /></InkBlot>{face.name}</h3> : null}
+    {face ? <h4><InkBlot tint={face.accent ?? mark.tint} seed={area}><LineIcon name={mark.icon} /></InkBlot>{face.name}</h4> : null}
     <ul>
       {changes.map((change, index) => {
         const line = <>
-          <span className="wn-what">{change.title}{change.fix ? <i>Fix</i> : null}</span>
+          <span className="wn-what">{change.title}</span>
           {authors ? <By author={authors[change.by]} /> : null}
           {change.body ? <span className="wn-open" aria-hidden="true" /> : null}
         </>;

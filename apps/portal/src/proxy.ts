@@ -51,10 +51,12 @@ function mcp(request: NextRequest) {
 
 /* The apps' pages, for the link bots: they never sign in, so they're shown the app's card (app/link-preview) instead of the sign-in page. */
 const previewed = /^\/(?:music|watch|books|notes|drive|code|times|prayer|vpn)(?:\/|$)/;
+/* Watch's manifest and service worker are files, not pages: whoever asks for them gets them. */
+const installFiles = new Set(["/watch/manifest.webmanifest", "/watch/sw.js"]);
 
 export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  if (request.method === "GET" && (path === "/" || previewed.test(path)) && linkBot.test(request.headers.get("user-agent") || "")) {
+  if (request.method === "GET" && (path === "/" || (previewed.test(path) && !installFiles.has(path))) && linkBot.test(request.headers.get("user-agent") || "")) {
     const headers = new Headers(request.headers);
     headers.set("x-kimono-preview-path", `${path}${request.nextUrl.search}`);
     return NextResponse.rewrite(new URL("/link-preview", request.url), { request: { headers } });
