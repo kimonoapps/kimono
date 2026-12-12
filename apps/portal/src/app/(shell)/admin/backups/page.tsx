@@ -9,7 +9,7 @@ import { scanAppDefinitions } from "@/lib/definitions";
 import { backupCatalog } from "@/lib/backup-catalog";
 import { appBackupSelection, forgetGoneBackupItems, goneBackupItems, readBackupConfig, readBackupStatus, requestBackup, saveBackups } from "@/lib/backups";
 import { redirect } from "next/navigation";
-import { ACTION, ago, backupHealth, duration, itemsNamed, reasonFor, RestoreSheet, runsOf, short, size, StorageSheet } from "./machinery";
+import { ACTION, ago, backupHealth, Copies, duration, itemsNamed, reasonFor, RestoreSheet, runsOf, short, size, StorageSheet } from "./machinery";
 import { BackupRefresh } from "./refresh";
 
 export const metadata = { title: "Backups · Admin" };
@@ -27,7 +27,7 @@ async function requireAdmin() {
  * card you rarely touch; changing them and restoring open as sheets, because
  * they're occasional, careful tasks. What each app keeps is chosen on its page.
  */
-export default async function BackupsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; queued?: string; sheet?: string; runs?: string }> }) {
+export default async function BackupsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; queued?: string; sheet?: string; runs?: string; copies?: string }> }) {
   const session = await requireAdmin();
   const [settings, scan, config, status, query] = await Promise.all([getPlatformSettings(), scanAppDefinitions(), readBackupConfig(), readBackupStatus(), searchParams]);
   const catalog = backupCatalog(settings, scan.definitions);
@@ -153,6 +153,10 @@ export default async function BackupsPage({ searchParams }: { searchParams: Prom
               })}
             </div> : <p className="lead">Runs appear here after the first backup.</p>}
             {query.runs !== "all" && runs.length > shownRuns.length ? <Crossing kind="kakejiku" className="txt runs-more" href="/admin/backups?runs=all">See all {runs.length}</Crossing> : null}
+          </div> : null}
+          {status?.snapshots?.length ? <div><div className="label">Copies kept · {status.snapshots.length}</div>
+            <Copies copies={query.copies === "all" ? status.snapshots : status.snapshots.slice(0, 6)} names={names} />
+            {query.copies !== "all" && status.snapshots.length > 6 ? <Crossing kind="kakejiku" className="txt runs-more" href="/admin/backups?copies=all">See all {status.snapshots.length}</Crossing> : null}
           </div> : null}
         <div><div className="label">{config ? `Apps · ${protectedCount} of ${cards.length} protected` : "Apps · nothing kept yet"}</div>
           <div className="k-list">
