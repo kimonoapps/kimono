@@ -187,6 +187,7 @@ fun main(args: Array<String>) {
     if (!MpvPlayer.available) System.err.println("Kimono Watch: libmpv not found; install mpv to play.")
     if (!pads.available) System.err.println("Kimono Watch: SDL3 not found; install sdl3 for controllers.")
     /* --tv: open as the TV app, full screen (a couch PC, Steam's Big Picture). */
+    app.kimono.watch.ui.Dpad.drives = { App.services.tv }
     val startTv = "--tv" in args
     if (startTv) App.services.setTv(true)
 
@@ -219,10 +220,17 @@ fun main(args: Array<String>) {
                 if (e.type == KeyEventType.KeyDown && (e.key == Key.F11 || (e.key == Key.Enter && e.isAltPressed))) {
                     state.placement = if (state.placement == WindowPlacement.Fullscreen) WindowPlacement.Floating else WindowPlacement.Fullscreen
                     true
-                } else if (App.services.tv && !focusInside && e.key in padKeys) {
-                    /* What had focus is gone (a row removed, a page changed), so no key would land anywhere: the first press picks focus up again. */
-                    if (e.type == KeyEventType.KeyDown) focusManager?.moveFocus(FocusDirection.Next)
-                    true
+                } else false
+            },
+            onKeyEvent = { e ->
+                /*
+                 * A controller's press that nothing took: what had focus is gone (a row removed, a page changed, a menu just
+                 * opened), so the press picks focus up again, in the menu or dialog on top if there is one, else in the page.
+                 */
+                if (App.services.tv && e.key in padKeys) {
+                    val open = app.kimono.watch.ui.Dpad.layers.lastOrNull()
+                    if (e.type == KeyEventType.KeyDown && (open != null || !focusInside)) (open ?: focusManager)?.moveFocus(FocusDirection.Next)
+                    open != null || !focusInside
                 } else false
             }) {
             window = this.window

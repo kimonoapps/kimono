@@ -1,5 +1,6 @@
 package app.kimono.watch.phone
 
+import app.kimono.watch.ui.dpadMoves
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -308,7 +309,8 @@ private fun FriendMenu(f: Friend, onTaste: () -> Unit, onRemove: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         Box(Modifier.size(36.dp).clickableScaleClipped(CircleShape, { open = true }), contentAlignment = Alignment.Center) { I(Ic.dots, 22.dp, Night.fg2) }
-        androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = Night.surface3, shape = RoundedCornerShape(12.dp), modifier = Modifier.widthIn(min = 200.dp)) {
+        androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = Night.surface3, shape = RoundedCornerShape(12.dp), modifier = Modifier.dpadMoves().widthIn(min = 200.dp)) {
+            app.kimono.watch.ui.DpadLayer()
             Text("List and ratings", style = ui(15, FontWeight.Medium), maxLines = 1,
                 modifier = Modifier.fillMaxWidth().clickableScaleClipped(RoundedCornerShape(8.dp), { open = false; onTaste() }).padding(horizontal = 14.dp, vertical = 12.dp))
             Text("Remove ${f.shown}", style = ui(15, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis,

@@ -1,5 +1,6 @@
 package app.kimono.watch.phone
 
+import app.kimono.watch.ui.dpadMoves
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -429,7 +430,8 @@ private fun TileMenu(card: Card, go: Go) {
     }
     Box {
         Box(Modifier.size(32.dp).clip(CircleShape).clickableScale({ open = true }), contentAlignment = Alignment.Center) { I(Ic.dots, 20.dp, Night.fg3, Modifier.rotate(90f)) }
-        androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = Night.surface3, shape = RoundedCornerShape(12.dp), modifier = Modifier.widthIn(min = 220.dp)) {
+        androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = Night.surface3, shape = RoundedCornerShape(12.dp), modifier = Modifier.dpadMoves().widthIn(min = 220.dp)) {
+            app.kimono.watch.ui.DpadLayer()
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
                 listOf("down" to Ic.down, "up" to Ic.up, "love" to Ic.love).forEach { (r, icon) ->
                     val on = rating == r
@@ -609,7 +611,8 @@ fun AvatarMenu(profile: Profile, onProfiles: () -> Unit, onSettings: () -> Unit,
     val watch = LocalWatch.current
     Box {
         Box(Modifier.clickableScale({ open = true })) { Face(profile, size, corner = 0.28f) }
-        androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = Night.surface3, shape = RoundedCornerShape(12.dp), modifier = Modifier.widthIn(min = 220.dp)) {
+        androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = Night.surface3, shape = RoundedCornerShape(12.dp), modifier = Modifier.dpadMoves().widthIn(min = 220.dp)) {
+            app.kimono.watch.ui.DpadLayer()
             MenuRow("Switch profile") { open = false; onProfiles() }
             MenuRow("Settings") { open = false; onSettings() }
             MenuRow("Kimono account") { open = false; watch.openUrl(profile.server + "/account") }
