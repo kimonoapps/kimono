@@ -20,8 +20,15 @@ export type BackupStatus = {
   state: "running" | "ready" | "failed"; message: string; updatedAt: string;
   lastSuccess?: string; lastAttempt?: string; lastCheck?: string; restorePath?: string;
   overdue?: boolean;
-  snapshots?: Array<{ id: string; time: string; summary?: { total_bytes_processed?: number } }>;
+  snapshots?: BackupCopy[];
   runs?: BackupRun[];
+};
+/** One thing a copy holds: an app's item, how it was exported, and its size when that was recorded. */
+export type BackupHeld = { id: string; appId: string; appName?: string; label?: string; method: string; bytes?: number };
+/** A stored copy, and (once the server has recorded or read it) what it contains. */
+export type BackupCopy = {
+  id: string; time: string; summary?: { total_bytes_processed?: number };
+  holds?: { platform: boolean; items: BackupHeld[]; skipped?: string[] };
 };
 /** One operation, newest first; repeated identical failures arrive folded with attempts. */
 export type BackupRun = {

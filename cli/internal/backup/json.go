@@ -15,6 +15,8 @@ type uploadSummary struct {
 	Added int64  `json:"data_added"`
 	// Skipped names the chosen items their apps no longer declare.
 	Skipped []string `json:"-"`
+	// Holds is what the copy contains, item by item.
+	Holds Holds `json:"-"`
 }
 
 func completedSnapshot(data []byte) (uploadSummary, error) {
