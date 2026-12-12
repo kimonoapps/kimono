@@ -63,6 +63,8 @@ type Request struct {
 	Action   string `json:"action"`
 	Snapshot string `json:"snapshot"`
 	AppID    string `json:"appId"`
+	// Trigger is "schedule" for the nightly run; anything queued is "manual".
+	Trigger string `json:"-"`
 }
 
 type Snapshot struct {
@@ -82,6 +84,52 @@ type Status struct {
 	LastCheck   string     `json:"lastCheck,omitempty"`
 	RestorePath string     `json:"restorePath,omitempty"`
 	Snapshots   []Snapshot `json:"snapshots,omitempty"`
+	// Runs is the recent history, newest first. Consecutive identical failures
+	// (the hourly retries of one broken night) fold into one entry.
+	Runs []Run `json:"runs,omitempty"`
+}
+
+// Run is one operation as the admin page shows it: what ran, how it ended, and
+// in the tools' own words why it failed.
+type Run struct {
+	Action     string `json:"action"`
+	Trigger    string `json:"trigger"`
+	StartedAt  string `json:"startedAt"`
+	FinishedAt string `json:"finishedAt,omitempty"`
+	Outcome    string `json:"outcome"` // running, ok, failed, interrupted
+	Message    string `json:"message,omitempty"`
+	Detail     string `json:"detail,omitempty"`
+	Attempts   int    `json:"attempts,omitempty"`
+	Snapshot   string `json:"snapshot,omitempty"`
+	Bytes      int64  `json:"bytes,omitempty"`
+	Added      int64  `json:"added,omitempty"`
+	Items      int    `json:"items,omitempty"`
+}
+
+const keptRuns = 40
+
+// finishRun closes the newest run, folding it into the one before when both
+// failed the same way.
+func finishRun(s *Status, outcome, message, detail, at string) {
+	if len(s.Runs) == 0 || s.Runs[0].Outcome != "running" {
+		return
+	}
+	run := &s.Runs[0]
+	run.Outcome, run.Message, run.Detail, run.FinishedAt = outcome, message, detail, at
+	if outcome != "ok" && len(s.Runs) > 1 {
+		previous := &s.Runs[1]
+		if previous.Outcome == outcome && previous.Action == run.Action && previous.Message == run.Message {
+			if previous.Attempts == 0 {
+				previous.Attempts = 1
+			}
+			previous.Attempts++
+			previous.FinishedAt, previous.Detail = at, detail
+			s.Runs = s.Runs[1:]
+		}
+	}
+	if len(s.Runs) > keptRuns {
+		s.Runs = s.Runs[:keptRuns]
+	}
 }
 
 var slug = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)

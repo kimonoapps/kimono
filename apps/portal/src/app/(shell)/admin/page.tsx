@@ -61,10 +61,10 @@ export default async function AdminPage() {
           </Crossing>}
         {health.state === "running"
           ? <InkCard colour={TINT.moss} seed="admin-backups" className="status-ink"><Crossing kind="kakejiku" className="status-card" href="/admin/backups" style={{ background: "var(--k-tertiary-container)", color: "var(--k-on-tertiary-container)" }}>
-            <span className="big">{health.label}</span><b>Backups are running</b><small>{health.line}</small>
+            <span className="big">{health.label}</span><b>{health.title}</b><small>{health.line}</small>
           </Crossing></InkCard>
           : <Crossing kind="kakejiku" className="status-card" href="/admin/backups" style={health.state === "wants" ? { background: "var(--k-primary-container)", color: "var(--k-on-primary-container)" } : { background: "var(--k-container)" }}>
-            <span className="big" style={{ color: "var(--k-plum)" }}>{health.label}</span><b>Backups</b><small>{health.line}</small>
+            <span className="big" style={{ color: "var(--k-plum)" }}>{health.label}</span><b>{health.title}</b><small>{health.line}</small>
           </Crossing>}
         <Crossing kind="kakejiku" className="status-card" href="/admin/infrastructure" style={{ background: "var(--k-container)" }}>
           <span className="big" style={{ color: "var(--k-plum)" }}>{live}</span><b>Connectivity</b><small>{tunnels.length ? `${connected} of ${tunnels.length} connection${tunnels.length === 1 ? "" : "s"} connected` : "No public connections"}</small>

@@ -20,6 +20,16 @@
 .k-list > .k-list-row:not(:has(.k-choice)):active { transform: scale(.985); transition: transform var(--k-t-tap); }
 .k-list > div.k-list-row { cursor: default; }
 
+/* A row that unfolds (details > summary.k-list-row): the fold carries the
+   row's tone and corners, and what it holds opens under the row, inside it. */
+.k-list > details { background: var(--k-container); border-radius: var(--k-r-s); transition: background-color var(--k-t-state), border-radius var(--k-t-seat) var(--k-spring); }
+.k-list > details:first-child { border-top-left-radius: var(--k-r-xl); border-top-right-radius: var(--k-r-xl); }
+.k-list > details:last-child { border-bottom-left-radius: var(--k-r-xl); border-bottom-right-radius: var(--k-r-xl); }
+.k-list > details:not([open]):hover { background: var(--k-container-high); border-radius: var(--k-r-l-plus); }
+.k-list > details > summary.k-list-row { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 12px 20px; list-style: none; cursor: pointer; }
+.k-list > details > summary.k-list-row::-webkit-details-marker { display: none; }
+.k-list > details > summary.k-list-row:focus-visible { outline: 2px solid var(--k-primary); outline-offset: -2px; border-radius: inherit; }
+
 /* A row that is a form's only button (sign out). */
 .k-list > form > button.k-list-row { width: 100%; border: 0; font: inherit; text-align: left; color: inherit; border-radius: var(--k-r-s) var(--k-r-s) var(--k-r-xl) var(--k-r-xl); }
 .k-list > form:only-child > button.k-list-row { border-radius: var(--k-r-xl); }

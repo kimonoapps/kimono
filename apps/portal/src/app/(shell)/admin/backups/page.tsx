@@ -9,7 +9,7 @@ import { scanAppDefinitions } from "@/lib/definitions";
 import { backupCatalog } from "@/lib/backup-catalog";
 import { appBackupSelection, readBackupConfig, readBackupStatus, requestBackup, saveBackups } from "@/lib/backups";
 import { redirect } from "next/navigation";
-import { backupHealth, RestoreSheet, StorageSheet, when } from "./machinery";
+import { ACTION, ago, backupHealth, duration, reasonFor, RestoreSheet, runsOf, short, size, StorageSheet } from "./machinery";
 import { BackupRefresh } from "./refresh";
 
 export const metadata = { title: "Backups · Admin" };
@@ -27,12 +27,16 @@ async function requireAdmin() {
  * card you rarely touch; changing them and restoring open as sheets, because
  * they're occasional, careful tasks. What each app keeps is chosen on its page.
  */
-export default async function BackupsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; queued?: string; sheet?: string }> }) {
+export default async function BackupsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; queued?: string; sheet?: string; runs?: string }> }) {
   const session = await requireAdmin();
   const [settings, scan, config, status, query] = await Promise.all([getPlatformSettings(), scanAppDefinitions(), readBackupConfig(), readBackupStatus(), searchParams]);
   const catalog = backupCatalog(settings, scan.definitions);
   const registry = new Map(appRegistry(settings, scan.definitions).map(app => [app.id, app]));
-  const health = backupHealth(config, status);
+  const names = new Map(Object.values(settings.apps).map((app) => [app.id, registry.get(app.id)?.name || app.name]));
+  const now = Date.now();
+  const health = backupHealth(config, status, names, now);
+  const runs = runsOf(status);
+  const shownRuns = query.runs === "all" ? runs : runs.slice(0, 8);
   const order = ["problem", "private", "disabled"];
 
   const cards = Object.values(settings.apps).filter((app) => app.definitionId !== "kimono-portal").map((app) => {
@@ -80,15 +84,14 @@ export default async function BackupsPage({ searchParams }: { searchParams: Prom
   const busy = status?.state === "running";
   const ready = Boolean(config?.recoverySaved) && !busy;
   const hero = {
-    running: { background: "var(--k-tertiary-container)", color: "var(--k-on-tertiary-container)", ink: TINT.moss, icon: "check" as const, title: busy ? "Backing up now" : "Nightly, and up to date" },
-    wants: { background: "var(--k-primary-container)", color: "var(--k-on-primary-container)", ink: TINT.suo, icon: "bell" as const, title: "Backups need you" },
-    private: { background: "var(--k-container)", color: "var(--k-on-surface)", ink: TINT.plum, icon: "archive" as const, title: config?.recoverySaved ? "Paused" : "Save the recovery kit" },
-    quiet: { background: "var(--k-container)", color: "var(--k-on-surface)", ink: TINT.plum, icon: "cloud" as const, title: "Not set up yet" },
+    running: { background: "var(--k-tertiary-container)", color: "var(--k-on-tertiary-container)", ink: TINT.moss, icon: "check" as const },
+    wants: { background: "var(--k-primary-container)", color: "var(--k-on-primary-container)", ink: TINT.suo, icon: "bell" as const },
+    private: { background: "var(--k-container)", color: "var(--k-on-surface)", ink: TINT.plum, icon: "archive" as const },
+    quiet: { background: "var(--k-container)", color: "var(--k-on-surface)", ink: TINT.plum, icon: "cloud" as const },
   }[health.state];
-  const lastLine = config ? [`Last upload ${when(status?.lastSuccess) || "never"}`, health.state === "running" ? health.line : null, status?.lastCheck ? `checked ${when(status.lastCheck)}` : null].filter(Boolean).join(" · ") : health.line;
   const heroCard = <div className="hero backup-hero" style={{ background: hero.background, color: hero.color }}>
     <InkBlot tint={hero.ink} seed={`backup-${health.state}`} strong><LineIcon name={hero.icon} /></InkBlot>
-    <span><h2 style={{ color: hero.color }}>{hero.title}</h2><p>{health.state === "running" ? lastLine : health.line}</p></span>
+    <span><h2 style={{ color: hero.color }}>{health.title}</h2><p>{health.line}</p>{"sub" in health && health.sub ? <p className="hero-sub">{health.sub}</p> : null}</span>
   </div>;
 
   return <AppShell user={session.user} brandColors={settings.brand.colors} active="admin">
@@ -108,6 +111,31 @@ export default async function BackupsPage({ searchParams }: { searchParams: Prom
       {health.state === "running" || health.state === "wants" ? <InkCard colour={hero.ink} seed="backup-hero">{heroCard}</InkCard> : heroCard}
 
       <div className="cols backup-cols">
+        <div className="stack">
+          {config ? <div><div className="label">Recent runs</div>
+            {shownRuns.length ? <div className="k-list">
+              {shownRuns.map((run) => {
+                const what = run.action === "backup" ? run.trigger === "schedule" ? "Nightly backup" : "Backup you started" : ACTION[run.action];
+                const failed = run.outcome === "failed" || run.outcome === "interrupted";
+                const label = run.outcome === "running" ? "Running" : run.outcome === "ok" ? "Done" : run.outcome === "interrupted" ? "Stopped" : run.attempts && run.attempts > 1 ? `Failed ${run.attempts}×` : "Failed";
+                const facts = failed ? reasonFor(run, names) : [run.outcome === "running" ? `started ${ago(run.startedAt, now)}` : duration(run.startedAt, run.finishedAt), run.bytes ? `${size(run.bytes)}${run.added ? `, ${size(run.added)} new` : ""}` : null].filter(Boolean).join(" · ");
+                const row = <>
+                  <span className="k-list-text"><b>{short(run.startedAt)}</b><small>{what}{facts ? ` · ${facts}` : ""}</small></span>
+                  <span className={run.outcome === "ok" || run.outcome === "running" ? "k-ink-dot k-running" : "k-ink-dot k-wants"}>{label}</span>
+                </>;
+                const key = `${run.startedAt}-${run.action}`;
+                return failed && (run.message || run.detail) ? <details className="run-row" key={key}>
+                  <summary className="k-list-row">{row}</summary>
+                  <div className="run-why">
+                    {run.attempts && run.attempts > 1 ? <p>Tried {run.attempts} times, last {short(run.finishedAt)}.</p> : null}
+                    {run.message ? <p>{run.message}</p> : null}
+                    {run.detail ? <pre>{run.detail}</pre> : null}
+                  </div>
+                </details> : <div className="k-list-row" key={key}>{row}</div>;
+              })}
+            </div> : <p className="lead">Runs appear here after the first backup.</p>}
+            {query.runs !== "all" && runs.length > shownRuns.length ? <Crossing kind="kakejiku" className="txt runs-more" href="/admin/backups?runs=all">See all {runs.length}</Crossing> : null}
+          </div> : null}
         <div><div className="label">{config ? `Apps · ${protectedCount} of ${cards.length} protected` : "Apps · nothing kept yet"}</div>
           <div className="k-list">
             {cards.map((card) => <Crossing className="k-list-row" kind="kakejiku" href={`/admin/apps/${card.id}?view=backups`} key={card.id}>
@@ -116,13 +144,15 @@ export default async function BackupsPage({ searchParams }: { searchParams: Prom
               <span className={card.dot}>{card.label}</span>
             </Crossing>)}
           </div></div>
+        </div>
         <div className="stack"><div className="label">Where and when</div>
           <div className="card backup-where">
             {config ? <>
               <div className="where-row"><InkBlot tint={TINT.secondary} seed="b2"><LineIcon name="cloud" /></InkBlot><span><b>Backblaze B2</b><small><code>{config.bucket}</code> · folder <code>{config.prefix}</code></small></span><Crossing kind="kakejiku" className="txt" href="/admin/backups?sheet=storage">Change</Crossing></div>
               <div className="where-row"><span><b>{config.enabled ? `Nightly at ${String(config.hourUTC).padStart(2, "0")}:00 UTC` : "Schedule paused"}</b><small>Keeps {config.daily} daily, {config.weekly} weekly, {config.monthly} monthly</small></span><span className={config.enabled ? "k-ink-dot k-running" : "k-ink-dot"}>{config.enabled ? "On" : "Paused"}</span></div>
               <div className="where-row"><span><b>Recovery kit</b><small>{config.recoverySaved ? "Stored off this server" : "Not confirmed yet; nothing runs until it is"}</small></span>{config.recoverySaved ? <span className="chip t-ter">Saved</span> : <Crossing kind="kakejiku" className="txt" href="/admin/backups?sheet=storage">Confirm</Crossing>}</div>
-              <form action={run} className="where-row"><span><b>Stored data</b><small>{status?.lastCheck ? `Last checked ${when(status.lastCheck)}` : "Never checked"}</small></span><button className="txt" name="action" value="check" type="submit" disabled={!ready}>Check now</button></form>
+              <div className="where-row"><span><b>Copies kept</b><small>{status?.snapshots?.length ? `${status.snapshots.length} · newest ${short(status.snapshots[0].time)} · oldest ${short(status.snapshots[status.snapshots.length - 1].time)}` : "None yet"}</small></span><Crossing kind="kakejiku" className="txt" href="/admin/backups?sheet=restore">Restore</Crossing></div>
+              <form action={run} className="where-row"><span><b>Stored data</b><small>{status?.lastCheck ? `Last checked ${ago(status.lastCheck, now)}, ${short(status.lastCheck)}` : "Never checked"}</small></span><button className="txt" name="action" value="check" type="submit" disabled={!ready}>Check now</button></form>
             </> : <>
               <p className="lead">Kimono keeps nightly, encrypted copies in a Backblaze B2 bucket you own.</p>
               <Crossing kind="kakejiku" className="k-seal" href="/admin/backups?sheet=storage">Set up storage</Crossing>

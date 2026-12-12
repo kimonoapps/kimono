@@ -21,6 +21,13 @@ export type BackupStatus = {
   lastSuccess?: string; lastAttempt?: string; lastCheck?: string; restorePath?: string;
   overdue?: boolean;
   snapshots?: Array<{ id: string; time: string; summary?: { total_bytes_processed?: number } }>;
+  runs?: BackupRun[];
+};
+/** One operation, newest first; repeated identical failures arrive folded with attempts. */
+export type BackupRun = {
+  action: "backup" | "check" | "restore"; trigger: "schedule" | "manual";
+  startedAt: string; finishedAt?: string; outcome: "running" | "ok" | "failed" | "interrupted";
+  message?: string; detail?: string; attempts?: number; snapshot?: string; bytes?: number; added?: number; items?: number;
 };
 export async function readBackupConfig(): Promise<BackupConfig | null> {
   try { return JSON.parse(await readFile(join(backupDir, "config.json"), "utf8")); }

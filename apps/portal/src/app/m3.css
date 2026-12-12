@@ -328,6 +328,11 @@ label.opt { margin: 0; }
 .backup-hero .k-ink-blot .line-icon { width: 30px; height: 30px; }
 .backup-cols { margin-top: 6px; }
 .backup-cols .label { margin-left: 20px; }
+.backup-hero .hero-sub { margin-top: 6px; opacity: .8; font-size: 14px; }
+.run-why { display: grid; gap: 8px; padding: 0 20px 18px; }
+.run-why p { margin: 0; font-size: 14px; color: var(--k-on-surface-variant); }
+.run-why pre { margin: 0; padding: 12px 14px; border-radius: var(--k-r-m, 12px); background: var(--k-container-high); color: var(--k-on-surface); font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; }
+.runs-more { display: inline-block; margin: 10px 0 0 20px; }
 .backup-where { gap: 18px; }
 .where-row { display: flex; align-items: center; gap: 14px; margin: 0; }
 .where-row > span:not([class]) { flex: 1; display: grid; gap: 2px; min-width: 0; }
