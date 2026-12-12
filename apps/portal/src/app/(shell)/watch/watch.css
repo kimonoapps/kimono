@@ -739,7 +739,7 @@
 .kw .kw-set-group small{font-size:13px;color:var(--k-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kw .kw-set-group .kw-set-chev{width:18px;height:18px;opacity:0;color:var(--k-faint);transition:opacity var(--k-t-state)}
 .kw .kw-set-pane{min-width:0;padding:4px 0 24px;animation:kw-unfold var(--k-t-seat) var(--k-ease-settle) both}
-.kw .kw-set-pane h2{margin:0 0 6px;font-family:var(--k-face-headline);font-weight:var(--k-weight-headline);font-size:24px}
+.kw .kw-set-pane h2{margin:0 0 6px;font-family:var(--k-face-title);font-weight:var(--k-weight-title);font-size:24px}
 .kw .kw-set-pane .kw-set-row + .kw-set-row{border-top:1px solid var(--k-container-highest)}
 .kw .kw-set-back{display:none}
 .kw .kw-set-me-pane{display:none}

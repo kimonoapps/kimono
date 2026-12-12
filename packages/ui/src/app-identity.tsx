@@ -2,7 +2,7 @@
 
 import { type CSSProperties, type ReactNode } from "react";
 import { accentRamp } from "./accent";
-import { BloomMark } from "./bloom";
+import { BloomMark, DrawnInk } from "./bloom";
 import { Glyph, type GlyphName } from "./glyphs";
 import { cx } from "./cx";
 
@@ -65,7 +65,7 @@ export function AppLockup({ identity, className }: { identity: AppIdentity; clas
     aria-label={`Kimono ${identity.name}`}
   >
     <span className="k-app-lockup-mark"><AppBloom identity={identity} size="mark" /></span>
-    <span className="k-app-lockup-word">kimono</span>
+    <DrawnInk /><span className="k-app-lockup-word k-drawn">kimono</span>
     <b className="k-app-lockup-name">{identity.name}</b>
   </span>;
 }

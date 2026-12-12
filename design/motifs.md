@@ -102,6 +102,16 @@ timestamps or a changelog.
 
 Every rejected specimen lands here with its reason, and is never proposed again.
 
+- **Hina Mincho, and any second title face** (sheet 15, closed 2026-12-11).
+  Removed. Titles stay Shippori Mincho at its one weight; Kaisei Tokumin and
+  Zen Old Mincho had already lost. What the sheet was after is met two other
+  ways: a section's heading under a title is the reading face in bold (the
+  title role), and the "kimono" wordmark carries a small drawn filter
+  (`DrawnInk` in `bloom.tsx`) so the hand shows in the logo and nowhere else.
+- **Bold titles, and a weight ramp for display type** (sheet 15, 2026-12-08).
+  "Overbolding everything": titles stay one regular weight. A page's title or
+  a welcome line is a title, not a heading, and keeps the title face.
+
 - **Google Sans Flex, or any of Google's own faces** (type, 2026-10-31). The
   owner wants Kimono to keep an identity of its own; Material's structure and
   motion can be borrowed, its typeface cannot.

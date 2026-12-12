@@ -67,6 +67,10 @@
 .sakura-mon-collar { fill: var(--k-lift); stroke: var(--k-lift); stroke-width: 1.5; stroke-linejoin: round; }
 .sakura-mon-dot { fill: var(--k-suo); }
 
+/* The wordmark is drawn: bloom.tsx's DrawnInk bends its strokes. */
+.k-drawn { filter: url(#k-drawn); }
+.k-drawn-defs { position: absolute; width: 0; height: 0; pointer-events: none; }
+
 .kimono-mark { display: inline-flex; align-items: center; gap: 10px; }
 .kimono-mark-symbol { width: 40px; height: 40px; display: grid; place-items: center; color: var(--k-plum); }
 .kimono-mark-symbol img { width: 100%; height: 100%; display: block; object-fit: contain; }

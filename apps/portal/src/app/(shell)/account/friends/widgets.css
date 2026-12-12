@@ -213,7 +213,7 @@ a.wg-card:hover, .wg-card:hover { transform: translateY(-3px); box-shadow: 0 14p
 
 .wg-gallery { display: grid; gap: 18px; }
 /* The shelf's colour, lifted toward the sheet's own ink so it reads on a dark ground and a light one. */
-.wg-shelf h3 { margin: 0 0 8px; font: var(--k-weight-headline) 18px/24px var(--k-face-headline); color: color-mix(in srgb, var(--wg-shelf) 42%, var(--k-on-surface)); }
+.wg-shelf h3 { margin: 0 0 8px; font: var(--k-weight-title) 18px/24px var(--k-face-title); color: color-mix(in srgb, var(--wg-shelf) 42%, var(--k-on-surface)); }
 .wg-shelf-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .wg-pick { display: grid; align-content: start; justify-items: start; gap: 4px; padding: 8px; border: 0; border-radius: var(--k-r-l); background: none; color: var(--k-on-surface); text-align: left; cursor: pointer; transition: background var(--k-t-state), transform var(--k-t-fold) var(--k-spring); }
 .wg-pick:hover { background: var(--k-container-highest); transform: translateY(-2px); }

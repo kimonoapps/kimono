@@ -340,7 +340,7 @@
 
 .k-display { margin: 0; font: var(--k-weight-name) clamp(34px, 4.6vw, 46px)/1.08 var(--k-face-name); letter-spacing: -.015em; color: var(--k-plum); }
 .k-title { margin: 0; font: var(--k-weight-headline) 40px/1.1 var(--k-face-headline); letter-spacing: -.015em; color: var(--k-plum); }
-.k-heading { margin: 0; font: var(--k-weight-headline) 28px/1.2 var(--k-face-headline); letter-spacing: -.01em; color: var(--k-plum); }
+.k-heading { margin: 0; font: var(--k-weight-title) 28px/1.2 var(--k-face-title); letter-spacing: -.01em; color: var(--k-plum); }
 .k-label { font: var(--k-weight-label) 13px/16px var(--k-face-label); letter-spacing: .03em; color: var(--k-on-surface-variant); }
 .k-caption { font: var(--k-weight-caption) 12.5px/18px var(--k-face-caption); color: var(--k-on-surface-variant); }
 

@@ -13,7 +13,7 @@ export default function PrivacyPage() {
     <p>Ask whoever invited you to Kimono.</p>
     <style>{`.privacy { max-width: 640px; margin: 0 auto; padding: 56px 20px 80px; color: var(--k-on-surface); }
 .privacy h1 { font: var(--k-weight-headline) 40px/1.1 var(--k-face-headline); margin: 0 0 24px; }
-.privacy h2 { font: var(--k-weight-headline) 22px/1.3 var(--k-face-headline); margin: 32px 0 8px; }
+.privacy h2 { font: var(--k-weight-title) 22px/1.3 var(--k-face-title); margin: 32px 0 8px; }
 .privacy p { font: var(--k-weight-body) 16px/1.6 var(--k-face-body); color: var(--k-on-surface-variant); margin: 0 0 12px; }`}</style>
   </main>;
 }

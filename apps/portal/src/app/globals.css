@@ -306,7 +306,7 @@ code, pre, kbd { font-family: var(--k-face-mono); font-variant-numeric: tabular-
 .connectivity-workspace { padding: var(--k-space-1) 0 var(--k-space-7); }
 .workspace-section-heading { display: flex; align-items: end; justify-content: space-between; gap: var(--k-space-5); margin-top: var(--k-space-6); padding-bottom: var(--k-space-4); }
 .workspace-section-heading:first-child { margin-top: var(--k-space-2); }
-.workspace-section-heading h2 { margin: 0 0 var(--k-space-1); color: var(--k-plum); font: var(--k-weight-headline) 28px/1.2 var(--k-face-headline); letter-spacing: -.01em; }
+.workspace-section-heading h2 { margin: 0 0 var(--k-space-1); color: var(--k-plum); font: var(--k-weight-title) 28px/1.2 var(--k-face-title); letter-spacing: -.01em; }
 .workspace-section-heading p { margin: 0; color: var(--k-ink-soft); font-size: 14px; }
 .workspace-section-heading > span { color: var(--k-ink-soft); font: var(--k-weight-mono) 13px/1 var(--k-face-mono); }
 .connection-tray { margin-bottom: var(--k-space-5); }

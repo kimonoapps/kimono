@@ -77,12 +77,30 @@ export function KimonoBranch({ className = "", fine = false }: { className?: str
   );
 }
 
+/**
+ * The hand in the wordmark: a slow wobble along the strokes and a little grit
+ * at their edges, so the word looks written rather than set. One filter, used
+ * by every "kimono" (`.k-drawn`); the letters stay text.
+ */
+export function DrawnInk() {
+  return (
+    <svg className="k-drawn-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <filter id="k-drawn" x="-5%" y="-15%" width="110%" height="130%" colorInterpolationFilters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035 0.06" numOctaves="2" seed="7" result="wobble" />
+        <feDisplacementMap in="SourceGraphic" in2="wobble" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="bent" />
+        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="3" result="grit" />
+        <feDisplacementMap in="bent" in2="grit" scale="0.8" xChannelSelector="G" yChannelSelector="R" />
+      </filter>
+    </svg>
+  );
+}
+
 /** The product lockup: the mark, and the name beside it. */
 export function KimonoMark({ compact = false }: { compact?: boolean }) {
   return (
     <span className={cx("kimono-mark", compact && "kimono-mark-compact")} aria-label="Kimono">
       <span className="kimono-mark-symbol"><KimonoBranch /></span>
-      {!compact ? <span className="kimono-mark-word">kimono</span> : null}
+      {!compact ? <><DrawnInk /><span className="kimono-mark-word k-drawn">kimono</span></> : null}
     </span>
   );
 }

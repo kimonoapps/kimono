@@ -262,7 +262,7 @@ html, body, .app-frame { overflow-x: clip; }
 
 /* ── Home as a dashboard: My apps, the house at a glance, then every app by what it's for ── */
 .home-section { margin-bottom: 26px; }
-.home-section-title { margin: 0 0 14px 6px; font: var(--k-weight-headline) 24px/1.2 var(--k-face-headline); color: var(--k-plum); }
+.home-section-title { margin: 0 0 14px 6px; font: var(--k-weight-title) 24px/1.2 var(--k-face-title); color: var(--k-plum); }
 .home-section .app-tiles { margin-bottom: 0; }
 .home-empty { margin: 0 6px; color: var(--k-on-surface-variant); }
 .app-tile.is-dragging { opacity: .45; }
@@ -274,7 +274,7 @@ html, body, .app-frame { overflow-x: clip; }
 .home-glance { border-radius: var(--k-r-xl); background: var(--k-container); padding: 6px 6px 8px; }
 .home-glance-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px 8px; border-radius: var(--k-r-l-plus); color: inherit; text-decoration: none; }
 .home-glance-head .k-app-bloom { width: 30px; height: 30px; flex: none; }
-.home-glance-head h2 { margin: 0; flex: 1; font: var(--k-weight-headline) 21px/1.2 var(--k-face-headline); color: var(--k-plum); }
+.home-glance-head h2 { margin: 0; flex: 1; font: var(--k-weight-title) 21px/1.2 var(--k-face-title); color: var(--k-plum); }
 .home-glance-note { font: var(--k-weight-label) 13px/1 var(--k-face-label); color: color-mix(in srgb, var(--k-suo) var(--k-tint), var(--k-night-ink)); }
 .home-glance-head:hover h2 { color: color-mix(in srgb, var(--k-suo) var(--k-tint), var(--k-night-ink)); }
 .home-glance-lines { display: grid; }
