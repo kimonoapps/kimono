@@ -191,15 +191,27 @@ fun main(args: Array<String>) {
     val startTv = "--tv" in args
     if (startTv) App.services.setTv(true)
 
-    /* KIMONO_PAD_TEST=right,right,wait,select: presses fed through the controller's path a few seconds in (wait is a second's pause), for trying it without one. */
-    System.getenv("KIMONO_PAD_TEST")?.split(',')?.map { it.trim() }?.let { steps ->
+    /*
+     * KIMONO_PAD_TEST=right,right,wait,select: presses fed through the controller's path a few seconds in (wait is a
+     * second's pause), for trying it without one. KIMONO_PAD_TEST=@/some/file: presses read from that file as lines
+     * are added to it, so each can be chosen after looking at what the last one did.
+     */
+    System.getenv("KIMONO_PAD_TEST")?.let { spec ->
+        fun press(step: String) {
+            val k = PadKey.entries.firstOrNull { it.name.equals(step.trim(), true) }
+            if (k == null) { Thread.sleep(1000); return }
+            javax.swing.SwingUtilities.invokeAndWait { send(k, true) }; Thread.sleep(80); javax.swing.SwingUtilities.invokeAndWait { send(k, false) }; Thread.sleep(400)
+        }
         Thread {
-            Thread.sleep(4000)
-            for (step in steps) {
-                val k = PadKey.entries.firstOrNull { it.name.equals(step, true) }
-                if (k == null) { Thread.sleep(1000); continue }
-                javax.swing.SwingUtilities.invokeAndWait { send(k, true) }; Thread.sleep(80); javax.swing.SwingUtilities.invokeAndWait { send(k, false) }; Thread.sleep(700)
-            }
+            if (spec.startsWith("@")) {
+                val file = java.io.File(spec.drop(1))
+                var done = 0
+                while (true) {
+                    val lines = runCatching { file.readLines() }.getOrDefault(emptyList())
+                    while (done < lines.size) lines[done++].split(',').filter { it.isNotBlank() }.forEach(::press)
+                    Thread.sleep(150)
+                }
+            } else { Thread.sleep(4000); spec.split(',').forEach { press(it); Thread.sleep(300) } }
         }.apply { isDaemon = true }.start()
     }
 
