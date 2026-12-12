@@ -28,6 +28,9 @@
 .k-list > details:not([open]):hover { background: var(--k-container-high); border-radius: var(--k-r-l-plus); }
 .k-list > details > summary.k-list-row { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 12px 20px; list-style: none; cursor: pointer; }
 .k-list > details > summary.k-list-row::-webkit-details-marker { display: none; }
+/* It says it unfolds: a chevron at the row's end, turned over once open. */
+.k-list > details > summary.k-list-row::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px 3px; border-right: 2px solid var(--k-on-surface-variant); border-bottom: 2px solid var(--k-on-surface-variant); rotate: 45deg; transition: rotate var(--k-t-state), translate var(--k-t-state); }
+.k-list > details[open] > summary.k-list-row::after { rotate: 225deg; translate: 0 5px; }
 .k-list > details > summary.k-list-row:focus-visible { outline: 2px solid var(--k-primary); outline-offset: -2px; border-radius: inherit; }
 
 /* A row that is a form's only button (sign out). */

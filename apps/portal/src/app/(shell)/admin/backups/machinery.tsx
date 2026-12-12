@@ -49,6 +49,11 @@ export function runsOf(status: BackupStatus | null): BackupRun[] {
   return runs;
 }
 
+/** "immich/thumbnails" as a person would say it: Immich's thumbnails. */
+export function itemsNamed(ids: string[], names: Map<string, string>) {
+  return ids.map((id) => { const [app, item] = id.split("/"); return `${names.get(app) || app}’s ${(item || "").replace(/-/g, " ")}`; }).join(", ");
+}
+
 /** Why a run failed, in plain words. The tools' own output stays in the fold. */
 export function reasonFor(run: BackupRun, names: Map<string, string>) {
   if (run.outcome === "interrupted") return "Stopped partway, probably by a server restart or update.";
@@ -64,7 +69,10 @@ export function reasonFor(run: BackupRun, names: Map<string, string>) {
   if (/data volume is unavailable|source volume does not exist/.test(text)) return `${what}’s data isn’t there. The app may never have been started.`;
   if (/expected one running/.test(text)) return `${what} isn’t running, so its database couldn’t be exported.`;
   if (/export failed/.test(text)) return `${what} couldn’t be exported.`;
-  if (/no longer declared/.test(text)) return "Something chosen for backup no longer exists in its app. Open that app’s backups and save.";
+  if (/no longer declared/.test(text)) {
+    const gone = /selected backup item (.+?) is no longer declared/.exec(message)?.[1].split(/,\s*/) ?? [];
+    return gone.length ? `Chosen for backup, but gone from its app: ${itemsNamed(gone, names)}. Remove it and the rest backs up.` : "Something chosen for backup no longer exists in its app. Remove it and the rest backs up.";
+  }
   if (/no backup items are selected/.test(text)) return "Nothing is chosen to back up.";
   if (/retention failed/.test(text)) return "The copy was saved, but old copies couldn’t be cleared out.";
   if (/integrity check failed/.test(text)) return run.action === "check" ? "Some stored data failed its check." : "The copy was saved, but stored data failed its check.";

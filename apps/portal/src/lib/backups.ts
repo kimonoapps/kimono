@@ -28,6 +28,8 @@ export type BackupRun = {
   action: "backup" | "check" | "restore"; trigger: "schedule" | "manual";
   startedAt: string; finishedAt?: string; outcome: "running" | "ok" | "failed" | "interrupted";
   message?: string; detail?: string; attempts?: number; snapshot?: string; bytes?: number; added?: number; items?: number;
+  /** Chosen items their apps no longer offer, which the run left out. */
+  skipped?: string[];
 };
 export async function readBackupConfig(): Promise<BackupConfig | null> {
   try { return JSON.parse(await readFile(join(backupDir, "config.json"), "utf8")); }
@@ -95,6 +97,21 @@ export async function saveBackups(form: FormData) {
   await publishDesiredState(settings);
   await atomic("config.json", config);
   if (destinationChanged) await atomic("status.json", { state: "ready", message: "Storage settings changed. Save the updated recovery kit, then run a backup or integrity check.", updatedAt: new Date().toISOString() });
+}
+/** Chosen items whose app is on but no longer offers them: nothing can be exported for these. */
+export function goneBackupItems(config: BackupConfig | null, catalog: BackupItem[]) {
+  if (!config) return [];
+  const known = new Set(catalog.map((item) => item.id));
+  return Object.entries(config.items).filter(([id, on]) => on && config.apps[id.split("/")[0]] && !known.has(id)).map(([id]) => id).sort();
+}
+/** Drops every choice that isn't in the catalog any more, keeping the rest as chosen. */
+export async function forgetGoneBackupItems() {
+  const previous = await readBackupConfig();
+  if (!previous) return;
+  const settings = await getPlatformSettings();
+  const { definitions, errors } = await scanAppDefinitions();
+  if (errors.length) throw new Error(`Fix application definition errors first: ${errors.join("; ")}`);
+  await atomic("config.json", { ...previous, ...selectionFor(backupCatalog(settings, definitions), previous) });
 }
 /** One app's switch and items, changed from its own page. Storage must exist first. */
 export async function saveAppBackups(appId: string, form: FormData) {
