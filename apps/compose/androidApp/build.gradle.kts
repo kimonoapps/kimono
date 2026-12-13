@@ -10,6 +10,8 @@ val kimonoKey = File(System.getProperty("user.home"), ".config/kimono/android-re
 val kimonoKeyPassword = File(kimonoKey.parentFile, "android-release.password").takeIf { it.exists() }?.readText()?.trim()
 /* -PkimonoLocalTest lets a test build reach a Portal on this machine over http. */
 val localTest = providers.gradleProperty("kimonoLocalTest").isPresent
+/* Discord's Social SDK when it's been fetched (scripts/discord-sdk.sh): Discord sign-in for your status; else only through the Discord app (:discord). */
+val discordSdk = rootProject.findProject(":discordSdk") != null
 
 android {
     namespace = "app.kimono.android"
@@ -40,11 +42,12 @@ android {
         }
     }
     buildFeatures { compose = true }
+    sourceSets.getByName("main").kotlin.directories.add(if (discordSdk) "src/discordSdk/kotlin" else "src/discordApp/kotlin")
 }
 
 dependencies {
     implementation(project(":shared"))
-    implementation(project(":discord"))
+    implementation(project(if (discordSdk) ":discordSdk" else ":discord"))
     implementation(libs.activity.compose)
     implementation(libs.browser)
     implementation(libs.work)

@@ -1,0 +1,8 @@
+# Discord's Social SDK for the iPhone app's Discord sign-in, included by project.yml when it's
+# been fetched (scripts/discord-sdk.sh sets nothing; generate with KIMONO_DISCORD_SDK=true, as
+# scripts/xcodegen.sh does by itself).
+targets:
+  Kimono:
+    dependencies:
+      - framework: ../vendor/discord-social-sdk/ios/discord_partner_sdk.xcframework
+        embed: true

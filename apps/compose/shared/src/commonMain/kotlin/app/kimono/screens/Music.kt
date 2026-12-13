@@ -643,20 +643,26 @@ fun MusicHistoryScreen(player: MusicPlayer, go: MusicGo, back: () -> Unit) {
     SongList(player, "History", tracks, problem, QueueSource("history", "all", "History"), go, back, "What you play shows up here.") { tries++ }
 }
 
-/** Your Discord status showing the song you're playing, where the Discord app is on the phone. */
+/** Your Discord status showing the song you're playing; signs in with Discord first where that's needed. */
 @Composable
 private fun DiscordRow(discord: app.kimono.music.DiscordStatus) {
     val on = discord.on.collectAsState().value
+    val signedIn = discord.signedIn.collectAsState().value
+    val busy = discord.busy.collectAsState().value
     androidx.compose.foundation.layout.Row(
-        Modifier.fillMaxWidth().clickable { discord.turn(!on) }.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 14.dp),
+        Modifier.fillMaxWidth().clickable(enabled = !busy) { discord.turn(!on) }.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
     ) {
         androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
             Text("Show on Discord", style = MaterialTheme.typography.bodyLarge)
             Text("Your status says what you're playing", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (signedIn == true) Text(
+                "Disconnect Discord", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 6.dp).clickable { discord.signOut() },
+            )
         }
         androidx.compose.material3.Switch(
-            checked = on, onCheckedChange = { discord.turn(it) },
+            checked = on, onCheckedChange = { discord.turn(it) }, enabled = !busy,
             colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.primary, checkedThumbColor = MaterialTheme.colorScheme.surfaceContainerLow, uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh, uncheckedThumbColor = MaterialTheme.colorScheme.outline, uncheckedBorderColor = MaterialTheme.colorScheme.outline),
         )
     }

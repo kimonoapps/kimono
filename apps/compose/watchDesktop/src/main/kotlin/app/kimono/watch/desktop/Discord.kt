@@ -62,7 +62,12 @@ class DesktopDiscord : WatchDiscord {
                     put("start", start!!)
                     if (it.duration > 0) put("end", start + (it.duration * 1000).toLong())
                 }
-                it.art?.takeIf { a -> a.startsWith("https://") }?.let { a -> putJsonObject("assets") { put("large_image", a); put("large_text", it.title.pad()) } }
+                /* Watch's logo, an art asset in Kimono's Discord application: a badge on the poster, or the picture without one. */
+                val art = it.art?.takeIf { a -> a.startsWith("https://") }
+                putJsonObject("assets") {
+                    if (art != null) { put("large_image", art); put("large_text", it.title.pad()); put("small_image", "watch"); put("small_text", "Kimono Watch") }
+                    else { put("large_image", "watch"); put("large_text", "Kimono Watch") }
+                }
             }
         }
         val l = link ?: connect() ?: return

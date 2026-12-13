@@ -84,7 +84,8 @@ object WatchIos {
         this.host = host
         val toasts = Toasts()
         /* A party's live channel pings every 10 s: reads may wait up to 40 s. */
-        val accounts = Accounts(IosKeeper(host), HttpClient(Darwin) {
+        val keeper = IosKeeper(host)
+        val accounts = Accounts(keeper, HttpClient(Darwin) {
             install(HttpTimeout) { socketTimeoutMillis = 40_000; connectTimeoutMillis = 20_000 }
         })
         /* On mobile data a phone counts as a device of its own, with its own quality (Settings). */
@@ -93,7 +94,9 @@ object WatchIos {
         services = WatchServices(accounts, api, toasts, downloads, tv = false, preview = IosPreview(host, api),
             deviceId = deviceId, cellular = true, openUrl = host::openUrl,
             version = (platform.Foundation.NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String).orEmpty(),
-            reducedMotion = { platform.UIKit.UIAccessibilityIsReduceMotionEnabled() })
+            reducedMotion = { platform.UIKit.UIAccessibilityIsReduceMotionEnabled() },
+            /* "Watching …" on Discord, signed in with Discord: only in a build with the SDK (scripts/discord-sdk.sh). */
+            discord = app.kimono.presence.iosDiscordSdk?.let { app.kimono.watch.WatchDiscordPresence(it, keeper::read, keeper::keep) })
         downloads.prefs = services.prefs
         val launcher = object : PlayerLauncher {
             override fun play(titleId: String, season: Int?, episode: Int?) = openPlayer(PlayerStart(titleId, season, episode))

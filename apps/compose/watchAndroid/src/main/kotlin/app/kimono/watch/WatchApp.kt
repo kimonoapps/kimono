@@ -70,7 +70,7 @@ class WatchApp : Application() {
                 }.getOrNull()
             },
             /* Not on a TV: Discord isn't on them. */
-            discord = if (tv) null else AndroidWatchDiscord(this).takeIf { it.installed })
+            discord = if (tv) null else makeWatchDiscord(this, AndroidKeeper(this)))
     }
 
     private fun onMobileData(): Boolean {

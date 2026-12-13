@@ -37,6 +37,8 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            /* Your Discord status, with its Discord sign-in; the iPhone's SDK is compiled in there when it's been fetched. */
+            api(project(":discordPresence"))
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
