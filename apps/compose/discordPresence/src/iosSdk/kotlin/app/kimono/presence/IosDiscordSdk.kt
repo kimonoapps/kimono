@@ -1,6 +1,6 @@
 @file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
 
-package app.kimono.ios
+package app.kimono.presence
 
 import app.kimono.discord.sdk.kd_clear
 import app.kimono.discord.sdk.kd_connect
@@ -10,18 +10,13 @@ import app.kimono.discord.sdk.kd_run
 import app.kimono.discord.sdk.kd_show
 import app.kimono.discord.sdk.kd_sign_in
 import app.kimono.discord.sdk.kd_start
-import app.kimono.music.DiscordPresence
-import app.kimono.music.DiscordSdk
-import app.kimono.music.DiscordTokens
-import app.kimono.music.discordExpiry
 import kotlinx.cinterop.StableRef
 import kotlinx.cinterop.asStableRef
 import kotlinx.cinterop.staticCFunction
 import kotlinx.cinterop.toKString
 
-/* Your Discord status on the iPhone: Discord's Social SDK, signed in with Discord (there's no other way on iOS). */
-internal fun makeIosDiscord(platform: app.kimono.data.Platform): app.kimono.music.DiscordStatus? =
-    DiscordPresence(IosDiscordSdk, platform::readKept, platform::keep)
+/** Discord's Social SDK on this iPhone, signed in with Discord (there's no other way on iOS); null in a build without it. */
+val iosDiscordSdk: DiscordSdk? get() = IosDiscordSdk
 
 private typealias TokensDone = (DiscordTokens?, String) -> Unit
 

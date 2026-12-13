@@ -3,9 +3,9 @@ package app.kimono.discordsdk
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import app.kimono.music.DiscordSdk
-import app.kimono.music.DiscordTokens
-import app.kimono.music.discordExpiry
+import app.kimono.presence.DiscordSdk
+import app.kimono.presence.DiscordTokens
+import app.kimono.presence.discordExpiry
 import com.discord.socialsdk.DiscordSocialSdkInit
 
 /** kimono_discord_jni.c: Discord's Social SDK through Kimono's small C layer over it. */

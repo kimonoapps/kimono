@@ -269,7 +269,11 @@ private fun PartBody(part: Part, watch: WatchServices, state: SettingsState, vm:
             Toggle("Share my list and ratings", p.shareTaste, key = "shareTaste") { on -> store.set("shareTaste", on) { it.copy(shareTaste = on) } }
             watch.discord?.let { d ->
                 val on by d.on.collectAsState()
-                Toggle("Show on Discord", on) { d.turn(it) }
+                val signedIn by d.signedIn.collectAsState()
+                val busy by d.busy.collectAsState()
+                Toggle("Show on Discord", on) { if (!busy) d.turn(it) }
+                if (signedIn == true) Text("Disconnect Discord", style = ui(14, FontWeight.Bold, color = Night.blush),
+                    modifier = Modifier.clickableScaleClipped(RoundedCornerShape(8.dp), { d.signOut() }).padding(horizontal = 4.dp, vertical = 8.dp))
             }
         }
         Part.Languages -> {

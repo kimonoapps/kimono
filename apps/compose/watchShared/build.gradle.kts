@@ -56,6 +56,8 @@ kotlin {
             implementation(libs.ktor.core)
             api(libs.serialization.json)
             api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+            /* "Watching …" on Discord with a Discord sign-in; the iPhone's SDK is compiled in there when it's been fetched. */
+            api(project(":discordPresence"))
         }
         androidMain.dependencies {
             implementation(libs.ktor.okhttp)

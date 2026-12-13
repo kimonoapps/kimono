@@ -1,0 +1,9 @@
+# Kimono's C layer over Discord's Social SDK (discordSdk/src/main/cpp), for the iPhone apps (Kimono and Kimono Watch).
+# Its code is compiled in here; the SDK's own framework is linked by each app (iosApp/discord.yml, watchIos/discord.yml).
+package = app.kimono.discord.sdk
+headers = kimono_discord.h
+headerFilter = kimono_discord.h
+
+---
+
+#include "kimono_discord.c"

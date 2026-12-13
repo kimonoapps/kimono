@@ -31,3 +31,8 @@ class AndroidWatchDiscord(context: Context) : WatchDiscord {
 
     private companion object { const val KEY = "on" }
 }
+
+/** Discord status where the Discord app is on this phone (a build without Discord's Social SDK). */
+fun makeWatchDiscord(context: Context, keeper: app.kimono.watch.data.Keeper): WatchDiscord? = AndroidWatchDiscord(context).takeIf { it.installed }
+
+fun attachWatchDiscord(activity: android.app.Activity) {}
