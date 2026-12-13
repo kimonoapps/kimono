@@ -3,7 +3,7 @@
  * drawn again for each size rather than shrunk — the stem and twigs thicken as the
  * square gets smaller.
  * Writes public/brand/favicon.svg, favicon-16/32/48.png, favicon.ico and
- * apple-touch-icon.png. Run after changing the drawing:
+ * apple-touch-icon.png, and the iPhone app's icon. Run after changing the drawing:
  *
  *   node scripts/brand-favicons.mjs
  */
@@ -51,6 +51,9 @@ writeFileSync(join(out, "favicon.svg"), `<!-- Kimono's branch in sakura red, no 
 const icons = { 16: await png("tiny", 16), 32: await png("small", 32), 48: await png("small", 48) };
 for (const [size, data] of Object.entries(icons)) writeFileSync(join(out, `favicon-${size}.png`), data);
 writeFileSync(join(out, "apple-touch-icon.png"), await png("large", 180));
+/* The iPhone app's icon is the same plum branch on paper; iOS wants it opaque. */
+writeFileSync(join(here, "../../compose/iosApp/Kimono/Assets.xcassets/AppIcon.appiconset/icon-1024.png"),
+  await sharp(Buffer.from(svg(drawings.large)), { density: Math.ceil((1024 / 100) * 72 * 4) }).resize(1024, 1024).flatten({ background: GROUND }).png().toBuffer());
 
 /* An .ico is a directory of PNGs. */
 const entries = Object.entries(icons);
