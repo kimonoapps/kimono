@@ -109,7 +109,8 @@ class DiscordPresence(
     override fun update(title: String?, artist: String?, album: String?, cover: String?, playing: Boolean, positionSec: Double, durationSec: Double) =
         show(if (title == null || !playing) null else {
             val start = Clock.System.now().toEpochMilliseconds() - (positionSec * 1000).toLong()
-            Show(2, title, artist, start, if (durationSec > 0) start + (durationSec * 1000).toLong() else 0, cover, album, "music", "Kimono Music")
+            /* Song and artist only, like Spotify's card: Discord prints the album as a third line, often the song's name again. */
+            Show(2, title, artist, start, if (durationSec > 0) start + (durationSec * 1000).toLong() else 0, cover, null, "music", "Kimono Music")
         })
 
     private fun show(next: Show?) {
