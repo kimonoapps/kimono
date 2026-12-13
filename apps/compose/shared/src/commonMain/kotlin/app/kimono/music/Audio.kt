@@ -55,10 +55,20 @@ interface MusicAudioEvents {
 }
 
 /**
- * Your Discord status showing the song you're playing ("Listening to Kimono Music"), through the
- * Discord app on this phone. Off until you turn it on. Only where the Discord app is (Android).
+ * Your Discord status showing the song you're playing ("Listening to …"): through the Discord app
+ * on this phone, or with a Discord sign-in where Discord's SDK is in the build ([DiscordPresence]).
+ * Off until you turn it on.
  */
 interface DiscordStatus {
     val on: kotlinx.coroutines.flow.StateFlow<Boolean>
+    /** Turning it on signs in first where that's needed. */
     fun turn(on: Boolean)
+    /** Signed in with Discord; null where there's no sign-in, only the Discord app. */
+    val signedIn: kotlinx.coroutines.flow.StateFlow<Boolean?> get() = kotlinx.coroutines.flow.MutableStateFlow(null)
+    /** Discord's sign-in is open. */
+    val busy: kotlinx.coroutines.flow.StateFlow<Boolean> get() = kotlinx.coroutines.flow.MutableStateFlow(false)
+    fun signIn() {}
+    fun signOut() {}
+    /** What's playing now; null or not playing clears the status. */
+    fun update(title: String?, artist: String?, album: String?, cover: String?, playing: Boolean, positionSec: Double, durationSec: Double) {}
 }

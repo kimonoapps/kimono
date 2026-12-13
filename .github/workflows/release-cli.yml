@@ -158,6 +158,12 @@ jobs:
       # Gradle's downloads and build cache, kept between releases.
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         if: steps.key.outputs.present == 'true' && steps.reuse.outputs.reused != 'true'
+      # Discord's Social SDK (the Discord sign-in for your status), from a private repo; without the secret the app builds without it.
+      - name: Fetch the Discord Social SDK
+        if: steps.key.outputs.present == 'true' && steps.reuse.outputs.reused != 'true'
+        env:
+          DISCORD_SDK_TOKEN: ${{ secrets.DISCORD_SDK_TOKEN }}
+        run: apps/compose/scripts/discord-sdk.sh
       - name: Build the signed APK
         if: steps.key.outputs.present == 'true' && steps.reuse.outputs.reused != 'true'
         working-directory: apps/compose
@@ -272,6 +278,12 @@ jobs:
           path: ~/.konan
           key: konan-v2-${{ runner.os }}-${{ hashFiles('apps/compose/gradle/libs.versions.toml') }}
           restore-keys: konan-v2-${{ runner.os }}-
+      # Discord's Social SDK (the Discord sign-in for your status), from a private repo; without the secret the app builds without it.
+      - name: Fetch the Discord Social SDK
+        if: steps.key.outputs.present == 'true' && steps.reuse.outputs.reused != 'true'
+        env:
+          DISCORD_SDK_TOKEN: ${{ secrets.DISCORD_SDK_TOKEN }}
+        run: apps/compose/scripts/discord-sdk.sh
       - name: Build and send to TestFlight
         if: steps.key.outputs.present == 'true' && steps.reuse.outputs.reused != 'true'
         working-directory: apps/compose/iosApp

@@ -169,8 +169,8 @@ class AndroidMusicAudio(private val context: Context) : MusicAudio {
         }
     }
 
-    /** Your Discord status, following the song (when turned on). */
-    val discord = AndroidDiscordStatus(context)
+    /** Your Discord status, following the song (when turned on); set by [AndroidPlatform]. */
+    var discord: app.kimono.music.DiscordStatus? = null
 
     /** What the car or the Assistant asks to play ([MusicBrowser]): a song from a list it showed, or a search. */
     var onPlayFromId: ((String) -> Unit)? = null
@@ -296,7 +296,7 @@ class AndroidMusicAudio(private val context: Context) : MusicAudio {
             .setState(if (!prepared && wantPlay) PlaybackState.STATE_BUFFERING else if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, (position * 1000).toLong(), if (playing) rate else 0f)
             .build())
         MusicService.refresh(context, this, playing || wantPlay)
-        discord.update(i.title, i.artist, i.album, i.artwork, isPlaying, position, length)
+        discord?.update(i.title, i.artist, i.album, i.artwork, isPlaying, position, length)
     }
 
     fun notification(playing: Boolean): Notification {

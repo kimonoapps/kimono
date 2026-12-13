@@ -20,6 +20,8 @@ val desktopOnly = providers.gradleProperty("desktopOnly").isPresent
 if (!desktopOnly) include(":shared", ":androidApp")
 /* Discord status on Android, for Music and Watch alike: a few kilobytes, so both apps can carry it. */
 if (!desktopOnly) include(":discord")
+/* Discord's Social SDK, with its Discord sign-in, when it's been fetched (scripts/discord-sdk.sh); the main app then uses it instead of :discord. */
+if (!desktopOnly && file("vendor/discord-social-sdk/android/discord_partner_sdk.jar").exists()) include(":discordSdk")
 /* Kimono Watch: its own app, so the main one gains nothing from the player. */
 include(":watchShared", ":watchDesktop")
 if (!desktopOnly) include(":watchAndroid")

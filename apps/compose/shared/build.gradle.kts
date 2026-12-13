@@ -26,7 +26,13 @@ kotlin {
     val xcframework = XCFramework("Shared")
     /* -PkimonoDeviceXcframework packs the iPhone's half alone: half the linking, for a build that has no simulator. */
     val deviceOnly = providers.gradleProperty("kimonoDeviceXcframework").isPresent
+    /* Discord's Social SDK when it's been fetched (scripts/discord-sdk.sh): Discord sign-in for your status. The app links its framework (iosApp/project.yml). */
+    val discordSdk = rootProject.file("vendor/discord-social-sdk/include/cdiscord.h").exists()
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        if (discordSdk) target.compilations.getByName("main").cinterops.create("discord") {
+            definitionFile.set(project.file("src/nativeInterop/cinterop/discord.def"))
+            includeDirs(rootProject.file("discordSdk/src/main/cpp"), rootProject.file("vendor/discord-social-sdk/include"))
+        }
         target.binaries.framework {
             baseName = "Shared"
             isStatic = true
@@ -65,6 +71,7 @@ kotlin {
         iosMain.dependencies {
             implementation(libs.ktor.darwin)
         }
+        iosMain.get().kotlin.srcDir(if (discordSdk) "src/iosDiscordSdk/kotlin" else "src/iosDiscordNone/kotlin")
     }
 }
 

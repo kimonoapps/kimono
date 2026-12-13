@@ -21,7 +21,7 @@ class AndroidDiscordStatus(context: Context) : app.kimono.music.DiscordStatus {
     }
 
     /** What's playing now, from the player: null or not playing clears the status. */
-    fun update(title: String?, artist: String?, album: String?, cover: String?, playing: Boolean, positionSec: Double, durationSec: Double) {
+    override fun update(title: String?, artist: String?, album: String?, cover: String?, playing: Boolean, positionSec: Double, durationSec: Double) {
         if (!_on.value) return
         if (title == null || !playing) { discord.show(null); return }
         val start = System.currentTimeMillis() - (positionSec * 1000).toLong()
@@ -32,3 +32,8 @@ class AndroidDiscordStatus(context: Context) : app.kimono.music.DiscordStatus {
 
     private companion object { const val KEY = "discord" }
 }
+
+/** This build has no Discord SDK: the status only goes through the Discord app, where it's on the phone. */
+fun makeDiscord(context: Context, platform: app.kimono.data.Platform): app.kimono.music.DiscordStatus? = AndroidDiscordStatus(context).takeIf { it.installed }
+
+fun attachDiscord(activity: android.app.Activity) {}
