@@ -26,7 +26,7 @@ class AndroidWatchDiscord(context: Context) : WatchDiscord {
         val start = System.currentTimeMillis() - (now.position * 1000).toLong()
         /* Posters come from the Kimono server's public image address, which Discord can fetch. */
         discord.show(DiscordActivity("Kimono Watch", type = 3, details = now.title, state = now.detail, start = start,
-            end = if (now.duration > 0) start + (now.duration * 1000).toLong() else null, image = now.art, imageText = now.title))
+            end = if (now.duration > 0) start + (now.duration * 1000).toLong() else null, image = now.art, imageText = now.title, badge = "watch", badgeText = "Kimono Watch"))
     }
 
     private companion object { const val KEY = "on" }

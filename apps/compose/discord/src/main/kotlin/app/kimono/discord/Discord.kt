@@ -24,6 +24,9 @@ data class DiscordActivity(
     val end: Long? = null,
     val image: String? = null,
     val imageText: String? = null,
+    /** The app's own logo, an art asset's key in Kimono's Discord application ("music", "watch"): a badge on [image], or the picture itself without one. */
+    val badge: String? = null,
+    val badgeText: String? = null,
 )
 
 /*
@@ -77,9 +80,17 @@ class Discord(private val context: Context, private val appId: Long = KIMONO_APP
         put("details", a.details.pad())
         a.state?.takeIf { it.isNotBlank() }?.let { put("state", it.pad()) }
         if (a.start != null) put("timestamps", JSONObject().apply { put("start", a.start); a.end?.let { put("end", it) } })
-        a.image?.takeIf { it.startsWith("https://") }?.let { img ->
-            put("assets", JSONObject().apply { put("large_image", img); a.imageText?.takeIf { it.isNotBlank() }?.let { put("large_text", it.pad()) } })
+        val img = a.image?.takeIf { it.startsWith("https://") }
+        val assets = JSONObject()
+        if (img != null) {
+            assets.put("large_image", img)
+            a.imageText?.takeIf { it.isNotBlank() }?.let { assets.put("large_text", it.pad()) }
+            a.badge?.let { assets.put("small_image", it); a.badgeText?.let { t -> assets.put("small_text", t.pad()) } }
+        } else if (a.badge != null) {
+            assets.put("large_image", a.badge)
+            a.badgeText?.let { assets.put("large_text", it.pad()) }
         }
+        if (assets.length() > 0) put("assets", assets)
     }
 
     private fun serviceIntent(): Intent? = PACKAGES.asSequence()

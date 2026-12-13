@@ -27,7 +27,7 @@ class AndroidDiscordStatus(context: Context) : app.kimono.music.DiscordStatus {
         val start = System.currentTimeMillis() - (positionSec * 1000).toLong()
         /* Music's covers are public addresses (Deezer's), so Discord can show them as they are. */
         discord.show(DiscordActivity("Kimono Music", type = 2, details = title, state = artist, start = start,
-            end = if (durationSec > 0) start + (durationSec * 1000).toLong() else null, image = cover, imageText = album))
+            end = if (durationSec > 0) start + (durationSec * 1000).toLong() else null, image = cover, imageText = album, badge = "music", badgeText = "Kimono Music"))
     }
 
     private companion object { const val KEY = "discord" }
