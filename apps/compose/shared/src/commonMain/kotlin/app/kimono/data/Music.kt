@@ -128,6 +128,9 @@ data class PartyView(
 @Serializable data class MixPage(val mix: TrackRow)
 @Serializable private data class PartiesAnswer(val parties: List<FriendParty> = emptyList())
 @Serializable private data class Started(val id: String)
+@Serializable data class ListenAsk(val id: String, val from: String, val to: String, val answer: String = "waiting", val partyId: String? = null, val person: FriendPerson? = null)
+@Serializable data class ListenAsks(val incoming: List<ListenAsk> = emptyList(), val outgoing: List<ListenAsk> = emptyList())
+@Serializable private data class AskAnswer(val ask: ListenAsk)
 @Serializable private data class Clock(val now: Long)
 @Serializable data class PartyAnswer(val ok: Boolean = false, val state: PartyView? = null, val error: String? = null, val reason: String? = null)
 
@@ -249,6 +252,18 @@ class Music(val session: Session) {
             contentType(ContentType.Application.Json)
             setBody(buildJsonObject { putJsonArray("keys") { keys.forEach { add(it) } }; put("index", index); put("position", position); putJsonArray("invite") { invite.forEach { add(it) } } }.toString())
         }).id
+    /** Asks to listen along: those to you still waiting, and your own with each answer. */
+    suspend fun listenAsks(): ListenAsks = json.decodeFromString(session.call("$BASE/party/asks"))
+    /** Asks [to], a friend who's playing music, whether you can listen along. */
+    suspend fun askToListen(to: String): ListenAsk =
+        json.decodeFromString<AskAnswer>(session.call("$BASE/party/asks", HttpMethod.Post) { contentType(ContentType.Application.Json); setBody(buildJsonObject { put("to", to) }.toString()) }).ask
+    /** Answers an ask to you: yes with the party they're let into, or no; [cancel] takes back your own. */
+    suspend fun answerListenAsk(id: String, yes: Boolean, partyId: String? = null, cancel: Boolean = false) {
+        session.call("$BASE/party/asks", HttpMethod.Post) {
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject { put("id", id); put("yes", yes); partyId?.let { put("partyId", it) }; if (cancel) put("cancel", true) }.toString())
+        }
+    }
     suspend fun partyNow(id: String): PartyNow = json.decodeFromString(session.call("$BASE/party/${id.encodeURLPathPart()}"))
     suspend fun partyAct(id: String, body: JsonObject): Pair<Int, PartyAnswer> = session.respond("$BASE/party/${id.encodeURLPathPart()}", HttpMethod.Post, {
         contentType(ContentType.Application.Json); setBody(body.toString())
