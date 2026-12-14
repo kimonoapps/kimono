@@ -107,7 +107,7 @@ private object App {
                 val matrix = com.google.zxing.qrcode.QRCodeWriter().encode(text, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0, mapOf(com.google.zxing.EncodeHintType.MARGIN to 0))
                 List(matrix.height) { y -> BooleanArray(matrix.width) { x -> matrix.get(x, y) } }
             }.getOrNull()
-        }, discord = DesktopDiscord()).also { downloads.prefs = it.prefs }
+        }).also { downloads.prefs = it.prefs }
 
     fun open(start: PlayerStart) {
         session.value?.close()

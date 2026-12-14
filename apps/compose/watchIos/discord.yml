@@ -1,8 +1,0 @@
-# Discord's Social SDK for Kimono Watch's Discord sign-in, included by project.yml when it's been
-# fetched (../scripts/discord-sdk.sh; generate with KIMONO_DISCORD_SDK=true). The same SDK and
-# Discord application as Kimono's Music.
-targets:
-  KimonoWatch:
-    dependencies:
-      - framework: ../vendor/discord-social-sdk/ios/discord_partner_sdk.xcframework
-        embed: true

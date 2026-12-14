@@ -33,6 +33,9 @@
 .k-list > details[open] > summary.k-list-row::after { rotate: 225deg; translate: 0 5px; }
 .k-list > details > summary.k-list-row:focus-visible { outline: 2px solid var(--k-primary); outline-offset: -2px; border-radius: inherit; }
 
+/* A row that is a button of its own (Link Discord), reset to look like the rest. */
+.k-list > button.k-list-row { width: 100%; border: 0; font: inherit; text-align: left; color: inherit; }
+.k-list > button.k-list-row:disabled { cursor: default; opacity: .6; }
 /* A row that is a form's only button (sign out). */
 .k-list > form > button.k-list-row { width: 100%; border: 0; font: inherit; text-align: left; color: inherit; border-radius: var(--k-r-s) var(--k-r-s) var(--k-r-xl) var(--k-r-xl); }
 .k-list > form:only-child > button.k-list-row { border-radius: var(--k-r-xl); }

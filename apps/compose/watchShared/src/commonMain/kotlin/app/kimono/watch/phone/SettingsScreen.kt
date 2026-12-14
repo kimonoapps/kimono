@@ -267,13 +267,23 @@ private fun PartBody(part: Part, watch: WatchServices, state: SettingsState, vm:
             Toggle("Show friends what I watch", p.shareWatching, key = "shareWatching") { on -> store.set("shareWatching", on) { it.copy(shareWatching = on) } }
             if (p.shareWatching) Toggle("Invisible for now", p.invisible, key = "invisible") { on -> store.set("invisible", on) { it.copy(invisible = on) } }
             Toggle("Share my list and ratings", p.shareTaste, key = "shareTaste") { on -> store.set("shareTaste", on) { it.copy(shareTaste = on) } }
-            watch.discord?.let { d ->
-                val on by d.on.collectAsState()
-                val signedIn by d.signedIn.collectAsState()
-                val busy by d.busy.collectAsState()
-                Toggle("Show on Discord", on) { if (!busy) d.turn(it) }
-                if (signedIn == true) Text("Disconnect Discord", style = ui(14, FontWeight.Bold, color = Night.blush),
-                    modifier = Modifier.clickableScaleClipped(RoundedCornerShape(8.dp), { d.signOut() }).padding(horizontal = 4.dp, vertical = 8.dp))
+            /* Discord belongs to the Kimono account: linked once on any device or the web, it shows what's on here too. */
+            val d = watch.discord
+            androidx.compose.runtime.LaunchedEffect(d) { d.refresh() }
+            val link by d.link.collectAsState()
+            val busy by d.busy.collectAsState()
+            when {
+                link == null -> {}
+                link?.linked == true -> {
+                    Toggle("Show on Discord", link?.on == true) { d.turn(it) }
+                    Text("As ${link?.name.orEmpty()}", style = ui(13, color = Night.fg3), modifier = Modifier.padding(horizontal = 4.dp))
+                    if (!tv) Text("Unlink Discord", style = ui(14, FontWeight.Bold, color = Night.blush),
+                        modifier = Modifier.clickableScaleClipped(RoundedCornerShape(8.dp), { d.unlink() }).padding(horizontal = 4.dp, vertical = 8.dp))
+                }
+                /* A TV has no browser for Discord's sign-in: it's linked elsewhere, and shows here once it is. */
+                tv -> Text("To show what you watch on Discord, link Discord in Settings on your phone or the web.",
+                    style = ui(13, color = Night.fg3), modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp))
+                else -> Action(if (busy) "Linking Discord…" else "Link Discord") { if (!busy) d.link() }
             }
         }
         Part.Languages -> {

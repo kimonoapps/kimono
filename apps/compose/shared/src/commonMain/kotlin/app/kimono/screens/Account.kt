@@ -181,10 +181,8 @@ fun SettingsScreen(session: Session, platform: Platform, me: AccountProfile?, op
             ))
             GroupLabel("Privacy")
             InvisibleRow(session)
-            platform.discord?.let { discord ->
-                GroupLabel("Discord")
-                DiscordRows(discord)
-            }
+            GroupLabel("Discord")
+            DiscordRows(session, platform)
             /* Only Android tells of anything (a new version ready) itself. */
             if (platform.os == "android") {
                 GroupLabel("Notifications")
@@ -415,28 +413,44 @@ private fun InvisibleRow(session: Session) {
     ) { Text("Invisible", style = MaterialTheme.typography.bodyLarge) }
 }
 
-/** Your Discord status showing what you're playing; turning it on signs in with Discord first where that's needed. */
+/**
+ * Discord, linked to your Kimono account: your status shows what you play in Kimono, on this phone, another
+ * device or the web, as the server sets it. Linking opens Discord's sign-in in the browser.
+ */
 @Composable
-private fun DiscordRows(discord: app.kimono.music.DiscordStatus) {
-    val on by discord.on.collectAsState()
-    val signedIn by discord.signedIn.collectAsState()
+private fun DiscordRows(session: Session, platform: Platform) {
+    val discord = remember(session) {
+        app.kimono.presence.AccountDiscord({ method, path, body ->
+            session.call(path, HttpMethod.parse(method)) { if (body != null) { contentType(ContentType.Application.Json); setBody(body) } }
+        }, platform::openUrl)
+    }
+    val link by discord.link.collectAsState()
     val busy by discord.busy.collectAsState()
-    val rows = if (signedIn == true) 2 else 1
+    val linked = link?.linked == true
+    val rows = if (linked) 2 else 1
     /* A group of its own, laid out as KimonoGroup lays out its rows. */
     Column(Modifier.readable(app.kimono.ui.Readable.Form).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        SegmentedListItem(
-            onClick = { if (!busy) discord.turn(!on) },
+        if (linked) SegmentedListItem(
+            onClick = { discord.turn(link?.on != true) },
             shapes = ListItemDefaults.segmentedShapes(0, rows),
             colors = segmentColors(),
             leadingContent = { InkBlot("discord") { Icon(kimonoIcon("music"), null, tint = Kata.plum, modifier = Modifier.size(20.dp)) } },
-            supportingContent = { Text("Your status says what you're playing") },
-            trailingContent = { androidx.compose.material3.Switch(on, { discord.turn(it) }, enabled = !busy) },
+            supportingContent = { Text("As ${link?.name.orEmpty()}") },
+            trailingContent = { androidx.compose.material3.Switch(link?.on == true, { discord.turn(it) }) },
         ) { Text("Show on Discord", style = MaterialTheme.typography.bodyLarge) }
-        if (signedIn == true) SegmentedListItem(
-            onClick = { discord.signOut() },
+        else SegmentedListItem(
+            onClick = { discord.link() },
+            enabled = link != null && !busy,
+            shapes = ListItemDefaults.segmentedShapes(0, rows),
+            colors = segmentColors(),
+            leadingContent = { InkBlot("discord") { Icon(kimonoIcon("music"), null, tint = Kata.plum, modifier = Modifier.size(20.dp)) } },
+            supportingContent = { Text("Your status shows what you play") },
+        ) { Text("Link Discord", style = MaterialTheme.typography.bodyLarge) }
+        if (linked) SegmentedListItem(
+            onClick = { discord.unlink() },
             shapes = ListItemDefaults.segmentedShapes(1, rows),
             colors = segmentColors(),
             leadingContent = { InkBlot("discord-out") { Icon(kimonoIcon("person"), null, tint = Kata.plum, modifier = Modifier.size(20.dp)) } },
-        ) { Text("Disconnect Discord", style = MaterialTheme.typography.bodyLarge) }
+        ) { Text("Unlink Discord", style = MaterialTheme.typography.bodyLarge) }
     }
 }

@@ -19,4 +19,7 @@ export async function register() {
   const { syncTestflightIfDue } = await import("./lib/testflight");
   setInterval(() => { void syncTestflightIfDue().catch(() => {}); }, 15 * 60 * 1000).unref();
   setTimeout(() => { void syncTestflightIfDue().catch(() => {}); }, 60 * 1000).unref();
+  /* Discord statuses, for everyone who linked Discord to their account. */
+  const { startDiscordStatus } = await import("./lib/discord");
+  startDiscordStatus();
 }
