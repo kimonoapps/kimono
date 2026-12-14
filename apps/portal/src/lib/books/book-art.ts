@@ -1,4 +1,5 @@
-import sharp from "sharp";
+import { join } from "node:path";
+import sharp, { type OverlayOptions } from "sharp";
 import { getBook } from "./index";
 
 /*
@@ -21,6 +22,47 @@ function clothOf(key: string) {
   return cloths[Math.abs(h) % cloths.length];
 }
 
+/* Kimono's display face, for the spine (public/fonts; a TTF, which Pango can read where no fonts are installed). */
+const FACE = join(process.cwd(), "public/fonts/shippori-mincho-600-latin.ttf");
+const SCALE = 2; /* the spine's words are drawn at twice the size, for a sharp downscale */
+
+/** One line of words in Kimono's face, fitted into `width` × `height` px, transparent around. */
+async function words(text: string, colour: string, width: number, height: number): Promise<Buffer | null> {
+  if (!text.trim()) return null;
+  try {
+    return await sharp({ text: { text: `<span foreground="${colour}">${esc(text)}</span>`, fontfile: FACE, font: "Shippori Mincho SemiBold", width, height, rgba: true } }).png().toBuffer();
+  } catch { return null; }
+}
+
+/**
+ * What's printed down the spine: the title from the top, the author at the foot, reading downwards
+ * as an English spine does. Drawn flat (the spine's width across, its height down), then laid onto it.
+ */
+async function spineWords(title: string, author: string, ink: string): Promise<string | null> {
+  const across = Math.round(-D.x * SCALE), down = H * SCALE;
+  const [t, a] = await Promise.all([words(title, ink, Math.round(down * .62), Math.round(across * .42)), words(author, ink, Math.round(down * .26), Math.round(across * .3))]);
+  if (!t && !a) return null;
+  const layers: OverlayOptions[] = [];
+  const turned = async (png: Buffer, top: number) => {
+    const r = await sharp(png).rotate(90).png().toBuffer({ resolveWithObject: true });
+    layers.push({ input: r.data, left: Math.max(0, Math.round((across - r.info.width) / 2)), top });
+  };
+  if (t) await turned(t, Math.round(down * .06));
+  if (a) {
+    const h = (await sharp(a).metadata()).width ?? 0;
+    await turned(a, Math.round(down * .94 - h));
+  }
+  const png = await sharp({ create: { width: across, height: down, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(layers).png().toBuffer();
+  return `data:image/png;base64,${png.toString("base64")}`;
+}
+
+/** Light words on a dark spine, dark on a light one. */
+function inkFor(colour: string): string {
+  const n = parseInt(colour.slice(1), 16);
+  const lum = .2126 * (n >> 16) + .7152 * ((n >> 8) & 255) + .0722 * (n & 255);
+  return lum < 120 ? "#f1e9d8" : "#2a221d";
+}
+
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const pt = (x: number, y: number) => `${x.toFixed(1)},${y.toFixed(1)}`;
 const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("")}`;
@@ -38,7 +80,7 @@ async function coverOf(url: string | null): Promise<{ data: string; spine: strin
   } catch { return null; }
 }
 
-function svgOf(title: string, author: string, key: string, cover: { data: string; spine: string } | null): string {
+function svgOf(title: string, author: string, key: string, cover: { data: string; spine: string } | null, printed: string | null): string {
   const [cloth, ink] = clothOf(key);
   const tl = [X0, Y0], tr = [X0 + W, Y0 - W * K], br = [X0 + W, Y0 - W * K + H], bl = [X0, Y0 + H];
   const back = (p: number[]) => [p[0] + D.x, p[1] + D.y];
@@ -64,6 +106,7 @@ function svgOf(title: string, author: string, key: string, cover: { data: string
   <ellipse cx="${SIZE / 2}" cy="${(bl[1] + br[1]) / 2 + 6}" rx="${W * .62}" ry="18" fill="url(#shade)"/>
   <polygon points="${[back(tl), tl, bl, back(bl)].map((p) => pt(p[0], p[1])).join(" ")}" fill="${spine}"/>
   <polygon points="${[back(tl), tl, bl, back(bl)].map((p) => pt(p[0], p[1])).join(" ")}" fill="url(#spine)"/>
+  ${printed ? `<image x="0" y="0" width="${-D.x}" height="${H}" transform="matrix(1 ${(D.y / D.x).toFixed(3)} 0 1 ${back(tl)[0].toFixed(1)} ${back(tl)[1].toFixed(1)})" xlink:href="${printed}"/>` : ""}
   <polygon points="${[back(tl), back(tr), tr, tl].map((p) => pt(p[0], p[1])).join(" ")}" fill="#f4eee1"/>
   ${lines}
   <g transform="${face}">
@@ -87,7 +130,10 @@ export async function bookArt(key: string): Promise<Buffer | null> {
   if (kept) return kept;
   const book = getBook(key);
   if (!book) return null;
-  const png = await sharp(Buffer.from(svgOf(book.title, book.authors[0] ?? "", key, await coverOf(book.cover)))).png().toBuffer();
+  const cover = await coverOf(book.cover);
+  const author = book.authors[0] ?? "";
+  const printed = await spineWords(book.title, author, inkFor(cover?.spine ?? clothOf(key)[0]));
+  const png = await sharp(Buffer.from(svgOf(book.title, author, key, cover, printed))).png().toBuffer();
   if (made.size > 200) made.delete(made.keys().next().value!);
   made.set(key, png);
   return png;

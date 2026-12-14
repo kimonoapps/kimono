@@ -252,8 +252,8 @@ const helper = () => (g.kimonoDiscordHelper ??= new Helper());
 /** Whether the status shows anything at all. */
 const showsAny = (row: Row) => row.music === 1 || row.watch === 1 || row.books === 1;
 
-/** 0 is "Playing" (Discord has no "Reading"), 2 "Listening to", 3 "Watching"; times in epoch milliseconds, `end` 0 for none. */
-type Activity = { type: 0 | 2 | 3; details: string; state: string; start: number; end: number; image: string; imageText: string; app: "music" | "watch" | "books"; name: string };
+/** 2 is "Listening to", 3 "Watching" (a book too: Discord has no "Reading"); times in epoch milliseconds, `end` 0 for none. */
+type Activity = { type: 2 | 3; details: string; state: string; start: number; end: number; image: string; imageText: string; app: "music" | "watch" | "books"; name: string };
 
 /** The app's own icon (its inked bloom, app/app-icon), in the corner of the cover; only where Discord can fetch it (not a local address). */
 function logo(app: Activity["app"]): string {
@@ -304,7 +304,7 @@ async function activityOf(row: Row, now = Date.now()): Promise<Activity | null> 
     if (b) {
       const far = b.fraction > 0 ? ` · ${Math.round(b.fraction * 100)}%` : "";
       found.push({ at: b.at, activity: {
-        type: 0, details: cut(`Reading ${b.title}`), state: cut(`${b.authors.join(", ") || "Kimono Books"}${far}`),
+        type: 3, details: cut(`Reading ${b.title}`), state: cut(`${b.authors.join(", ") || "Kimono Books"}${far}`),
         start: 0, end: 0, image: bookArtOf(b.key) || (b.cover ?? ""), imageText: cut(b.title), app: "books", name: "Kimono Books",
       } });
     }
