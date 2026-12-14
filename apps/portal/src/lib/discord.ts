@@ -236,7 +236,7 @@ class Helper {
   show(who: string, a: Activity | null) {
     const key = a ? JSON.stringify([a.type, a.name, a.details, a.state, a.image, Math.round(a.start / 5000)]) : "";
     if (this.shown.get(who) === key) return;
-    const sent = a ? this.send(["show", who, a.type, a.details, a.state, a.start, a.end, a.image, a.imageText, a.name, logo(), "Kimono"]) : this.send(["clear", who]);
+    const sent = a ? this.send(["show", who, a.type, a.details, a.state, a.start, a.end, a.image, a.imageText, a.name, logo(a.app), a.name]) : this.send(["clear", who]);
     if (sent) this.shown.set(who, key);
   }
 
@@ -253,12 +253,12 @@ const helper = () => (g.kimonoDiscordHelper ??= new Helper());
 const showsAny = (row: Row) => row.music === 1 || row.watch === 1 || row.books === 1;
 
 /** 0 is "Playing" (Discord has no "Reading"), 2 "Listening to", 3 "Watching"; times in epoch milliseconds, `end` 0 for none. */
-type Activity = { type: 0 | 2 | 3; details: string; state: string; start: number; end: number; image: string; imageText: string; name: string };
+type Activity = { type: 0 | 2 | 3; details: string; state: string; start: number; end: number; image: string; imageText: string; app: "music" | "watch" | "books"; name: string };
 
-/** Kimono's icon, in the corner of the cover; only where Discord can fetch it (not a local address). */
-function logo(): string {
+/** The app's own icon (its inked bloom, app/app-icon), in the corner of the cover; only where Discord can fetch it (not a local address). */
+function logo(app: Activity["app"]): string {
   const origin = portalOrigin();
-  return origin.startsWith("https://") ? `${origin.replace(/\/$/, "")}/brand/kimono-app-icon.png` : "";
+  return origin.startsWith("https://") ? `${origin.replace(/\/$/, "")}/app-icon/${app}/512.png` : "";
 }
 
 const cut = (s: string) => (s.length > 128 ? `${s.slice(0, 127)}…` : s);
@@ -277,7 +277,7 @@ async function activityOf(row: Row, now = Date.now()): Promise<Activity | null> 
       /* Song and artist only, like Spotify's card: Discord would print the album as a third line. */
       found.push({ at, activity: {
         type: 2, details: cut(t.title), state: cut(t.artists.map((a) => a.name).join(", ")),
-        start, end: t.duration > 0 ? start + t.duration * 1000 : 0, image: t.album?.cover ?? "", imageText: cut(t.album?.title ?? ""), name: "Kimono Music",
+        start, end: t.duration > 0 ? start + t.duration * 1000 : 0, image: t.album?.cover ?? "", imageText: cut(t.album?.title ?? ""), app: "music", name: "Kimono Music",
       } });
     }
   } catch { /* Music off. */ }
@@ -288,7 +288,7 @@ async function activityOf(row: Row, now = Date.now()): Promise<Activity | null> 
       const start = now - Math.round(w.position * 1000);
       found.push({ at: w.at, activity: {
         type: 3, details: cut(w.title.name), state: cut(w.label ?? ""),
-        start, end: w.duration > 0 ? start + Math.round(w.duration * 1000) : 0, image: w.title.poster ?? "", imageText: cut(w.title.name), name: "Kimono Watch",
+        start, end: w.duration > 0 ? start + Math.round(w.duration * 1000) : 0, image: w.title.poster ?? "", imageText: cut(w.title.name), app: "watch", name: "Kimono Watch",
       } });
     }
   } catch { /* Watch off. */ }
@@ -299,7 +299,7 @@ async function activityOf(row: Row, now = Date.now()): Promise<Activity | null> 
       const far = b.fraction > 0 ? ` · ${Math.round(b.fraction * 100)}%` : "";
       found.push({ at: b.at, activity: {
         type: 0, details: cut(`Reading ${b.title}`), state: cut(`${b.authors.join(", ") || "Kimono Books"}${far}`),
-        start: 0, end: 0, image: b.cover ?? "", imageText: cut(b.title), name: "Kimono Books",
+        start: 0, end: 0, image: b.cover ?? "", imageText: cut(b.title), app: "books", name: "Kimono Books",
       } });
     }
   } catch { /* Books off. */ }
