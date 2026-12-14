@@ -390,7 +390,7 @@ jobs:
         run: |
           PREV=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$GITHUB_REF_NAME^" 2>/dev/null || true)
           if [ -z "$PREV" ]; then echo "No earlier release; building."; exit 0; fi
-          if ! git diff --quiet "$PREV" "$GITHUB_REF_NAME" -- apps/compose/watchAndroid apps/compose/watchShared apps/compose/discordPresence apps/compose/discordSdk apps/compose/scripts/discord-sdk.sh apps/compose/gradle apps/compose/build.gradle.kts apps/compose/settings.gradle.kts apps/compose/gradle.properties .github/workflows/release-cli.yml; then echo "Kimono Watch changed since $PREV; building."; exit 0; fi
+          if ! git diff --quiet "$PREV" "$GITHUB_REF_NAME" -- apps/compose/watchAndroid apps/compose/watchShared apps/compose/discordPresence apps/compose/sharedUi apps/compose/discordSdk apps/compose/scripts/discord-sdk.sh apps/compose/gradle apps/compose/build.gradle.kts apps/compose/settings.gradle.kts apps/compose/gradle.properties .github/workflows/release-cli.yml; then echo "Kimono Watch changed since $PREV; building."; exit 0; fi
           mkdir -p "$RUNNER_TEMP/previous" && cd "$RUNNER_TEMP/previous"
           if ! gh release download "$PREV" --repo "$GITHUB_REPOSITORY" -p kimono-watch-android.json; then echo "$PREV has no Kimono Watch build; building."; exit 0; fi
           FILE=$(jq -r .file kimono-watch-android.json)
@@ -479,7 +479,7 @@ jobs:
         run: |
           PREV=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$GITHUB_REF_NAME^" 2>/dev/null || true)
           if [ -z "$PREV" ]; then echo "No earlier release; building."; exit 0; fi
-          if ! git diff --quiet "$PREV" "$GITHUB_REF_NAME" -- apps/compose/watchIos apps/compose/watchShared apps/compose/discordPresence apps/compose/discordSdk apps/compose/scripts/discord-sdk.sh apps/compose/gradle apps/compose/build.gradle.kts apps/compose/settings.gradle.kts apps/compose/gradle.properties .github/workflows/release-cli.yml; then echo "Kimono Watch changed since $PREV; building."; exit 0; fi
+          if ! git diff --quiet "$PREV" "$GITHUB_REF_NAME" -- apps/compose/watchIos apps/compose/watchShared apps/compose/discordPresence apps/compose/sharedUi apps/compose/discordSdk apps/compose/scripts/discord-sdk.sh apps/compose/gradle apps/compose/build.gradle.kts apps/compose/settings.gradle.kts apps/compose/gradle.properties .github/workflows/release-cli.yml; then echo "Kimono Watch changed since $PREV; building."; exit 0; fi
           mkdir -p "$RUNNER_TEMP/previous" && cd "$RUNNER_TEMP/previous"
           if ! gh release download "$PREV" --repo "$GITHUB_REPOSITORY" -p kimono-watch-ios.json; then echo "$PREV has no Kimono Watch build; building."; exit 0; fi
           gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber kimono-watch-ios.json

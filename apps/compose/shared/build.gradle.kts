@@ -39,6 +39,8 @@ kotlin {
         commonMain.dependencies {
             /* Your Discord status, with its Discord sign-in; the iPhone's SDK is compiled in there when it's been fetched. */
             api(project(":discordPresence"))
+            /* What Kimono Watch uses too: the keyboard put away the same ways. */
+            implementation(project(":sharedUi"))
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)

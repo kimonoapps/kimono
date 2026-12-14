@@ -17,9 +17,9 @@ import app.kimono.watch.model.NowWatching
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import app.kimono.watch.ui.dpadLeaves
-import app.kimono.watch.ui.keyboardAwayOnDrag
-import app.kimono.watch.ui.keyboardAwayOnTap
-import app.kimono.watch.ui.putAwayActions
+import app.kimono.ui.keyboardAwayOnDrag
+import app.kimono.ui.keyboardAwayOnTap
+import app.kimono.ui.putAwayActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
