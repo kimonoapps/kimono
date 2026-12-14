@@ -8,6 +8,7 @@
 static Discord_Client client;
 static int started = 0;
 static uint64_t app = 0;
+static char* scheme = NULL;
 static kd_status_cb status_cb = NULL;
 static void* status_user = NULL;
 
@@ -38,12 +39,13 @@ static void on_status(Discord_Client_Status status, Discord_Client_Error error, 
     if (status_cb) status_cb((int)status, status_user);
 }
 
-void kd_start(uint64_t app_id, kd_status_cb on_status_changed, void* user) {
+void kd_start(uint64_t app_id, const char* return_scheme, kd_status_cb on_status_changed, void* user) {
     status_cb = on_status_changed;
     status_user = user;
     if (started) return;
     started = 1;
     app = app_id;
+    if (return_scheme && *return_scheme) scheme = strdup(return_scheme);
     Discord_Client_Init(&client);
     Discord_Client_SetApplicationId(&client, app_id);
     Discord_Client_SetStatusChangedCallback(&client, on_status, NULL, NULL);
@@ -120,6 +122,10 @@ void kd_sign_in(kd_tokens_cb done, void* user) {
     Discord_AuthorizationArgs_SetClientId(&args, app);
     Discord_AuthorizationArgs_SetScopes(&args, scopes);
     Discord_AuthorizationArgs_SetCodeChallenge(&args, &challenge);
+    if (scheme) {
+        Discord_String custom = str(scheme);
+        Discord_AuthorizationArgs_SetCustomSchemeParam(&args, &custom);
+    }
     Discord_Client_Authorize(&client, &args, on_code, NULL, p);
 
     Discord_AuthorizationArgs_Drop(&args);

@@ -51,11 +51,13 @@ static void on_tokens(int ok, const char* access, const char* refresh, int32_t e
 static const char* utf(JNIEnv* env, jstring s) { return s ? (*env)->GetStringUTFChars(env, s, NULL) : NULL; }
 static void done(JNIEnv* env, jstring s, const char* c) { if (s) (*env)->ReleaseStringUTFChars(env, s, c); }
 
-JNIEXPORT void JNICALL Java_app_kimono_discordsdk_Native_start(JNIEnv* env, jclass cls, jlong app, jobject listener) {
+JNIEXPORT void JNICALL Java_app_kimono_discordsdk_Native_start(JNIEnv* env, jclass cls, jlong app, jstring scheme, jobject listener) {
     (void)cls;
     if (status_listener) (*env)->DeleteGlobalRef(env, status_listener);
     status_listener = (*env)->NewGlobalRef(env, listener);
-    kd_start((uint64_t)app, on_status, NULL);
+    const char* s = utf(env, scheme);
+    kd_start((uint64_t)app, s, on_status, NULL);
+    done(env, scheme, s);
 }
 
 JNIEXPORT void JNICALL Java_app_kimono_discordsdk_Native_run(JNIEnv* env, jclass cls) { (void)env; (void)cls; kd_run(); }

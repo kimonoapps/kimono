@@ -24,6 +24,8 @@ android {
         versionCode = (findProperty("kimonoBuild") as String?)?.toInt() ?: 1
         versionName = (findProperty("kimonoVersion") as String?) ?: "0.1.0"
         manifestPlaceholders["cleartext"] = localTest.toString()
+        /* Discord's sign-in comes back to Discord's default; Watch has its own (WATCH_DISCORD_SCHEME). */
+        manifestPlaceholders["discordScheme"] = "discord-1580036008488214531"
     }
     signingConfigs {
         create("kimono") {

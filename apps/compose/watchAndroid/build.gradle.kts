@@ -25,6 +25,8 @@ android {
         versionCode = (findProperty("kimonoBuild") as String?)?.toInt() ?: 1
         versionName = (findProperty("kimonoVersion") as String?) ?: "0.1.0"
         manifestPlaceholders["cleartext"] = localTest.toString()
+        /* Discord's sign-in comes back here, not to Kimono (WATCH_DISCORD_SCHEME). */
+        manifestPlaceholders["discordScheme"] = "kimono-watch-discord"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
     signingConfigs {

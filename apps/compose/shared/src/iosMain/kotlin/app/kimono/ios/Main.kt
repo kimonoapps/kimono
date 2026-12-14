@@ -166,7 +166,7 @@ private class IosPlatform(private val host: IosHost) : Platform {
     override fun cacheDir() = host.cacheDir()
     override val musicAudio: app.kimono.music.MusicAudio by lazy { IosMusicAudio().also { it.discord = discord } }
     /* Your Discord status, signed in with Discord: only in a build with the SDK (scripts/discord-sdk.sh). */
-    override val discord: app.kimono.music.DiscordStatus? by lazy { app.kimono.presence.iosDiscordSdk?.let { app.kimono.music.DiscordPresence(it, ::readKept, ::keep) } }
+    override val discord: app.kimono.music.DiscordStatus? by lazy { app.kimono.presence.iosDiscordSdk()?.let { app.kimono.music.DiscordPresence(it, ::readKept, ::keep) } }
     /* Application Support: kept, and not shown in the Files app. */
     override fun keepDir(): String {
         val url = platform.Foundation.NSFileManager.defaultManager.URLsForDirectory(platform.Foundation.NSApplicationSupportDirectory, platform.Foundation.NSUserDomainMask).firstOrNull() as? platform.Foundation.NSURL

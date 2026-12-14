@@ -96,7 +96,7 @@ object WatchIos {
             version = (platform.Foundation.NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String).orEmpty(),
             reducedMotion = { platform.UIKit.UIAccessibilityIsReduceMotionEnabled() },
             /* "Watching …" on Discord, signed in with Discord: only in a build with the SDK (scripts/discord-sdk.sh). */
-            discord = app.kimono.presence.iosDiscordSdk?.let { app.kimono.watch.WatchDiscordPresence(it, keeper::read, keeper::keep) })
+            discord = app.kimono.presence.iosDiscordSdk(app.kimono.watch.WATCH_DISCORD_SCHEME)?.let { app.kimono.watch.WatchDiscordPresence(it, keeper::read, keeper::keep) })
         downloads.prefs = services.prefs
         val launcher = object : PlayerLauncher {
             override fun play(titleId: String, season: Int?, episode: Int?) = openPlayer(PlayerStart(titleId, season, episode))

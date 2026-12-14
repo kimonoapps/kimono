@@ -13,7 +13,7 @@ internal object Native {
     fun interface Status { fun onStatus(status: Int) }
     fun interface Tokens { fun onTokens(ok: Boolean, access: String, refresh: String, expiresIn: Int, error: String) }
 
-    @JvmStatic external fun start(app: Long, listener: Status)
+    @JvmStatic external fun start(app: Long, scheme: String?, listener: Status)
     @JvmStatic external fun run()
     @JvmStatic external fun signIn(listener: Tokens)
     @JvmStatic external fun refresh(token: String, listener: Tokens)
@@ -24,11 +24,11 @@ internal object Native {
 }
 
 /** Discord's Social SDK on this phone; null from [load] on a phone it doesn't come for (32-bit). */
-class AndroidDiscordSdk private constructor(private val context: Context) : DiscordSdk {
+class AndroidDiscordSdk private constructor(private val context: Context, private val scheme: String?) : DiscordSdk {
     override val discordApp: Boolean
         get() = PACKAGES.any { context.packageManager.resolveService(Intent(RPC).setPackage(it), 0) != null }
 
-    override fun start(onStatus: (Int) -> Unit) = Native.start(KIMONO_APP_ID, Native.Status(onStatus))
+    override fun start(onStatus: (Int) -> Unit) = Native.start(KIMONO_APP_ID, scheme, Native.Status(onStatus))
     override fun run() = Native.run()
     override fun signIn(done: (DiscordTokens?, String) -> Unit) = Native.signIn(tokens(done))
     override fun refresh(refreshToken: String, done: (DiscordTokens?, String) -> Unit) = Native.refresh(refreshToken, tokens(done))
@@ -48,12 +48,16 @@ class AndroidDiscordSdk private constructor(private val context: Context) : Disc
         private const val RPC = "com.discord.socialsdk.rpc.IDiscordRpcService"
         private val PACKAGES = listOf("com.discord", "com.discord.phoenix")
 
-        fun load(context: Context): AndroidDiscordSdk? = runCatching {
+        /**
+         * [scheme] is where Discord's sign-in comes back to, the app's discordScheme manifest
+         * placeholder; null for Discord's own discord-<app id>.
+         */
+        fun load(context: Context, scheme: String? = null): AndroidDiscordSdk? = runCatching {
             System.loadLibrary("discord_partner_sdk")
             System.loadLibrary("kimono_discord")
             /* Its first touch hands the SDK this app's context. */
             DiscordSocialSdkInit.getApplicationContext()
-            AndroidDiscordSdk(context.applicationContext)
+            AndroidDiscordSdk(context.applicationContext, scheme)
         }.getOrNull()
 
         /** The activity Discord's sign-in opens from; set it as each one comes to the front. */

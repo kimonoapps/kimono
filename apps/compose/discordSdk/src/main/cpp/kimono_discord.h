@@ -18,8 +18,12 @@ typedef void (*kd_tokens_cb)(int ok, const char* access, const char* refresh, in
 /* Discord_Client_Status: 0 disconnected, 3 ready, and the steps between. */
 typedef void (*kd_status_cb)(int status, void* user);
 
-/* Makes the client once; later calls do nothing. */
-void kd_start(uint64_t app_id, kd_status_cb on_status, void* user);
+/*
+ * Makes the client once; later calls do nothing. scheme is where Discord's sign-in comes back
+ * (scheme:/authorize/callback), so each app sharing the Discord app id gets its own sign-in back;
+ * NULL for Discord's own discord-<app id>.
+ */
+void kd_start(uint64_t app_id, const char* scheme, kd_status_cb on_status, void* user);
 void kd_run(void);
 /* Opens Discord's sign-in (the Discord app if it's there, else the browser) and swaps the code for tokens. */
 void kd_sign_in(kd_tokens_cb done, void* user);
