@@ -416,10 +416,10 @@ const onDiscord: Record<string, DiscordApp> = { "music:playing": "music", "watch
 const discordWhat: Record<DiscordApp, string> = { music: "What you're listening to", watch: "What you're watching", books: "What you're reading" };
 type DiscordChoice = { linked: true; music: boolean; watch: boolean; books: boolean } | { linked: false };
 
-/** Discord's mark beside a "right now" row: pressed, your Discord status shows it too. */
+/** Under a "right now" row's words: on, your Discord status shows it too. The row's choices keep their column. */
 function DiscordToggle({ on, what, onChange }: { on: boolean; what: string; onChange: (on: boolean) => void }) {
-  return <button type="button" className={`fr-discord${on ? " is-on" : ""}`} aria-pressed={on} aria-label={`${what} on Discord`} title={on ? "Shown on your Discord status" : "Show on your Discord status"} onClick={() => onChange(!on)}>
-    <DiscordMark />
+  return <button type="button" className={`fr-discord${on ? " is-on" : ""}`} aria-pressed={on} aria-label={`${what} on your Discord status`} onClick={() => onChange(!on)}>
+    <DiscordMark /><span>Discord status</span>{on ? <LineIcon name="check" /> : null}
   </button>;
 }
 
@@ -493,11 +493,10 @@ function WhoSeesWhat({ privacy, offCount, onClose, onOff, onChanged }: { privacy
             <Who value={a.rows.some((r) => r.shown) ? audience(a.shown, a.everyone !== false && a.rows.some((r) => r.shown && r.everyone !== false)) : "me"} everyone={pub} label={`${a.name} on your profile`} disabled={hidden} onChange={set(a.app)} />
           </div>
           {open === a.app ? <div className="fr-wsw-subs">{a.rows.map((r) => <div key={r.kind} className={`fr-wsw-row fr-wsw-sub${a.shown ? "" : " is-off"}`}>
-            <span>{rowWords[`${a.app}:${r.kind}`] ?? r.title}</span>
-            <span className="fr-wsw-choices">
-              <Who value={a.shown ? audience(r.shown, r.everyone !== false && a.everyone !== false) : "me"} everyone={pub} label={`${a.name}: ${r.title}`} disabled={hidden || !a.shown} onChange={set(`${a.app}:${r.kind}`)} />
+            <span className="fr-wsw-words">{rowWords[`${a.app}:${r.kind}`] ?? r.title}
               {discord.linked && onDiscord[`${a.app}:${r.kind}`] ? <DiscordToggle on={discord[onDiscord[`${a.app}:${r.kind}`]]} what={discordWhat[onDiscord[`${a.app}:${r.kind}`]]} onChange={(on) => toDiscord(onDiscord[`${a.app}:${r.kind}`], on)} /> : null}
             </span>
+            <Who value={a.shown ? audience(r.shown, r.everyone !== false && a.everyone !== false) : "me"} everyone={pub} label={`${a.name}: ${r.title}`} disabled={hidden || !a.shown} onChange={set(`${a.app}:${r.kind}`)} />
           </div>)}</div> : null}
         </section>)}
       </div>

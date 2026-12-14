@@ -690,31 +690,41 @@ private fun PublicLink(href: String) {
 private val discordRows = mapOf("music:playing" to "music", "watch:watching" to "watch", "books:reading" to "books")
 private val discordWhat = mapOf("music" to "What you're listening to", "watch" to "What you're watching", "books" to "What you're reading")
 
-/** Discord's mark beside a "right now" row: a button like Who's, filled as Who's chosen one when your Discord status shows it. */
+/** Under a "right now" row's words: a quiet chip, filled with a check while your Discord status shows it. The row's choices keep their column. */
 @Composable
 private fun DiscordToggle(on: Boolean, what: String, change: (Boolean) -> Unit) {
-    Box(
-        Modifier.size(38.dp).clip(RoundedCornerShape(14.dp)).background(if (on) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
-            .then(Modifier.toggleable(on, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = change)).semantics { contentDescription = "$what on Discord" },
-        contentAlignment = Alignment.Center,
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(50)
+    Row(
+        Modifier.padding(top = 6.dp).height(32.dp).clip(shape)
+            .then(if (on) Modifier.background(colors.secondaryContainer) else Modifier.border(1.dp, colors.outlineVariant, shape))
+            .toggleable(on, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = change)
+            .semantics(mergeDescendants = true) { contentDescription = "$what on your Discord status" }
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(app.kimono.ui.DiscordMarkVector, null, tint = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(17.dp))
+        val tint = if (on) colors.onSecondaryContainer else colors.onSurfaceVariant
+        Icon(app.kimono.ui.DiscordMarkVector, null, tint = tint, modifier = Modifier.size(15.dp))
+        Text("Discord status", style = MaterialTheme.typography.labelLarge, color = tint)
+        if (on) Icon(kimonoIcon("check"), null, tint = tint, modifier = Modifier.size(15.dp))
     }
 }
 
 @Composable
 private fun PrivacyLine(label: String, note: String?, value: String, everyone: Boolean, enabled: Boolean, extra: (@Composable () -> Unit)? = null, change: (String) -> Unit) {
-    /* Three choices take the line under the words; two sit beside them. */
+    /* Three choices take the line under the words; two sit beside them. Anything extra (Discord) goes under the words, so the choices keep one column. */
     if (everyone) Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
         note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) { Who(value, true, enabled, change); extra?.invoke() }
+        extra?.invoke()
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { Who(value, true, enabled, change) }
     } else Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
             note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            extra?.invoke()
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Who(value, false, enabled, change); extra?.invoke() }
+        Who(value, false, enabled, change)
     }
 }
 
