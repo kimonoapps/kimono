@@ -20,6 +20,15 @@ import app.kimono.watch.ui.dpadLeaves
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.toSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -78,6 +87,9 @@ class FriendsModel internal constructor() {
     /** What's typed to find someone to ask, and who matches (null until two letters are typed). */
     var query by mutableStateOf("")
     var found by mutableStateOf<List<Person>?>(null)
+    /** Where the find field and the page are laid out: a touch outside the field puts the keyboard away. */
+    internal var field: LayoutCoordinates? = null
+    internal var list: LayoutCoordinates? = null
     internal var change: (type: String, username: String) -> Unit = { _, _ -> }
     internal var ask: (Friend) -> Unit = {}
     internal var cancel: (JoinAsk) -> Unit = {}
@@ -102,16 +114,39 @@ class FriendsModel internal constructor() {
 fun FindPeopleField(m: FriendsModel, modifier: Modifier = Modifier) {
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    Row(modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).background(Night.surface2)
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    /* Scrolled away or the tab left while typing: the keyboard goes with the field, not stuck over the next page. */
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { m.field = null; keyboard?.hide() } }
+    Row(modifier.fillMaxWidth().onGloballyPositioned { m.field = it }.height(48.dp).clip(RoundedCornerShape(12.dp)).background(Night.surface2)
         .border(if (focused) 2.dp else 1.dp, if (focused) Night.blush else Night.line, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         I(Ic.search, 18.dp, Night.fg3)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (m.query.isEmpty()) Text("Search by name", style = ui(15, color = Night.fg3))
             BasicTextField(m.query, { m.query = it.take(60) }, Modifier.fillMaxWidth().dpadLeaves(m.query.isEmpty()), singleLine = true, interactionSource = source, textStyle = ui(15), cursorBrush = SolidColor(Night.suo),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search))
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                /* People are found as it's typed: the keyboard's Search key only puts the keyboard away. */
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { keyboard?.hide(); focus.clearFocus() }))
         }
     }
 }
+
+/**
+ * The keyboard goes away when the page is touched anywhere but the field
+ * (a tap, a button, a scroll), as it does across iOS. Without this, on an
+ * iPhone it stayed up for good once the field was tapped.
+ */
+private fun Modifier.dropsKeyboard(m: FriendsModel, done: () -> Unit): Modifier =
+    onGloballyPositioned { m.list = it }.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val field = m.field?.takeIf { it.isAttached }
+            val page = m.list?.takeIf { it.isAttached }
+            val inField = field != null && page != null &&
+                Rect(page.localPositionOf(field, Offset.Zero), field.size.toSize()).contains(down.position)
+            if (!inField) done()
+        }
+    }
 
 @Composable
 fun rememberFriends(go: Go): FriendsModel {
@@ -172,7 +207,9 @@ fun rememberFriends(go: Go): FriendsModel {
 @Composable
 fun FriendsPage(go: Go) {
     val m = rememberFriends(go)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = statusTop + 76.dp, bottom = navBottom + 100.dp, start = 16.dp, end = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    LazyColumn(Modifier.fillMaxSize().dropsKeyboard(m) { keyboard?.hide(); focus.clearFocus() }, contentPadding = PaddingValues(top = statusTop + 76.dp, bottom = navBottom + 100.dp, start = 16.dp, end = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         item {
             Row(Modifier.padding(top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Friends", style = display(28), modifier = Modifier.weight(1f))
