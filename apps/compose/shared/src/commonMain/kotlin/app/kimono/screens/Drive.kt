@@ -12,6 +12,7 @@ import app.kimono.ui.InkMenu
 import app.kimono.ui.bottomChrome
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import app.kimono.ui.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -666,6 +667,90 @@ private fun MovePicker(model: DriveModel, platform: Platform, moving: List<Drive
         naming = false
         at = made.id
         scope.launch { load() }
+    }
+}
+
+/**
+ * Where something shared from another app is saved: the spaces a file can be
+ * added to (not ones you only view, not Notes'), then their folders, opened
+ * as the folder view opens them, with Save here at the bottom. With one such
+ * space it opens straight in it.
+ */
+@Composable
+fun SaveToDrivePicker(drive: Drive, platform: Platform, what: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var spaces by remember { mutableStateOf<List<DriveSpace>?>(null) }
+    /* The folder open now; null is the list of spaces. */
+    var at by remember { mutableStateOf<String?>(null) }
+    var folder by remember { mutableStateOf<DriveFolder?>(null) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        try {
+            val open = drive.spaces().filter { it.role != "viewer" && it.purpose != "notes" }
+            spaces = open
+            if (open.size == 1) at = open[0].rootId
+            if (open.isEmpty()) problem = "You have no Drive space to add files to."
+        } catch (p: KimonoProblem) { problem = p.message }
+    }
+    LaunchedEffect(at) {
+        val id = at ?: return@LaunchedEffect
+        folder = drive.knownFolder(id)
+        try { folder = drive.folder(id); problem = null } catch (p: KimonoProblem) { problem = p.message }
+    }
+    InkSheet(onDismissRequest = onDismiss, sheetState = sheet) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(.88f)) {
+            val here = folder?.takeIf { at != null && it.folder.id == at }
+            Row(Modifier.padding(horizontal = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                val parent = here?.path?.lastOrNull()
+                val back: (() -> Unit)? = when {
+                    parent != null -> { { at = parent.id } }
+                    at != null && (spaces?.size ?: 0) > 1 -> { { at = null; folder = null } }
+                    else -> null
+                }
+                if (back != null) IconButton(onClick = back) { Icon(kimonoIcon("back"), "Back") } else Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Save $what", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (at == null) "Drive" else here?.folder?.name ?: "", style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                val list = spaces
+                when {
+                    at == null && list.isNullOrEmpty() || at != null && here == null -> Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+                        if (problem != null) Text(problem!!, color = MaterialTheme.colorScheme.onSurfaceVariant) else InkLoader()
+                    }
+                    at == null -> LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                        itemsIndexed(list!!, key = { _, s -> s.id }) { _, space ->
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
+                                .clickable { at = space.rootId }.padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Icon(kimonoIcon("folder"), null, Modifier.size(22.dp))
+                                Text(space.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                    else -> {
+                        val folders = here!!.children.filter { it.isFolder }
+                        if (folders.isEmpty()) Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+                            Text(problem ?: "No folders in here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                            itemsIndexed(folders, key = { _, n -> n.id }) { index, node ->
+                                NodeRow(
+                                    node = node, thumbnail = { pixels -> platform.thumbnail(node, pixels) }, index = index, count = folders.size,
+                                    busy = false, progress = null, selecting = false, selected = false, enabled = true,
+                                    onClick = { at = node.id }, onLongClick = null, onMore = null,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+                Spacer(Modifier.weight(1f))
+                Seal("Save here", enabled = here != null, onClick = { at?.let(onSave) })
+            }
+        }
     }
 }
 

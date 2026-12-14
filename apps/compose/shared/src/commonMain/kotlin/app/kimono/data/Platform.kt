@@ -196,5 +196,13 @@ interface PickedFile {
     suspend fun read(offset: Long, max: Int): ByteArray
 }
 
-/** Something another app shared into Kimono. */
-data class SharedItem(val name: String, val mimeType: String, val sizeBytes: Long?, val preview: Any?, val pictureBytes: suspend () -> ByteArray?)
+/**
+ * Something another app shared into Kimono: one file, or [count] of them
+ * (then [name] says how many). [files] copies them in for Drive, where the
+ * platform can save shared files there.
+ */
+data class SharedItem(
+    val name: String, val mimeType: String, val sizeBytes: Long?, val preview: Any?, val pictureBytes: suspend () -> ByteArray?,
+    val count: Int = 1,
+    val files: (suspend () -> List<PickedFile>)? = null,
+)

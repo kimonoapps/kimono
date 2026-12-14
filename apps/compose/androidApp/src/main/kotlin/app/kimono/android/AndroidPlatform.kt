@@ -469,6 +469,40 @@ class AndroidPlatform(private val context: Context) : Platform {
         return (0 until description.mimeTypeCount).any { !description.getMimeType(it).startsWith("text/") }
     }
 
+    /**
+     * Files shared from another app, copied in for Drive: the sharing app only
+     * lends them while Kimono's screen is open, and an upload may run long after
+     * (with Kimono closed, after a restart).
+     */
+    suspend fun sharedFiles(uris: List<Uri>): List<PickedFile> = withContext(Dispatchers.IO) {
+        uris.mapNotNull { uri ->
+            runCatching {
+                val from = pickedFile(uri) ?: return@runCatching null
+                val ending = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(from.mimeType)
+                val base = from.name.takeUnless { it == "File" || it.isBlank() } ?: if (from.mimeType?.startsWith("image/") == true) "Shared image" else "Shared file"
+                val name = (if (ending != null && !base.contains('.')) "$base.$ending" else base).replace('/', '-')
+                /* Where the uploader keeps its own copies: it deletes each once it's sent, or dropped. */
+                val file = File(KimonoDocuments.savingDir(context), java.util.UUID.randomUUID().toString())
+                context.contentResolver.openInputStream(uri)!!.use { input -> file.outputStream().use { input.copyTo(it) } }
+                val size = file.length()
+                object : UriFile {
+                    override val uri: Uri = Uri.fromFile(file)
+                    override val name = name
+                    override val size = size
+                    override val mimeType = from.mimeType
+                    override suspend fun read(offset: Long, max: Int): ByteArray = withContext(Dispatchers.IO) {
+                        java.io.RandomAccessFile(file, "r").use { f ->
+                            f.seek(offset)
+                            val bytes = ByteArray(minOf(max.toLong(), size - offset).toInt().coerceAtLeast(0))
+                            f.readFully(bytes)
+                            bytes
+                        }
+                    }
+                }
+            }.getOrNull()
+        }
+    }
+
     /* What's copied is only lent while it stays on the clipboard, so each file is copied in first, as the camera's photo is. */
     override suspend fun pastedFiles(): List<PickedFile> = withContext(Dispatchers.IO) {
         val clip = runCatching { clipboard.primaryClip }.getOrNull() ?: return@withContext emptyList()
