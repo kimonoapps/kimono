@@ -6,7 +6,7 @@
  *
  *   key      <key>                       must come first (KIMONO_DISCORD_KEY)
  *   connect  <who> <access token>        signs in (again) as them
- *   show     <who> <type> <details> <state> <start ms> <end ms> <image> <image text>
+ *   show     <who> <type> <details> <state> <start ms> <end ms> <image> <image text> [<name> <logo> <logo text>]
  *   clear    <who>                       nothing on
  *   drop     <who>                       signs out and forgets them
  *
@@ -100,7 +100,12 @@ static int fine(Discord_ClientResult* result, const char* who) {
 
 static void on_token(Discord_ClientResult* result, void* user) {
     Person* p = user;
-    if (fine(result, p->who)) Discord_Client_Connect(&p->client);
+    if (!fine(result, p->who)) return;
+    /* Already connected (the Portal reconnected and signs everyone in again): no status change
+     * will come, so the Portal is told where the client stands now. */
+    Discord_Client_Status now = Discord_Client_GetStatus(&p->client);
+    if (now == Discord_Client_Status_Ready) say("status\t%s\t%d\t0", p->who, (int)now);
+    else Discord_Client_Connect(&p->client);
 }
 
 static void on_presence(Discord_ClientResult* result, void* user) {
@@ -120,7 +125,7 @@ static void set_text(Discord_Activity* a, void (*set)(Discord_Activity*, Discord
     set(a, &v);
 }
 
-static void show(Person* p, char** f) {
+static void show(Person* p, char** f, int n) {
     Discord_Activity activity;
     Discord_Activity_Init(&activity);
     Discord_Activity_SetType(&activity, (Discord_ActivityTypes)atoi(f[2]));
@@ -138,16 +143,30 @@ static void show(Person* p, char** f) {
         Discord_Activity_SetTimestamps(&activity, &times);
         Discord_ActivityTimestamps_Drop(&times);
     }
-    if (*f[7]) {
+    /* "Playing Kimono Books" rather than the app's own name, when the Portal says. */
+    if (n >= 10 && *f[9]) Discord_Activity_SetName(&activity, str(f[9]));
+    const char* small = n >= 11 ? f[10] : "";
+    if (*f[7] || *small) {
         Discord_ActivityAssets assets;
         Discord_ActivityAssets_Init(&assets);
-        Discord_String image = str(f[7]);
-        Discord_ActivityAssets_SetLargeImage(&assets, &image);
-        if (*f[8]) {
-            char t[132];
-            snprintf(t, sizeof t, "%s%s", f[8], strlen(f[8]) < 2 ? " " : "");
-            Discord_String text = str(t);
-            Discord_ActivityAssets_SetLargeText(&assets, &text);
+        if (*f[7]) {
+            Discord_String image = str(f[7]);
+            Discord_ActivityAssets_SetLargeImage(&assets, &image);
+            if (*f[8]) {
+                char t[132];
+                snprintf(t, sizeof t, "%s%s", f[8], strlen(f[8]) < 2 ? " " : "");
+                Discord_String text = str(t);
+                Discord_ActivityAssets_SetLargeText(&assets, &text);
+            }
+        }
+        /* The app's logo, in the cover's corner. */
+        if (*small) {
+            Discord_String image = str(small);
+            Discord_ActivityAssets_SetSmallImage(&assets, &image);
+            if (n >= 12 && strlen(f[11]) >= 2) {
+                Discord_String text = str(f[11]);
+                Discord_ActivityAssets_SetSmallText(&assets, &text);
+            }
         }
         Discord_Activity_SetAssets(&activity, &assets);
         Discord_ActivityAssets_Drop(&assets);
@@ -171,16 +190,16 @@ static void drop(const char* who) {
 }
 
 static void command(char* line) {
-    char* f[10] = { 0 };
+    char* f[12] = { 0 };
     int n = 0;
-    for (char* s = line; n < 10;) {
+    for (char* s = line; n < 12;) {
         f[n++] = s;
         char* tab = strchr(s, '\t');
         if (!tab) break;
         *tab = 0;
         s = tab + 1;
     }
-    for (int i = n; i < 10; i++) f[i] = "";
+    for (int i = n; i < 12; i++) f[i] = "";
     if (!strcmp(f[0], "key")) {
         trusted = !strcmp(f[1], key);
         if (!trusted) { close(portal); portal = -1; }
@@ -193,7 +212,7 @@ static void command(char* line) {
         Discord_Client_UpdateToken(&p->client, Discord_AuthorizationTokenType_Bearer, str(f[2]), on_token, NULL, p);
     } else if (!strcmp(f[0], "show") && n >= 9) {
         Person* p = find(f[1]);
-        if (p) show(p, f);
+        if (p) show(p, f, n);
     } else if (!strcmp(f[0], "clear")) {
         Person* p = find(f[1]);
         if (p) Discord_Client_ClearRichPresence(&p->client);

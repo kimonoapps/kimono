@@ -14,6 +14,7 @@ import { PeopleSearch } from "@/components/people-search";
 import { SilkscreenBadge } from "./silkscreen";
 import { underName, WidgetBoard, type LinkShow, type BooksExtras, type MusicExtras, type Widget } from "./widgets";
 import { LinkMark } from "./link-marks";
+import { DiscordMark } from "@/components/discord-mark";
 import { TitleCard, TitleRow } from "@/components/title-art";
 import "./recommend-sheet.css";
 import { LinksEditor } from "./links-editor";
@@ -409,6 +410,19 @@ function Who({ value, everyone, label, disabled, onChange }: { value: Audience; 
 }
 const audience = (shown: boolean, everyone?: boolean): Audience => (!shown ? "me" : everyone === false ? "friends" : "everyone");
 
+/** The rows Discord can show on your status, and the choice each sets (lib/discord.ts). */
+type DiscordApp = "music" | "watch" | "books";
+const onDiscord: Record<string, DiscordApp> = { "music:playing": "music", "watch:watching": "watch", "books:reading": "books" };
+const discordWhat: Record<DiscordApp, string> = { music: "What you're listening to", watch: "What you're watching", books: "What you're reading" };
+type DiscordChoice = { linked: true; music: boolean; watch: boolean; books: boolean } | { linked: false };
+
+/** Discord's mark beside a "right now" row: pressed, your Discord status shows it too. */
+function DiscordToggle({ on, what, onChange }: { on: boolean; what: string; onChange: (on: boolean) => void }) {
+  return <button type="button" className={`fr-discord${on ? " is-on" : ""}`} aria-pressed={on} aria-label={`${what} on Discord`} title={on ? "Shown on your Discord status" : "Show on your Discord status"} onClick={() => onChange(!on)}>
+    <DiscordMark />
+  </button>;
+}
+
 /** Your public profile's address, to copy. */
 function PublicLink() {
   const [copied, setCopied] = useState(false);
@@ -431,6 +445,13 @@ function WhoSeesWhat({ privacy, offCount, onClose, onOff, onChanged }: { privacy
   const [now, setNow] = useState(privacy);
   const [open, setOpen] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [discord, setDiscord] = useState<DiscordChoice>({ linked: false });
+  useEffect(() => { call<DiscordChoice>("/api/v1/discord").then(setDiscord, () => {}); }, []);
+  const toDiscord = (which: DiscordApp, on: boolean) => {
+    if (!discord.linked) return;
+    setDiscord({ ...discord, [which]: on });
+    call<DiscordChoice>("/api/v1/discord", "PUT", { [which]: on }).then(setDiscord, (e) => { setDiscord(discord); setProblem(message(e)); });
+  };
   const change = (body: Record<string, unknown>) => call<{ privacy: Privacy; hidden: string[] }>("/api/v1/profile", "PATCH", body)
     .then((r) => { setNow(r.privacy); onChanged(r); setProblem(null); }, (e) => setProblem(message(e)));
   const hidden = now.invisible;
@@ -473,7 +494,10 @@ function WhoSeesWhat({ privacy, offCount, onClose, onOff, onChanged }: { privacy
           </div>
           {open === a.app ? <div className="fr-wsw-subs">{a.rows.map((r) => <div key={r.kind} className={`fr-wsw-row fr-wsw-sub${a.shown ? "" : " is-off"}`}>
             <span>{rowWords[`${a.app}:${r.kind}`] ?? r.title}</span>
-            <Who value={a.shown ? audience(r.shown, r.everyone !== false && a.everyone !== false) : "me"} everyone={pub} label={`${a.name}: ${r.title}`} disabled={hidden || !a.shown} onChange={set(`${a.app}:${r.kind}`)} />
+            <span className="fr-wsw-choices">
+              <Who value={a.shown ? audience(r.shown, r.everyone !== false && a.everyone !== false) : "me"} everyone={pub} label={`${a.name}: ${r.title}`} disabled={hidden || !a.shown} onChange={set(`${a.app}:${r.kind}`)} />
+              {discord.linked && onDiscord[`${a.app}:${r.kind}`] ? <DiscordToggle on={discord[onDiscord[`${a.app}:${r.kind}`]]} what={discordWhat[onDiscord[`${a.app}:${r.kind}`]]} onChange={(on) => toDiscord(onDiscord[`${a.app}:${r.kind}`], on)} /> : null}
+            </span>
           </div>)}</div> : null}
         </section>)}
       </div>

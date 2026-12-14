@@ -29,12 +29,15 @@ const DAY = 24 * 60 * 60 * 1000;
 const TEN_MINUTES = 10 * 60 * 1000;
 /** Music's players report every fifteen seconds while a song plays. */
 const MUSIC_LIVE = 60 * 1000;
+/** A book is being read for this long after its last page turn (readers save progress as pages turn, not on a clock). */
+const BOOK_LIVE = 10 * 60 * 1000;
 /** The SDK client's state once it's signed in and connected. */
 const READY = 3;
 
-type Row = { username: string; discord_id: string; discord_name: string; access: string; refresh: string; expires: number; on: number };
+type Row = { username: string; discord_id: string; discord_name: string; avatar: string | null; access: string; refresh: string; expires: number; on: number; music: number; watch: number; books: number };
 
-export type DiscordLink = { available: boolean; linked: false } | { available: true; linked: true; name: string; on: boolean };
+/** `music`, `watch` and `books` say which apps the status shows (Who sees what, on the rows of what you have on right now); `on` is any of them. */
+export type DiscordLink = { available: boolean; linked: false } | { available: true; linked: true; name: string; avatar: string | null; on: boolean; music: boolean; watch: boolean; books: boolean };
 
 const helperAddress = () => process.env.KIMONO_DISCORD_URL?.trim() || "";
 const helperKey = () => process.env.KIMONO_DISCORD_KEY?.trim() || "";
@@ -55,6 +58,11 @@ function db() {
 CREATE TABLE IF NOT EXISTS links (username TEXT PRIMARY KEY, discord_id TEXT NOT NULL, discord_name TEXT NOT NULL, access TEXT NOT NULL, refresh TEXT NOT NULL, expires INTEGER NOT NULL,
   "on" INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE IF NOT EXISTS pending (state TEXT PRIMARY KEY, username TEXT NOT NULL, verifier TEXT NOT NULL, at INTEGER NOT NULL);`);
+    const columns = (opened.prepare("PRAGMA table_info(links)").all() as { name: string }[]).map((c) => c.name);
+    if (!columns.includes("avatar")) opened.exec("ALTER TABLE links ADD COLUMN avatar TEXT");
+    if (!columns.includes("music")) opened.exec("ALTER TABLE links ADD COLUMN music INTEGER NOT NULL DEFAULT 1");
+    if (!columns.includes("watch")) opened.exec("ALTER TABLE links ADD COLUMN watch INTEGER NOT NULL DEFAULT 1");
+    if (!columns.includes("books")) opened.exec("ALTER TABLE links ADD COLUMN books INTEGER NOT NULL DEFAULT 1");
     migrated = opened;
   }
   return opened;
@@ -105,11 +113,12 @@ export async function finishLink(state: string, code: string): Promise<string> {
   const t = await token({ grant_type: "authorization_code", code, redirect_uri: callback(), code_verifier: p.verifier });
   const me = await fetch(`${API}/users/@me`, { headers: { authorization: `Bearer ${t.access_token}` }, signal: AbortSignal.timeout(15_000) });
   if (!me.ok) throw new DiscordProblem(`Discord said no (${me.status}).`, 502);
-  const who = await me.json() as { id: string; username: string; global_name?: string | null };
-  db().prepare(`INSERT INTO links (username, discord_id, discord_name, access, refresh, expires, "on") VALUES (?, ?, ?, ?, ?, ?, 1)
-    ON CONFLICT (username) DO UPDATE SET discord_id = excluded.discord_id, discord_name = excluded.discord_name, access = excluded.access, refresh = excluded.refresh,
+  const who = await me.json() as { id: string; username: string; global_name?: string | null; avatar?: string | null };
+  const avatar = who.avatar ? `https://cdn.discordapp.com/avatars/${who.id}/${who.avatar}.png?size=128` : null;
+  db().prepare(`INSERT INTO links (username, discord_id, discord_name, avatar, access, refresh, expires, "on") VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+    ON CONFLICT (username) DO UPDATE SET discord_id = excluded.discord_id, discord_name = excluded.discord_name, avatar = excluded.avatar, access = excluded.access, refresh = excluded.refresh,
     expires = excluded.expires, "on" = 1`)
-    .run(p.username, who.id, who.global_name || who.username, t.access_token, t.refresh_token, Date.now() + t.expires_in * 1000);
+    .run(p.username, who.id, who.global_name || who.username, avatar, t.access_token, t.refresh_token, Date.now() + t.expires_in * 1000);
   helper().forget(p.username);
   void nudge(p.username);
   return p.username;
@@ -118,15 +127,19 @@ export async function finishLink(state: string, code: string): Promise<string> {
 export function discordOf(username: string): DiscordLink {
   if (!available()) return { available: false, linked: false };
   const row = rowOf(username);
-  return row ? { available: true, linked: true, name: row.discord_name, on: row.on === 1 } : { available: true, linked: false };
+  return row
+    ? { available: true, linked: true, name: row.discord_name, avatar: row.avatar, on: showsAny(row), music: row.music === 1, watch: row.watch === 1, books: row.books === 1 }
+    : { available: true, linked: false };
 }
 
-/** Status on or off, keeping the link. */
-export async function turnDiscord(username: string, on: boolean): Promise<DiscordLink> {
+/** Which apps the status shows, keeping the link; `on` sets both. */
+export async function changeDiscord(username: string, change: { on?: boolean; music?: boolean; watch?: boolean; books?: boolean }): Promise<DiscordLink> {
   const row = rowOf(username);
   if (!row) throw new DiscordProblem("Link Discord first.", 409);
-  db().prepare(`UPDATE links SET "on" = ? WHERE username = ?`).run(on ? 1 : 0, row.username);
-  if (on) void nudge(username);
+  const music = change.music ?? change.on ?? row.music === 1, watch = change.watch ?? change.on ?? row.watch === 1, books = change.books ?? change.on ?? row.books === 1;
+  db().prepare("UPDATE links SET music = ?, watch = ?, books = ? WHERE username = ?").run(music ? 1 : 0, watch ? 1 : 0, books ? 1 : 0, row.username);
+  helper().show(row.username, null);
+  if (music || watch || books) void nudge(username);
   else helper().clear(row.username);
   return discordOf(username);
 }
@@ -221,9 +234,9 @@ class Helper {
   }
 
   show(who: string, a: Activity | null) {
-    const key = a ? JSON.stringify([a.type, a.details, a.state, a.image, Math.round(a.start / 5000)]) : "";
+    const key = a ? JSON.stringify([a.type, a.name, a.details, a.state, a.image, Math.round(a.start / 5000)]) : "";
     if (this.shown.get(who) === key) return;
-    const sent = a ? this.send(["show", who, a.type, a.details, a.state, a.start, a.end, a.image, a.imageText]) : this.send(["clear", who]);
+    const sent = a ? this.send(["show", who, a.type, a.details, a.state, a.start, a.end, a.image, a.imageText, a.name, logo(), "Kimono"]) : this.send(["clear", who]);
     if (sent) this.shown.set(who, key);
   }
 
@@ -236,15 +249,25 @@ const helper = () => (g.kimonoDiscordHelper ??= new Helper());
 
 /* ── The status ────────────────────────────────────────────────────────── */
 
-/** 2 is "Listening to", 3 "Watching"; times in epoch milliseconds, `end` 0 for none. */
-type Activity = { type: 2 | 3; details: string; state: string; start: number; end: number; image: string; imageText: string };
+/** Whether the status shows anything at all. */
+const showsAny = (row: Row) => row.music === 1 || row.watch === 1 || row.books === 1;
+
+/** 0 is "Playing" (Discord has no "Reading"), 2 "Listening to", 3 "Watching"; times in epoch milliseconds, `end` 0 for none. */
+type Activity = { type: 0 | 2 | 3; details: string; state: string; start: number; end: number; image: string; imageText: string; name: string };
+
+/** Kimono's icon, in the corner of the cover; only where Discord can fetch it (not a local address). */
+function logo(): string {
+  const origin = portalOrigin();
+  return origin.startsWith("https://") ? `${origin.replace(/\/$/, "")}/brand/kimono-app-icon.png` : "";
+}
 
 const cut = (s: string) => (s.length > 128 ? `${s.slice(0, 127)}…` : s);
 
-/** What `username` has on now, the latest of Music and Watch; null for nothing. */
-async function activityOf(username: string, now = Date.now()): Promise<Activity | null> {
+/** What `username` has on now, the latest of Music, Watch and Books (those `row` shows); null for nothing. */
+async function activityOf(row: Row, now = Date.now()): Promise<Activity | null> {
+  const username = row.username;
   const found: { activity: Activity; at: number }[] = [];
-  try {
+  if (row.music === 1) try {
     const { getQueue } = await import("./music");
     const q = getQueue(username);
     const t = q?.playing ? q.tracks[q.index] : null;
@@ -254,21 +277,32 @@ async function activityOf(username: string, now = Date.now()): Promise<Activity 
       /* Song and artist only, like Spotify's card: Discord would print the album as a third line. */
       found.push({ at, activity: {
         type: 2, details: cut(t.title), state: cut(t.artists.map((a) => a.name).join(", ")),
-        start, end: t.duration > 0 ? start + t.duration * 1000 : 0, image: t.album?.cover ?? "", imageText: cut(t.album?.title ?? ""),
+        start, end: t.duration > 0 ? start + t.duration * 1000 : 0, image: t.album?.cover ?? "", imageText: cut(t.album?.title ?? ""), name: "Kimono Music",
       } });
     }
   } catch { /* Music off. */ }
-  try {
+  if (row.watch === 1) try {
     const { watchingNow } = await import("./watch/friends-live");
     const w = watchingNow(username, portalOrigin(), now);
     if (w) {
       const start = now - Math.round(w.position * 1000);
       found.push({ at: w.at, activity: {
         type: 3, details: cut(w.title.name), state: cut(w.label ?? ""),
-        start, end: w.duration > 0 ? start + Math.round(w.duration * 1000) : 0, image: w.title.poster ?? "", imageText: cut(w.title.name),
+        start, end: w.duration > 0 ? start + Math.round(w.duration * 1000) : 0, image: w.title.poster ?? "", imageText: cut(w.title.name), name: "Kimono Watch",
       } });
     }
   } catch { /* Watch off. */ }
+  if (row.books === 1) try {
+    const { readingNow } = await import("./books");
+    const b = readingNow(username, now - BOOK_LIVE);
+    if (b) {
+      const far = b.fraction > 0 ? ` · ${Math.round(b.fraction * 100)}%` : "";
+      found.push({ at: b.at, activity: {
+        type: 0, details: cut(`Reading ${b.title}`), state: cut(`${b.authors.join(", ") || "Kimono Books"}${far}`),
+        start: 0, end: 0, image: b.cover ?? "", imageText: cut(b.title), name: "Kimono Books",
+      } });
+    }
+  } catch { /* Books off. */ }
   return found.sort((a, b) => b.at - a.at)[0]?.activity ?? null;
 }
 
@@ -295,10 +329,10 @@ export async function nudge(username: string) {
   busy.add(u);
   try {
     const row = rowOf(u);
-    if (!row || row.on !== 1) return;
+    if (!row || !showsAny(row)) return;
     const bearer = await access(row);
     if (!bearer || !helper().signIn(u, bearer)) return;
-    helper().show(u, await activityOf(u));
+    helper().show(u, await activityOf(row));
   } catch (e) {
     console.error(`kimono: Discord status for ${u}:`, e);
   } finally {
@@ -311,10 +345,17 @@ export function startDiscordStatus() {
   if (g.kimonoDiscordTick || !available()) return;
   const tick = () => {
     let rows: { username: string }[] = [];
-    try { rows = db().prepare(`SELECT username FROM links WHERE "on" = 1`).all() as { username: string }[]; } catch { return; }
+    try { rows = db().prepare(`SELECT username FROM links WHERE music = 1 OR watch = 1 OR books = 1`).all() as { username: string }[]; } catch { return; }
     for (const r of rows) void nudge(r.username);
   };
   g.kimonoDiscordTick = setInterval(tick, 15_000);
   g.kimonoDiscordTick.unref();
   setTimeout(tick, 2000).unref();
+}
+
+/* Reloaded in development: the running loop is the old code's, so this code's takes its place. */
+if (g.kimonoDiscordTick) {
+  clearInterval(g.kimonoDiscordTick);
+  g.kimonoDiscordTick = undefined;
+  startDiscordStatus();
 }

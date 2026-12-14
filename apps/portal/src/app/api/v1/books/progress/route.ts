@@ -1,5 +1,6 @@
 import { apiError, apiJson, apiUser, crossSite, readJson, unauthorized } from "@/lib/api-v1";
 import { books, noteDevice, setProgress } from "@/lib/books";
+import { nudge } from "@/lib/discord";
 
 export const dynamic = "force-dynamic";
 
@@ -18,5 +19,10 @@ export async function POST(request: Request) {
   if (!ref.key && !ref.isbn) return apiError(400, "Which book? A key or an ISBN.");
   const at = typeof body.at === "number" && Number.isFinite(body.at) && body.at > 0 ? body.at * 1000 : undefined;
   noteDevice(request, user.username);
-  return books(async (config) => apiJson(await setProgress(config, user.username, ref, fraction, at)));
+  return books(async (config) => {
+    const saved = await setProgress(config, user.username, ref, fraction, at);
+    /* Your Discord status follows the page you're on. */
+    void nudge(user.username);
+    return apiJson(saved);
+  });
 }

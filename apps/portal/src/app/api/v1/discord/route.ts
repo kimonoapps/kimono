@@ -1,5 +1,5 @@
 import { apiError, apiJson, apiUser, crossSite, readJson, unauthorized } from "@/lib/api-v1";
-import { discordOf, DiscordProblem, turnDiscord, unlinkDiscord } from "@/lib/discord";
+import { changeDiscord, discordOf, DiscordProblem, unlinkDiscord } from "@/lib/discord";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,7 @@ export async function GET() {
   return apiJson(discordOf(user.username));
 }
 
-/** `{ on }`: your Discord status on or off, keeping the link. */
+/** `{ on?, music?, watch?, books? }`: your Discord status on or off, and which apps it shows, keeping the link. */
 export async function PUT(request: Request) {
   const refused = crossSite(request);
   if (refused) return refused;
@@ -25,9 +25,11 @@ export async function PUT(request: Request) {
   if (!user) return unauthorized();
   const read = await readJson(request);
   if ("response" in read) return read.response;
-  const on = (read.body as { on?: unknown } | null)?.on;
-  if (typeof on !== "boolean") return apiError(400, "On or off?");
-  return answer(() => turnDiscord(user.username, on));
+  const body = (read.body ?? {}) as Record<string, unknown>;
+  const change: { on?: boolean; music?: boolean; watch?: boolean; books?: boolean } = {};
+  for (const k of ["on", "music", "watch", "books"] as const) if (typeof body[k] === "boolean") change[k] = body[k] as boolean;
+  if (!Object.keys(change).length) return apiError(400, "On or off?");
+  return answer(() => changeDiscord(user.username, change));
 }
 
 /** Unlinks Discord from your account. */

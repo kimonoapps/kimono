@@ -11,9 +11,18 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** Discord as the account has it: whether this Kimono offers it at all, linked or not, as whom, and whether the status is on. */
+/**
+ * Discord as the account has it: whether this Kimono offers it at all, linked or not, as whom (name and
+ * picture), and which apps' "right now" the status shows ([on] is any of them).
+ */
 @Serializable
-data class DiscordLink(val available: Boolean = true, val linked: Boolean = false, val name: String? = null, val on: Boolean = false)
+data class DiscordLink(
+    val available: Boolean = true, val linked: Boolean = false, val name: String? = null, val avatar: String? = null,
+    val on: Boolean = false, val music: Boolean = false, val watch: Boolean = false, val books: Boolean = false,
+) {
+    /** Whether the status shows [app] ("music", "watch" or "books"). */
+    fun shows(app: String) = when (app) { "music" -> music; "watch" -> watch; "books" -> books; else -> false }
+}
 
 /**
  * Your Discord status, which belongs to your Kimono account rather than to this device: Discord is
@@ -48,6 +57,13 @@ class AccountDiscord(
         if (on && _link.value?.linked != true) { link(); return }
         _link.value = _link.value?.copy(on = on)
         scope.launch { ask("PUT", PATH, """{"on":$on}""") }
+    }
+
+    /** Whether the status shows [app] ("music", "watch" or "books"). */
+    fun show(app: String, on: Boolean) {
+        val now = _link.value ?: return
+        _link.value = when (app) { "music" -> now.copy(music = on); "watch" -> now.copy(watch = on); "books" -> now.copy(books = on); else -> now }
+        scope.launch { if (ask("PUT", PATH, """{"$app":$on}""") == null) _link.value = now }
     }
 
     /** Opens Discord's sign-in, then waits (up to ten minutes) for the account to say it's linked. */
