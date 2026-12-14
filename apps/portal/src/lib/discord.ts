@@ -261,6 +261,12 @@ function logo(app: Activity["app"]): string {
   return origin.startsWith("https://") ? `${origin.replace(/\/$/, "")}/app-icon/${app}/512.png` : "";
 }
 
+/** The book drawn as an object (app/book-art), where Discord can fetch it (not a local address). */
+function bookArtOf(key: string): string {
+  const origin = portalOrigin();
+  return origin.startsWith("https://") ? `${origin.replace(/\/$/, "")}/book-art/${encodeURIComponent(key)}.png` : "";
+}
+
 const cut = (s: string) => (s.length > 128 ? `${s.slice(0, 127)}…` : s);
 
 /** What `username` has on now, the latest of Music, Watch and Books (those `row` shows); null for nothing. */
@@ -299,7 +305,7 @@ async function activityOf(row: Row, now = Date.now()): Promise<Activity | null> 
       const far = b.fraction > 0 ? ` · ${Math.round(b.fraction * 100)}%` : "";
       found.push({ at: b.at, activity: {
         type: 0, details: cut(`Reading ${b.title}`), state: cut(`${b.authors.join(", ") || "Kimono Books"}${far}`),
-        start: 0, end: 0, image: b.cover ?? "", imageText: cut(b.title), app: "books", name: "Kimono Books",
+        start: 0, end: 0, image: bookArtOf(b.key) || (b.cover ?? ""), imageText: cut(b.title), app: "books", name: "Kimono Books",
       } });
     }
   } catch { /* Books off. */ }
