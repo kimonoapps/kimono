@@ -191,6 +191,8 @@ function ListenAsks() {
   const p = usePlayer();
   const [incoming, setIncoming] = useState<ListenAsk[]>([]);
   const [asking, setAsking] = useState<ListenAsk | null>(null);
+  /* Answered here: not shown again while the server catches up. */
+  const handled = useRef(new Set<string>());
   const { join } = party;
   const tell = p.say;
 
@@ -198,7 +200,7 @@ function ListenAsks() {
   useEffect(() => {
     if (!p.playing) return;
     let live = true;
-    const look = () => { if (!document.hidden) askApi().then((b) => { if (live) setIncoming((b.incoming as ListenAsk[]) ?? []); }, () => {}); };
+    const look = () => { if (!document.hidden) askApi().then((b) => { if (live) setIncoming(((b.incoming as ListenAsk[]) ?? []).filter((a) => !handled.current.has(a.id))); }, () => {}); };
     look();
     const t = setInterval(look, 5000);
     return () => { live = false; clearInterval(t); };
@@ -209,29 +211,37 @@ function ListenAsks() {
     const who = askedByLink;
     if (!who) return;
     askedByLink = null;
-    askApi({ to: who }).then((b) => { const a = b.ask as ListenAsk; setAsking(a); tell(`Asked ${(a.person?.name || who).split(/\s+/)[0]} to listen along`); }, (e: unknown) => tell(e instanceof Error ? e.message : "That didn't send."));
-  }, [tell]);
+    askApi({ to: who }).then((b) => {
+      const a = b.ask as ListenAsk;
+      /* Already in a party you may join: straight in. */
+      if (a.answer === "yes" && a.partyId) { void join(a.partyId); return; }
+      setAsking(a);
+      tell(`Asked ${(a.person?.name || who).split(/\s+/)[0]} to listen along`);
+    }, (e: unknown) => tell(e instanceof Error ? e.message : "That didn't send."));
+  }, [tell, join]);
 
   /* Waiting on their answer: a yes goes straight into the party. */
   useEffect(() => {
     if (!asking) return;
+    /* An ask lasts two minutes on the server; a connection that's gone stops waiting a little after. */
+    const giveUp = Date.now() + 150_000;
     const t = setInterval(() => askApi().then((b) => {
       const now = (b.outgoing as ListenAsk[] | undefined)?.find((a) => a.id === asking.id);
       const name = (asking.person?.name || asking.to).split(/\s+/)[0];
       if (!now) { tell(`${name} didn't answer`); setAsking(null); }
       else if (now.answer === "yes" && now.partyId) { setAsking(null); void join(now.partyId); }
       else if (now.answer === "no") { tell(`${name} said not now`); setAsking(null); }
-    }, () => {}), 2500);
+    }, () => { if (Date.now() > giveUp) { tell("Couldn't hear back. Try again in a bit."); setAsking(null); } }), 2500);
     return () => clearInterval(t);
   }, [asking, join, tell]);
 
+  /* A yes names the party (yours now, or one started from what you play); the server lets them in. */
   const answer = async (a: ListenAsk, yes: boolean) => {
+    handled.current.add(a.id);
     setIncoming((list) => list.filter((x) => x.id !== a.id));
     if (!yes) { void askApi({ id: a.id, yes: false }).catch(() => {}); return; }
-    let id = party.view?.id ?? null;
-    if (id) party.invite([a.from]);
-    else id = await party.start([a.from]);
-    if (id) void askApi({ id: a.id, yes: true, partyId: id }).catch((e: unknown) => tell(e instanceof Error ? e.message : "That didn't send."));
+    const id = party.view?.id ?? await party.start([]);
+    if (id) await askApi({ id: a.id, yes: true, partyId: id }).catch((e: unknown) => tell(e instanceof Error ? e.message : "That didn't send."));
   };
 
   /* Asked while playing: once it stops, the card goes (the ask waits, and comes back with the music). */

@@ -241,7 +241,7 @@ fun MusicPlaylistScreen(player: MusicPlayer, id: String, go: MusicGo, back: () -
                 }
             }
             if (p.who == "invited") item {
-                /* Asked on: join to add, move and take out songs together. */
+                /* Asked on: join to add, move and take out songs (making it with friends, not listening together). */
                 Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -295,7 +295,7 @@ fun MusicPlaylistScreen(player: MusicPlayer, id: String, go: MusicGo, back: () -
 /* On a playlist, viewing is listening. */
 private val playlistWords = listOf("view" to "Listen", "edit" to "Edit")
 
-/** Who a playlist is for: private or public, and the friends asked onto it to make it together. */
+/** Who a playlist is for: private or public, and the friends asked onto it to make it with you. */
 @Composable
 private fun PlaylistShareSheet(player: MusicPlayer, p: PlaylistPage, onChange: (suspend () -> PlaylistPage) -> Unit, onDone: () -> Unit) {
     var friends by remember { mutableStateOf<List<app.kimono.data.FriendPerson>?>(null) }
@@ -319,12 +319,12 @@ private fun PlaylistShareSheet(player: MusicPlayer, p: PlaylistPage, onChange: (
         }
         val list = friends
         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 20.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Make it together", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text("Make it with friends", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             if (!list.isNullOrEmpty()) JointSwitch(playlistWords, asking) { asking = it }
         }
         when {
             list == null -> MusicLoading()
-            list.isEmpty() -> Text("Add friends to make playlists together.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+            list.isEmpty() -> Text("Add friends to make playlists with them.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
             else -> LazyColumn(Modifier.heightIn(max = 380.dp)) {
                 items(list, key = { it.username }) { f ->
                     val m = members[f.username]

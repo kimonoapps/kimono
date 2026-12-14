@@ -145,16 +145,26 @@ fun ListenAsks(player: MusicPlayer, modifier: Modifier = Modifier) {
         val who = linked ?: return@LaunchedEffect
         AskToListen.who.value = null
         attempt { player.music.askToListen(who) }
-            .onSuccess { asking = it; player.say("Asked ${first(it, who)} to listen along") }
+            .onSuccess {
+                /* Already in a party you may join: straight in. */
+                if (it.answer == "yes" && it.partyId != null) { player.joinParty(it.partyId); player.nowPlayingOpen = true }
+                else { asking = it; player.say("Asked ${first(it, who)} to listen along") }
+            }
             .onFailure { player.say(it.message ?: "That didn't send.") }
     }
 
     LaunchedEffect(asking?.id) {
         val mine = asking ?: return@LaunchedEffect
         val name = first(mine, mine.to)
+        /* An ask lasts two minutes on the server; a connection that's gone stops waiting a little after. */
+        val giveUp = kotlin.time.Clock.System.now().toEpochMilliseconds() + 150_000
         while (true) {
             delay(2_500)
-            val now = attempt { player.music.listenAsks() }.getOrNull()?.outgoing ?: continue
+            val now = attempt { player.music.listenAsks() }.getOrNull()?.outgoing
+            if (now == null) {
+                if (kotlin.time.Clock.System.now().toEpochMilliseconds() > giveUp) { player.say("Couldn't hear back. Try again in a bit."); asking = null; return@LaunchedEffect }
+                continue
+            }
             val it = now.firstOrNull { a -> a.id == mine.id }
             when {
                 it == null -> { player.say("$name didn't answer"); asking = null; return@LaunchedEffect }
@@ -171,8 +181,8 @@ fun ListenAsks(player: MusicPlayer, modifier: Modifier = Modifier) {
         scope.launch {
             if (!yes) attempt { player.music.answerListenAsk(a.id, false) }
             else {
-                val party = player.party
-                val id = if (party != null) { party.invite(listOf(a.from)); party.id } else startParty(player, listOf(a.from))
+                /* A yes names the party (yours now, or one started from what you play); the server lets them in. */
+                val id = player.party?.id ?: startParty(player, emptyList())
                 if (id != null) attempt { player.music.answerListenAsk(a.id, true, id) }.onFailure { player.say(it.message ?: "That didn't go through.") }
             }
             incoming = null

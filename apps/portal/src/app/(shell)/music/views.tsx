@@ -493,7 +493,7 @@ export function PlaylistView({ id }: { id: string }) {
     </Head>
     {role === "invited" ? <div className="km-pl-invite">
       {data.owner ? <Portrait name={data.owner.name} username={data.owner.username} picture={data.owner.picture} size={40} /> : null}
-      <p><b>{data.owner?.name.split(" ")[0] ?? "A friend"}</b> {mineToPlay ? "shared this playlist with you to listen to." : "asked you onto this playlist: add, move and take out songs together."}</p>
+      <p><b>{data.owner?.name.split(" ")[0] ?? "A friend"}</b> {mineToPlay ? "shared this playlist with you to listen to." : "asked you onto this playlist to add, move and take out songs."}</p>
       <Seal tone="quiet" compact onClick={() => void leave()}>No thanks</Seal>
       <Seal compact onClick={() => void change({ join: true }, "That didn't go through.")}>Join</Seal>
     </div> : null}
@@ -524,8 +524,8 @@ function ShareSheet({ data, onClose, onChange }: { data: PlaylistPage; onClose: 
           <b>Public</b><small>Friends see it on your profile and can play it</small>
         </button>
       </div>
-      <div className="km-share-head"><span>Make it together</span>{friends?.length ? <AccessChoice value={asking} onChange={setAsking} label={playlistWords} /> : null}</div>
-      {friends === null ? <p className="km-quiet">…</p> : !friends.length ? <p className="km-quiet">Add friends to make playlists together.</p>
+      <div className="km-share-head"><span>Make it with friends</span>{friends?.length ? <AccessChoice value={asking} onChange={setAsking} label={playlistWords} /> : null}</div>
+      {friends === null ? <p className="km-quiet">…</p> : !friends.length ? <p className="km-quiet">Add friends to make playlists with them.</p>
         : <ul className="km-share-list">{friends.map((f) => {
           const m = members.get(f.username);
           return <li key={f.username}>
