@@ -1,0 +1,62 @@
+import "server-only";
+import { publicOrigin } from "../account";
+import type { Presence, PresenceApp } from "../presence";
+
+/*
+ * A Presence laid out as Discord's card. Discord gives a card a heading ("Listening to …",
+ * "Watching …"), two lines under it, a picture with a small one in its corner, and a clock.
+ * Listening cards also print the picture's words as a third line; Watching cards don't.
+ *
+ *   Listening   Listening to Kimono Music · song · artists · (album, from the picture's words)
+ *   Watching    Watching <show> · episode's name · S1:E3       (a film: Watching Kimono Watch · film · year)
+ *   Reading     Watching Kimono Books · Reading <book> · authors · 37%   (Discord has no "Reading")
+ */
+
+/** Discord's activity types. */
+const LISTENING = 2, WATCHING = 3;
+
+export type Card = {
+  type: typeof LISTENING | typeof WATCHING;
+  heading: string;
+  details: string;
+  state: string;
+  picture: string;
+  pictureWords: string;
+  /** The app's own icon, in the picture's corner, and its name. */
+  badge: string;
+  badgeWords: string;
+  start: number;
+  end: number;
+};
+
+const names: Record<PresenceApp, string> = { music: "Kimono Music", watch: "Kimono Watch", books: "Kimono Books" };
+
+/** Where Discord fetches the apps' icons: this server's own when it's public, else Kimono's site (the same icons). */
+const KIMONO_SITE = "https://www.kimonolabs.dev";
+const badgeOf = (app: PresenceApp) => `${publicOrigin() || KIMONO_SITE}/app-icon/${app}/512.png`;
+
+/** Discord takes 2 to 128 characters a line. */
+const cut = (s: string | undefined) => {
+  const t = (s ?? "").trim();
+  return t.length > 128 ? `${t.slice(0, 127)}…` : t;
+};
+
+export function cardOf(p: Presence): Card {
+  const app = names[p.app];
+  const [first, second] = p.lines;
+  const base = {
+    picture: p.art.url ?? "", pictureWords: cut(p.art.caption), badge: badgeOf(p.app), badgeWords: app,
+    start: p.time?.start ?? 0, end: p.time?.end ?? 0,
+  };
+  switch (p.verb) {
+    case "listening":
+      return { ...base, type: LISTENING, heading: app, details: cut(p.subject), state: cut(first), pictureWords: cut(second ?? p.art.caption) };
+    case "watching":
+      /* An episode has two lines of its own (its name, then S1:E3): the show takes the heading. */
+      return p.lines.length > 1
+        ? { ...base, type: WATCHING, heading: cut(p.subject), details: cut(first), state: cut(second) }
+        : { ...base, type: WATCHING, heading: app, details: cut(p.subject), state: cut(first) };
+    case "reading":
+      return { ...base, type: WATCHING, heading: app, details: cut(`Reading ${p.subject}`), state: cut(p.lines.join(" · ")) };
+  }
+}
