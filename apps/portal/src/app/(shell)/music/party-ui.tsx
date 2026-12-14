@@ -41,7 +41,8 @@ type PartyState = {
   open: boolean;
   setOpen(open: boolean): void;
   unread: number;
-  start(invite: string[]): Promise<void>;
+  /** Starts a party from what you play, asking `invite` along: its id, or null when it didn't start. */
+  start(invite: string[]): Promise<string | null>;
   join(id: string): Promise<void>;
   leave(): void;
   end(): void;
@@ -114,14 +115,15 @@ export function PartyProvider({ children }: { children: ReactNode }) {
     setOpen(true);
   }, [p, know, stop, setOpen]);
 
-  const start = useCallback(async (invite: string[]) => {
+  const start = useCallback(async (invite: string[]): Promise<string | null> => {
     const tracks = p.tracks.length ? p.tracks.slice(p.index) : [];
-    if (!tracks.length) { p.say("Play something first."); return; }
+    if (!tracks.length) { p.say("Play something first."); return null; }
     const res = await fetch("/api/v1/music/party", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ keys: tracks.map((t) => t.key), index: 0, position: p.position(), invite }) }).catch(() => null);
     const body = res ? await res.json().catch(() => null) as { id?: string; error?: string } | null : null;
-    if (!res?.ok || !body?.id) { p.say(body?.error ?? "The party didn't start."); return; }
+    if (!res?.ok || !body?.id) { p.say(body?.error ?? "The party didn't start."); return null; }
     await join(body.id);
     crossTo("kakejiku", `/music/party/${body.id}`);
+    return body.id;
   }, [p, join, crossTo]);
 
   const leave = useCallback(() => { void player.current?.send({ type: "leave" }); stop(); }, [stop]);
@@ -166,7 +168,88 @@ export function PartyProvider({ children }: { children: ReactNode }) {
   const person = useCallback((u: string) => people.get(u) ?? { username: u, name: u, picture: null }, [people]);
   const value = useMemo<PartyState>(() => ({ view, chat, people, floating, open, setOpen, unread, start, join, leave, end, react, say, invite, person }),
     [view, chat, people, floating, open, setOpen, unread, start, join, leave, end, react, say, invite, person]);
-  return <PartyContext.Provider value={value}>{children}<PartyDock /></PartyContext.Provider>;
+  return <PartyContext.Provider value={value}>{children}<PartyDock /><ListenAsks /></PartyContext.Provider>;
+}
+
+/* ── Asking to listen along ────────────────────────────────────────────── */
+
+type ListenAsk = { id: string; from: string; to: string; answer: "waiting" | "yes" | "no"; partyId: string | null; person: Person };
+
+const askApi = (body?: Record<string, unknown>) => fetch("/api/v1/music/party/asks", body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : undefined)
+  .then(async (r) => { const b = await r.json().catch(() => null) as ({ error?: string } & Record<string, unknown>) | null; if (!r.ok) throw new Error(b?.error ?? "That didn't send."); return b ?? {}; });
+
+/** Who a link asked to listen along with (`/music?ask=<username>`, the Ask to join on someone's Discord status): read once, as Music opens. */
+let askedByLink: string | null = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("ask")?.toLowerCase() ?? null;
+
+/**
+ * Both sides of an ask: while you play, a friend's ask comes as a card ("Sami wants to listen
+ * along"), and a yes starts a party with them in it (or asks them into yours). Arriving by an
+ * Ask to join link, the ask goes out, and their yes takes you into the party.
+ */
+function ListenAsks() {
+  const party = useParty();
+  const p = usePlayer();
+  const [incoming, setIncoming] = useState<ListenAsk[]>([]);
+  const [asking, setAsking] = useState<ListenAsk | null>(null);
+  const { join } = party;
+  const tell = p.say;
+
+  /* Asks to you, looked for every five seconds while something plays. */
+  useEffect(() => {
+    if (!p.playing) return;
+    let live = true;
+    const look = () => { if (!document.hidden) askApi().then((b) => { if (live) setIncoming((b.incoming as ListenAsk[]) ?? []); }, () => {}); };
+    look();
+    const t = setInterval(look, 5000);
+    return () => { live = false; clearInterval(t); };
+  }, [p.playing]);
+
+  /* Arriving by a link: asked once. */
+  useEffect(() => {
+    const who = askedByLink;
+    if (!who) return;
+    askedByLink = null;
+    askApi({ to: who }).then((b) => { const a = b.ask as ListenAsk; setAsking(a); tell(`Asked ${(a.person?.name || who).split(/\s+/)[0]} to listen along`); }, (e: unknown) => tell(e instanceof Error ? e.message : "That didn't send."));
+  }, [tell]);
+
+  /* Waiting on their answer: a yes goes straight into the party. */
+  useEffect(() => {
+    if (!asking) return;
+    const t = setInterval(() => askApi().then((b) => {
+      const now = (b.outgoing as ListenAsk[] | undefined)?.find((a) => a.id === asking.id);
+      const name = (asking.person?.name || asking.to).split(/\s+/)[0];
+      if (!now) { tell(`${name} didn't answer`); setAsking(null); }
+      else if (now.answer === "yes" && now.partyId) { setAsking(null); void join(now.partyId); }
+      else if (now.answer === "no") { tell(`${name} said not now`); setAsking(null); }
+    }, () => {}), 2500);
+    return () => clearInterval(t);
+  }, [asking, join, tell]);
+
+  const answer = async (a: ListenAsk, yes: boolean) => {
+    setIncoming((list) => list.filter((x) => x.id !== a.id));
+    if (!yes) { void askApi({ id: a.id, yes: false }).catch(() => {}); return; }
+    let id = party.view?.id ?? null;
+    if (id) party.invite([a.from]);
+    else id = await party.start([a.from]);
+    if (id) void askApi({ id: a.id, yes: true, partyId: id }).catch((e: unknown) => tell(e instanceof Error ? e.message : "That didn't send."));
+  };
+
+  /* Asked while playing: once it stops, the card goes (the ask waits, and comes back with the music). */
+  const a = p.playing ? incoming[0] : undefined;
+  const frame = typeof document === "undefined" ? null : document.querySelector(".app-frame") ?? document.body;
+  if (!frame) return null;
+  return createPortal(<>
+    {a ? <div className="km-party-ask" role="dialog" aria-label={`${a.person.name} wants to listen along`}>
+      <Portrait name={a.person.name} username={a.person.username} picture={a.person.picture} size={40} />
+      <span><b>{a.person.name.split(/\s+/)[0]}</b> wants to listen along</span>
+      <Seal tone="quiet" compact onClick={() => void answer(a, false)}>Not now</Seal>
+      <Seal compact onClick={() => void answer(a, true)}><PartyIcon name="people" />Let them in</Seal>
+    </div> : null}
+    {asking ? <button type="button" className="km-party-chip" onClick={() => { void askApi({ id: asking.id, cancel: true }).catch(() => {}); setAsking(null); }}>
+      <Portrait name={asking.person.name} username={asking.person.username} picture={asking.person.picture} size={26} />
+      <span>Asking {asking.person.name.split(/\s+/)[0]}…</span>
+    </button> : null}
+  </>, frame);
 }
 
 /* ── Faces ─────────────────────────────────────────────────────────────── */

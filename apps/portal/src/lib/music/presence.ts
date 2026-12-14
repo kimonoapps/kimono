@@ -9,7 +9,7 @@ const LIVE = 60 * 1000;
 /** A song's own address: /music/song/<Deezer id>, or yt-<video> for one only YouTube has. */
 const songPath = (key: string) => `/music/song/${key.startsWith("dz:") ? key.slice(3) : key.replace(/^yt:/, "yt-")}`;
 
-/** The song playing now: its title, then the artists, then the album; Listen together while they're in a listening party. */
+/** The song playing now: its title, then the artists, then the album; Listen together while they're in a listening party, else Ask to join (lib/music/asks). */
 export async function musicPresence(username: string, now: number): Promise<Presence | null> {
   const q = getQueue(username);
   const t = q?.playing ? q.tracks[q.index] : null;
@@ -22,6 +22,10 @@ export async function musicPresence(username: string, now: number): Promise<Pres
     lines: [t.artists.map((a) => a.name).join(", "), t.album?.title ?? ""].filter(Boolean),
     art: { url: t.album?.cover ?? null, caption: t.album?.title ?? t.title },
     time: { start, end: t.duration > 0 ? start + t.duration * 1000 : null },
-    open: kimonoUrl(songPath(t.key)), join: party ? { label: "Listen together", url: kimonoUrl(`/music/party/${encodeURIComponent(party.id)}`) } : null, at,
+    open: kimonoUrl(songPath(t.key)),
+    join: party
+      ? { label: "Listen together", url: kimonoUrl(`/music/party/${encodeURIComponent(party.id)}`) }
+      : { label: "Ask to join", url: kimonoUrl(`/music?ask=${encodeURIComponent(username.toLowerCase())}`) },
+    at,
   };
 }

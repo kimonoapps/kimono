@@ -6,7 +6,7 @@ import { watchDb } from "./index";
 
 /**
  * The episode or film playing now: a show with the episode's name then S1:E3, a film with its year.
- * Watch together joins their watch party; out of one, it's where friends ask to join (Watch's Friends).
+ * Watch together joins their watch party; out of one, Ask to join asks them from Watch's Friends.
  */
 export function watchPresence(username: string, now: number): Presence | null {
   const w = watchingNow(username, portalOrigin(), now);
@@ -23,6 +23,9 @@ export function watchPresence(username: string, now: number): Presence | null {
     art: { url: w.title.poster, caption: w.title.name },
     time: { start, end: w.duration > 0 ? start + Math.round(w.duration * 1000) : null },
     open: kimonoUrl(page),
-    join: { label: "Watch together", url: kimonoUrl(w.partyId ? `${play}?party=${encodeURIComponent(w.partyId)}` : "/watch/friends") }, at: w.at,
+    join: w.partyId
+      ? { label: "Watch together", url: kimonoUrl(`${play}?party=${encodeURIComponent(w.partyId)}`) }
+      : { label: "Ask to join", url: kimonoUrl(`/watch/friends?ask=${encodeURIComponent(username.toLowerCase())}`) },
+    at: w.at,
   };
 }

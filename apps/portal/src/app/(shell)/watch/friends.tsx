@@ -40,8 +40,11 @@ export function InvisibleButton() {
   </button>;
 }
 
+/** Who a link asked to join (`/watch/friends?ask=<username>`, the Ask to join on someone's Discord status): read once, as Watch opens. */
+let askedByLink: string | null = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("ask")?.toLowerCase() ?? null;
+
 /** Friends' page, asked again every 15 s; an ask to join followed every 2.5 s until answered (a yes goes to [onJoin]). */
-function useFriends(onJoin: (partyId: string) => void) {
+function useFriends(onJoin: (partyId: string) => void, fromLink = false) {
   const watch = useWatch();
   const [page, setPage] = useState<Page | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -77,6 +80,16 @@ function useFriends(onJoin: (partyId: string) => void) {
   const change = (type: "ask" | "yes" | "no" | "remove", username: string) =>
     friendsApi.change(type, username).catch((error: unknown) => watch.toast(error instanceof Error ? error.message : "That didn't work.")).then(() => load());
   const ask = (f: Friend) => friendsApi.askToJoin(f.username).then(setAsking, (error: unknown) => watch.toast(error instanceof Error ? error.message : "That didn't send."));
+  /* Arriving by an Ask to join link: asked as soon as the page knows them. */
+  useEffect(() => {
+    if (!fromLink || !page || !askedByLink) return;
+    const who = askedByLink;
+    askedByLink = null;
+    const f = page.friends.find((x) => x.username.toLowerCase() === who);
+    if (!f) watch.toast("You'll need to be friends first");
+    else if (!f.now) watch.toast(`${(f.name || f.username).split(" ")[0]} isn't watching right now`);
+    else if (asking?.to !== f.username) void ask(f);
+  }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
   const cancel = (a: JoinAsk) => { setAsking(null); void friendsApi.cancel(a.id).catch(() => {}); };
   return { page, problem, asking, change, ask, cancel };
 }
@@ -97,7 +110,7 @@ function Parties({ parties, people, me, onJoin, onLeave, onDecline }: PartyList)
 }
 
 export function FriendsPage({ onJoin, together: list }: { onJoin: (partyId: string) => void; together: PartyList }) {
-  const { page, problem, asking, change, ask, cancel } = useFriends(onJoin);
+  const { page, problem, asking, change, ask, cancel } = useFriends(onJoin, true);
   /* A friend whose list and ratings are open, in place of the page. */
   const [taste, setTaste] = useState<Person | null>(null);
   if (taste) return <TastePage person={taste} onBack={() => setTaste(null)} />;
