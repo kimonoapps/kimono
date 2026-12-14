@@ -553,14 +553,8 @@ button.you-picture .you-camera { width: 44px; height: 44px; }
 
 
 /* Discord's mark beside the "right now" rows: a button like Who's, filled as Who's chosen one when your Discord status shows it. */
-/* Discord, under a "right now" row's words: a quiet chip, filled with a check while your status shows it. */
-.fr-wsw-words { justify-items: start; gap: 6px; }
-.fr-discord {
-  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: var(--k-r-full);
-  background: transparent; color: var(--k-on-surface-variant); font: 500 13px/18px var(--k-face-body); cursor: pointer;
-  box-shadow: inset 0 0 0 1px var(--k-outline-variant); transition: background var(--k-t-state), color var(--k-t-state), box-shadow var(--k-t-state);
-}
-.fr-discord:hover { background: var(--k-container-high); }
-.fr-discord .discord-mark { width: 14px; height: 14px; }
-.fr-discord .line-icon { width: 14px; height: 14px; }
-.fr-discord.is-on { background: var(--k-secondary-container); color: var(--k-on-secondary-container); box-shadow: none; }
+/* Discord, left of a "right now" row's choices: its own one-button tray, so the choices keep the right edge. */
+.fr-wsw-row > .fr-wsw-choices { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; flex: none; }
+.fr-discord button { padding: 0; width: 34px; justify-content: center; }
+.fr-discord .discord-mark { width: 16px; height: 16px; }
+.fr-discord button:not(.is-on) .discord-mark { opacity: .55; }
