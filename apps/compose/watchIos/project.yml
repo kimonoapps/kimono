@@ -73,9 +73,9 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: app.kimono.watch.connect
             CFBundleURLSchemes: [kimono-watch]
-          # Discord's sign-in comes back to discord-<Kimono's Discord app id>:/authorize/callback.
-          - CFBundleURLName: app.kimono.discord
-            CFBundleURLSchemes: [discord-1580036008488214531]
+          # Discord's sign-in comes back to kimono-watch-discord:/authorize/callback, not to Kimono (WATCH_DISCORD_SCHEME).
+          - CFBundleURLName: app.kimono.watch.discord
+            CFBundleURLSchemes: [kimono-watch-discord]
         # Discord, for its sign-in in the Discord app.
         LSApplicationQueriesSchemes: [discord]
         NSLocalNetworkUsageDescription: Find AirPlay screens and your Kimono at home.

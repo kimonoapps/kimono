@@ -15,8 +15,11 @@ import kotlinx.cinterop.asStableRef
 import kotlinx.cinterop.staticCFunction
 import kotlinx.cinterop.toKString
 
-/** Discord's Social SDK on this iPhone, signed in with Discord (there's no other way on iOS); null in a build without it. */
-val iosDiscordSdk: DiscordSdk? get() = IosDiscordSdk
+/**
+ * Discord's Social SDK on this iPhone, signed in with Discord (there's no other way on iOS); null in a build without it.
+ * [scheme] is where the sign-in comes back to, one of the app's URL schemes; null for Discord's own discord-<app id>.
+ */
+fun iosDiscordSdk(scheme: String? = null): DiscordSdk? = IosDiscordSdk.also { it.scheme = scheme }
 
 private typealias TokensDone = (DiscordTokens?, String) -> Unit
 
@@ -25,13 +28,14 @@ private object IosDiscordSdk : DiscordSdk {
     /** Kimono's application in Discord's developer portal. */
     private const val KIMONO_APP_ID = 1580036008488214531uL
     private var statusRef: StableRef<(Int) -> Unit>? = null
+    var scheme: String? = null
 
     override val discordApp = false
 
     override fun start(onStatus: (Int) -> Unit) {
         statusRef?.dispose()
         val ref = StableRef.create(onStatus).also { statusRef = it }
-        kd_start(KIMONO_APP_ID, staticCFunction { status, user -> user!!.asStableRef<(Int) -> Unit>().get()(status) }, ref.asCPointer())
+        kd_start(KIMONO_APP_ID, scheme, staticCFunction { status, user -> user!!.asStableRef<(Int) -> Unit>().get()(status) }, ref.asCPointer())
     }
 
     override fun run() = kd_run()

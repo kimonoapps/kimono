@@ -159,6 +159,13 @@ interface WatchDiscord {
 private val NO_SIGN_IN = kotlinx.coroutines.flow.MutableStateFlow<Boolean?>(null)
 private val NOT_BUSY = kotlinx.coroutines.flow.MutableStateFlow(false)
 
+/**
+ * Where Discord's sign-in comes back to Watch: a scheme of its own, as Kimono uses Discord's
+ * default with the same Discord app, so a sign-in started in one never opens the other. Discord's
+ * developer portal lists kimono-watch-discord:/authorize/callback among the app's redirects.
+ */
+const val WATCH_DISCORD_SCHEME = "kimono-watch-discord"
+
 /** [WatchDiscord] through Discord's Social SDK (the :discordPresence module, shared with Kimono's Music): a Discord sign-in, iPhone included. */
 class WatchDiscordPresence(sdk: app.kimono.presence.DiscordSdk, read: suspend (String) -> String?, keep: suspend (String, String?) -> Unit) : WatchDiscord {
     private val session = app.kimono.presence.DiscordSession(sdk, read, keep)

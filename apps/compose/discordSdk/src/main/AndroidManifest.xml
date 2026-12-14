@@ -13,7 +13,7 @@
         <package android:name="com.discord.phoenix" />
     </queries>
     <application>
-        <!-- Discord's sign-in comes back here (discord-<app id>:/authorize/callback). -->
+        <!-- Discord's sign-in comes back here (<discordScheme>:/authorize/callback); each app sets its own, so Kimono's sign-in never lands in Kimono Watch. -->
         <activity
             android:name="com.discord.socialsdk.AuthenticationActivity"
             android:exported="true"
@@ -23,7 +23,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="discord-1580036008488214531" />
+                <data android:scheme="${discordScheme}" />
             </intent-filter>
         </activity>
     </application>
