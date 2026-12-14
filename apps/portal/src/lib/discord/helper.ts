@@ -88,7 +88,7 @@ export class Helper {
     const key = card ? JSON.stringify({ ...card, start: Math.round(card.start / 5000), end: Math.round(card.end / 5000) }) : "";
     if (this.shown.get(who) === key) return;
     const sent = card
-      ? this.send(["show", who, card.type, card.details, card.state, card.start, card.end, card.picture, card.pictureWords, card.heading, card.badge, card.badgeWords])
+      ? this.send(["show", who, card.type, card.details, card.state, card.start, card.end, card.picture, card.pictureWords, card.heading, card.badge, card.badgeWords, ...card.buttons.flatMap((b) => [b.label, b.url])])
       : this.send(["clear", who]);
     if (sent) this.shown.set(who, key);
   }

@@ -1,12 +1,13 @@
 /*
  * Kimono's Discord status: one Discord Social SDK client per person who linked
- * Discord to their Kimono account, each showing what they play in Music or
- * Watch. The Portal does the rest (the sign-in, its tokens, what's on) and
+ * Discord to their Kimono account, each showing what they have on in Music,
+ * Watch or Books. The Portal does the rest (the sign-in, its tokens, what's on) and
  * drives this over one TCP connection, a line per command, fields split by tabs:
  *
  *   key      <key>                       must come first (KIMONO_DISCORD_KEY)
  *   connect  <who> <access token>        signs in (again) as them
- *   show     <who> <type> <details> <state> <start ms> <end ms> <image> <image text> [<name> <logo> <logo text>]
+ *   show     <who> <type> <details> <state> <start ms> <end ms> <image> <image text> [<name> <logo> <logo text>
+ *            [<button> <link> [<button> <link>]]]
  *   clear    <who>                       nothing on
  *   drop     <who>                       signs out and forgets them
  *
@@ -171,6 +172,16 @@ static void show(Person* p, char** f, int n) {
         Discord_Activity_SetAssets(&activity, &assets);
         Discord_ActivityAssets_Drop(&assets);
     }
+    /* Up to two buttons, a label and a link each ("Open in Kimono", "Listen together"). */
+    for (int b = 12; b + 1 < n && b < 16; b += 2) {
+        if (!*f[b] || strncmp(f[b + 1], "http", 4)) continue;
+        Discord_ActivityButton button;
+        Discord_ActivityButton_Init(&button);
+        Discord_ActivityButton_SetLabel(&button, str(f[b]));
+        Discord_ActivityButton_SetUrl(&button, str(f[b + 1]));
+        Discord_Activity_AddButton(&activity, &button);
+        Discord_ActivityButton_Drop(&button);
+    }
     Discord_Client_UpdateRichPresence(&p->client, &activity, on_presence, NULL, p);
     Discord_Activity_Drop(&activity);
 }
@@ -190,9 +201,9 @@ static void drop(const char* who) {
 }
 
 static void command(char* line) {
-    char* f[12] = { 0 };
+    char* f[16] = { 0 };
     int n = 0;
-    for (char* s = line; n < 12;) {
+    for (char* s = line; n < 16;) {
         f[n++] = s;
         char* tab = strchr(s, '\t');
         if (!tab) break;

@@ -1,6 +1,6 @@
 import "server-only";
 import { publicOrigin } from "../account";
-import type { Presence } from "../presence";
+import { kimonoUrl, type Presence } from "../presence";
 import { readingNow } from "./index";
 
 /** Readers save progress as pages turn, not on a clock: a book is being read for ten minutes after the last turn. */
@@ -15,6 +15,6 @@ export function booksPresence(username: string, now: number): Presence | null {
     app: "books", verb: "reading", subject: b.title,
     lines: [b.authors.join(", "), b.fraction > 0 ? `${Math.round(b.fraction * 100)}%` : ""].filter(Boolean),
     art: { url: origin ? `${origin}/book-art/${encodeURIComponent(b.key)}.png` : b.cover, caption: b.title },
-    time: null, at: b.at,
+    time: null, open: kimonoUrl(`/books?b=${encodeURIComponent(b.key)}`), join: null, at: b.at,
   };
 }

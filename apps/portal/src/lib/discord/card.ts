@@ -27,6 +27,8 @@ export type Card = {
   badgeWords: string;
   start: number;
   end: number;
+  /** Up to two buttons: joining in first, when there's something to join, then Open in Kimono. */
+  buttons: { label: string; url: string }[];
 };
 
 const names: Record<PresenceApp, string> = { music: "Kimono Music", watch: "Kimono Watch", books: "Kimono Books" };
@@ -47,6 +49,7 @@ export function cardOf(p: Presence): Card {
   const base = {
     picture: p.art.url ?? "", pictureWords: cut(p.art.caption), badge: badgeOf(p.app), badgeWords: app,
     start: p.time?.start ?? 0, end: p.time?.end ?? 0,
+    buttons: [...(p.join ? [p.join] : []), { label: "Open in Kimono", url: p.open }],
   };
   switch (p.verb) {
     case "listening":
