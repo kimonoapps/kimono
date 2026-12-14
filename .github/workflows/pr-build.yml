@@ -93,7 +93,8 @@ jobs:
     name: iPhone build
     needs: changes
     if: needs.changes.outputs.ios == 'true'
-    runs-on: macos-latest
+    # Intel while GitHub's Apple silicon Macs have no capacity (jobs went unpicked for 15 minutes and were cancelled).
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
