@@ -42,7 +42,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     <div className="label">Privacy</div>
     <div className="k-list"><InvisibleRow /></div>
 
-    <div className="label">Discord</div>
     <DiscordRows />
 
     <div className="label">This browser</div>

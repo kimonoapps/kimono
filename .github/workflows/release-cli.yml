@@ -91,6 +91,15 @@ jobs:
           docker build -f infra/compose/server/music-fetcher/Dockerfile --pull -t "ghcr.io/kimonoapps/kimono-music-fetcher:$TAG" -t ghcr.io/kimonoapps/kimono-music-fetcher:latest .
           docker push "ghcr.io/kimonoapps/kimono-music-fetcher:$TAG"
           docker push ghcr.io/kimonoapps/kimono-music-fetcher:latest
+      # Discord's Social SDK comes from a private repo (it isn't ours to publish), into the helper's build context.
+      - name: Publish Kimono Discord status image
+        env:
+          DISCORD_SDK_TOKEN: ${{ secrets.DISCORD_SDK_TOKEN }}
+        run: |
+          git clone -q --depth 1 "https://x-access-token:${DISCORD_SDK_TOKEN}@github.com/kimonoapps/discord-social-sdk.git" infra/compose/server/discord-status/sdk
+          docker build -f infra/compose/server/discord-status/Dockerfile -t "ghcr.io/kimonoapps/kimono-discord-status:$TAG" -t ghcr.io/kimonoapps/kimono-discord-status:latest .
+          docker push "ghcr.io/kimonoapps/kimono-discord-status:$TAG"
+          docker push ghcr.io/kimonoapps/kimono-discord-status:latest
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

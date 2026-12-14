@@ -1,5 +1,5 @@
-import { apiJson, apiUser, crossSite, unauthorized } from "@/lib/api-v1";
-import { linkUrl } from "@/lib/discord";
+import { apiError, apiJson, apiUser, crossSite, unauthorized } from "@/lib/api-v1";
+import { DiscordProblem, linkUrl } from "@/lib/discord";
 
 export const dynamic = "force-dynamic";
 
@@ -9,5 +9,10 @@ export async function POST(request: Request) {
   if (refused) return refused;
   const user = await apiUser();
   if (!user) return unauthorized();
-  return apiJson({ url: linkUrl(user.username) });
+  try {
+    return apiJson({ url: linkUrl(user.username) });
+  } catch (e) {
+    if (e instanceof DiscordProblem) return apiError(e.status, e.message);
+    throw e;
+  }
 }

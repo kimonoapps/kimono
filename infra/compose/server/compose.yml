@@ -156,6 +156,9 @@ services:
       KIMONO_WATCH_NZBDAV_WEBDAV_PASSWORD: ${NZBDAV_WEBDAV_PASSWORD:?nzbdav WebDAV password required}
       KIMONO_WATCH_PACKAGER_KEY: ${WATCH_PACKAGER_KEY:?Watch packager key required}
       KIMONO_MUSIC_FETCHER_KEY: ${MUSIC_FETCHER_KEY:?Music fetcher key required}
+      # Discord statuses: the helper below shows what people play (apps/portal/src/lib/discord.ts).
+      KIMONO_DISCORD_URL: discord-status:7480
+      KIMONO_DISCORD_KEY: ${DISCORD_STATUS_KEY:?Discord status key required}
     depends_on:
       authentik-server:
         condition: service_healthy
@@ -306,6 +309,17 @@ services:
       - no-new-privileges:true
     tmpfs:
       - /var/cache/kimono-fetcher:size=512m,uid=10101
+
+  # Discord statuses: Discord's Social SDK, a client per person who linked
+  # Discord to their Kimono account, showing what they play. Only the Portal
+  # talks to it, with the key.
+  discord-status:
+    image: ghcr.io/kimonoapps/kimono-discord-status:${KIMONO_DISCORD_STATUS_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      KIMONO_DISCORD_KEY: ${DISCORD_STATUS_KEY:?Discord status key required}
+    security_opt:
+      - no-new-privileges:true
 
   # Mints the PO tokens YouTube asks yt-dlp for (BotGuard, run in a browser stand-in).
   bgutil-provider:

@@ -181,7 +181,6 @@ fun SettingsScreen(session: Session, platform: Platform, me: AccountProfile?, op
             ))
             GroupLabel("Privacy")
             InvisibleRow(session)
-            GroupLabel("Discord")
             DiscordRows(session, platform)
             /* Only Android tells of anything (a new version ready) itself. */
             if (platform.os == "android") {
@@ -428,6 +427,9 @@ private fun DiscordRows(session: Session, platform: Platform) {
     val busy by discord.busy.collectAsState()
     val linked = link?.linked == true
     val rows = if (linked) 2 else 1
+    /* Not offered until the server says this Kimono has it. */
+    if (link?.available != true) return
+    GroupLabel("Discord")
     /* A group of its own, laid out as KimonoGroup lays out its rows. */
     Column(Modifier.readable(app.kimono.ui.Readable.Form).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         if (linked) SegmentedListItem(

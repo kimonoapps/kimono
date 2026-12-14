@@ -11,9 +11,9 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** Discord as the account has it: linked or not, as whom, and whether the status is on. */
+/** Discord as the account has it: whether this Kimono offers it at all, linked or not, as whom, and whether the status is on. */
 @Serializable
-data class DiscordLink(val linked: Boolean = false, val name: String? = null, val on: Boolean = false)
+data class DiscordLink(val available: Boolean = true, val linked: Boolean = false, val name: String? = null, val on: Boolean = false)
 
 /**
  * Your Discord status, which belongs to your Kimono account rather than to this device: Discord is
@@ -69,7 +69,7 @@ class AccountDiscord(
 
     fun unlink() {
         waiting?.cancel()
-        _link.value = DiscordLink(false)
+        _link.value = DiscordLink(linked = false)
         scope.launch { ask("DELETE", PATH, null) }
     }
 

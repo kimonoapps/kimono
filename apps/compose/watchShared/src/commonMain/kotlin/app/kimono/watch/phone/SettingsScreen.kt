@@ -273,7 +273,7 @@ private fun PartBody(part: Part, watch: WatchServices, state: SettingsState, vm:
             val link by d.link.collectAsState()
             val busy by d.busy.collectAsState()
             when {
-                link == null -> {}
+                link == null || link?.available != true -> {}
                 link?.linked == true -> {
                     Toggle("Show on Discord", link?.on == true) { d.turn(it) }
                     Text("As ${link?.name.orEmpty()}", style = ui(13, color = Night.fg3), modifier = Modifier.padding(horizontal = 4.dp))
