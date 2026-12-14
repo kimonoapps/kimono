@@ -236,7 +236,7 @@ class Helper {
   show(who: string, a: Activity | null) {
     const key = a ? JSON.stringify([a.type, a.name, a.details, a.state, a.image, Math.round(a.start / 5000)]) : "";
     if (this.shown.get(who) === key) return;
-    const sent = a ? this.send(["show", who, a.type, a.details, a.state, a.start, a.end, a.image, a.imageText, a.name, logo(a.app), a.name]) : this.send(["clear", who]);
+    const sent = a ? this.send(["show", who, a.type, a.details, a.state, a.start, a.end, a.image, a.imageText, a.name, logo(a.app), appNames[a.app]]) : this.send(["clear", who]);
     if (sent) this.shown.set(who, key);
   }
 
@@ -250,6 +250,8 @@ const helper = () => (g.kimonoDiscordHelper ??= new Helper());
 /* ── The status ────────────────────────────────────────────────────────── */
 
 /** Whether the status shows anything at all. */
+/** What the app's icon in the corner says. */
+const appNames = { music: "Kimono Music", watch: "Kimono Watch", books: "Kimono Books" } as const;
 const showsAny = (row: Row) => row.music === 1 || row.watch === 1 || row.books === 1;
 
 /** 2 is "Listening to", 3 "Watching" (a book too: Discord has no "Reading"); times in epoch milliseconds, `end` 0 for none. */
@@ -292,9 +294,15 @@ async function activityOf(row: Row, now = Date.now()): Promise<Activity | null> 
     const w = watchingNow(username, portalOrigin(), now);
     if (w) {
       const start = now - Math.round(w.position * 1000);
+      /* An episode reads in three lines: "Watching <show>" on top, then S1:E3, then its name; a film, its name and year. */
+      const { watchDb } = await import("./watch");
+      const episode = w.season || w.episode
+        ? (watchDb().prepare("SELECT name FROM episodes WHERE title_id = ? AND season = ? AND number = ?").get(w.title.id, w.season, w.episode) as { name: string } | undefined)?.name ?? ""
+        : "";
       found.push({ at: w.at, activity: {
-        type: 3, details: cut(w.title.name), state: cut(w.label ?? ""),
-        start, end: w.duration > 0 ? start + Math.round(w.duration * 1000) : 0, image: w.title.poster ?? "", imageText: cut(w.title.name), app: "watch", name: "Kimono Watch",
+        type: 3, details: cut(w.label ?? w.title.name), state: cut(w.label ? episode : w.title.year ? String(w.title.year) : ""),
+        start, end: w.duration > 0 ? start + Math.round(w.duration * 1000) : 0, image: w.title.poster ?? "", imageText: cut(w.title.name), app: "watch",
+        name: w.label ? cut(w.title.name) : "Kimono Watch",
       } });
     }
   } catch { /* Watch off. */ }
