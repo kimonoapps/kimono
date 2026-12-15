@@ -23,6 +23,7 @@ targets:
       - KimonoFiles/Thumbnails.swift
     dependencies:
       - target: KimonoFiles
+      - target: KimonoShare
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.kimono.compose
@@ -114,3 +115,38 @@ targets:
           NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).FileProviderExtension"
           NSExtensionFileProviderDocumentGroup: group.app.kimono
           NSExtensionFileProviderSupportsEnumeration: true
+  # Kimono Drive in the share sheet: files, photos and videos from any app go up to a Drive folder.
+  KimonoShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - KimonoShare
+      # Signs in and uploads exactly as the Files extension does.
+      - KimonoFiles/Drive.swift
+      - KimonoFiles/Upload.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.kimono.compose.share
+        PRODUCT_NAME: KimonoShare
+        CODE_SIGN_ENTITLEMENTS: KimonoShare/KimonoShare.entitlements
+        # An extension must support every device its app does.
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: KimonoShare/Info.plist
+      properties:
+        CFBundleDisplayName: Kimono Drive
+        # The release's numbers (MARKETING_VERSION, CURRENT_PROJECT_VERSION), never a fixed 1.
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        KimonoKeychainGroup: "$(AppIdentifierPrefix)app.kimono.shared"
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).ShareViewController"
+          NSExtensionAttributes:
+            # Files, photos and videos, up to 50 at once; not links or bare text.
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsFileWithMaxCount: 50
+              NSExtensionActivationSupportsImageWithMaxCount: 50
+              NSExtensionActivationSupportsMovieWithMaxCount: 50

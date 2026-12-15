@@ -89,6 +89,7 @@ import app.kimono.data.Session
 import app.kimono.data.SessionState
 import app.kimono.data.SharedItem
 import app.kimono.data.Drive
+import app.kimono.data.InAppUploads
 import app.kimono.screens.DetailsScreen
 import app.kimono.screens.DriveModel
 import app.kimono.screens.DriveScreen
@@ -153,7 +154,7 @@ fun KimonoApp(session: Session, platform: Platform, shared: SharedItem?, onShare
                 is SessionState.SignedIn -> {
                     val scope = rememberCoroutineScope()
                     SignedIn(session, platform, s.me, update?.takeIf { !later }, ::recheck) { idOf(update)?.let { id -> laterFor = id; scope.launch { platform.keep(LATER, id) } } }
-                    if (shared != null) ShareSheet(session, s.me, shared, onSharedHandled)
+                    if (shared != null) ShareSheet(session, platform, s.me, shared, onSharedHandled)
                 }
             }
             }
@@ -619,12 +620,14 @@ private fun NotesWithNote(notes: app.kimono.screens.NotesModel, platform: Platfo
 
 /** What to do with something shared into Kimono from another app. */
 @Composable
-private fun ShareSheet(session: Session, me: AccountProfile?, item: SharedItem, done: () -> Unit) {
+private fun ShareSheet(session: Session, platform: Platform, me: AccountProfile?, item: SharedItem, done: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val drive = remember(session) { Drive(session) }
+    var saving by remember { mutableStateOf(false) }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var busy by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
-    val image = item.mimeType.startsWith("image/")
+    val image = item.count == 1 && item.mimeType.startsWith("image/")
     InkSheet(onDismissRequest = done, sheetState = sheet) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -647,7 +650,22 @@ private fun ShareSheet(session: Session, me: AccountProfile?, item: SharedItem, 
                     busy = false
                 }
             })
-            Seal("Save to Drive", tone = SealTone.Quiet, enabled = false, modifier = Modifier.fillMaxWidth(), onClick = {})
+            Seal("Save to Drive", tone = SealTone.Quiet, enabled = item.files != null && !busy, modifier = Modifier.fillMaxWidth(), onClick = { saving = true })
+        }
+    }
+    /* Copied in, then handed to the uploads (on Android they carry on with Kimono closed, a notification showing how far along). */
+    if (saving) app.kimono.screens.SaveToDrivePicker(drive, platform, if (item.count == 1) "“${item.name}”" else "${item.count} files", onDismiss = { saving = false }) { folder ->
+        saving = false
+        busy = true
+        problem = null
+        scope.launch {
+            try {
+                val files = item.files?.invoke().orEmpty()
+                if (files.isEmpty()) throw KimonoProblem(if (item.count == 1) "That file couldn't be read." else "Those files couldn't be read.")
+                (platform.uploads ?: InAppUploads(drive)).start(files, folder)
+                done()
+            } catch (p: KimonoProblem) { problem = p.message } catch (_: Exception) { problem = "That couldn't be saved to Drive." }
+            busy = false
         }
     }
 }
