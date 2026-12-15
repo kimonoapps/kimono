@@ -55,7 +55,7 @@ private class Paced(val seconds: Long) : Exception("Waiting its turn")
  */
 class MusicDownloads(private val music: Music, private val platform: Platform, private val scope: CoroutineScope) {
     @Serializable data class Kept(val track: Track, val file: String, val size: Long, val at: Long)
-    @Serializable private data class Index(val songs: List<Kept> = emptyList(), val waiting: List<Track> = emptyList(), val top: List<String> = emptyList())
+    @Serializable private data class Index(val songs: List<Kept> = emptyList(), val waiting: List<Track> = emptyList(), val smart: List<String> = emptyList())
     data class Failed(val track: Track, val why: String)
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -82,43 +82,39 @@ class MusicDownloads(private val music: Music, private val platform: Platform, p
     private var loaded = false
 
     /*
-     * 聴 Smart downloads, when you switch them on: every song played is kept too,
-     * apart from the downloads, so the next time it starts at once from the phone.
-     * Up to 10 GB, the longest unplayed going first, and always leaving room on the phone.
+     * 聴 Smart downloads, when you switch them on: your most played songs kept
+     * on the phone ([smartCount] of them), and when you haven't played that
+     * many, songs like them unless [suggest] is off. Looked at again once a
+     * day: what's dropped off the list goes, what's new comes. A song you
+     * downloaded yourself is never taken off by it.
      */
     private val _smart = MutableStateFlow(false)
     val smart: StateFlow<Boolean> = _smart
+    private val _smartCount = MutableStateFlow(SMART_COUNTS[2])
+    val smartCount: StateFlow<Int> = _smartCount
+    private val _suggest = MutableStateFlow(true)
+    /** Whether songs like yours fill the rest when you haven't played [smartCount]. */
+    val suggest: StateFlow<Boolean> = _suggest
+    private val _smartKeys = MutableStateFlow<Set<String>>(emptySet())
+    /** The songs here (or coming) only because of Smart downloads. */
+    val smartKeys: StateFlow<Set<String>> = _smartKeys
+    private var smartJob: Job? = null
     fun setSmart(on: Boolean) {
         _smart.value = on
         scope.launch { platform.keep(SMART, if (on) "on" else null) }
-        if (!on) clearPlayed()
+        if (on) syncSmart(force = true) else dropSmart(_smartKeys.value)
     }
-    @Serializable private data class Played(val songs: List<Kept> = emptyList())
-    private val playedFolder by lazy { Path(folder, "played") }
-    private val playedFile by lazy { Path(folder, "played.json") }
-    private val _played = MutableStateFlow<Map<String, Kept>>(emptyMap())
-    /** Songs kept from playing them, by key. */
-    val played: StateFlow<Map<String, Kept>> = _played
-    val playedBytes get() = _played.value.values.sumOf { it.size }
-    private val toKeep = MutableStateFlow<List<Track>>(emptyList())
-    private var keeper: Job? = null
-
-    /*
-     * 愛 Your top songs, when you switch them on: your 500 most played kept on
-     * the phone, and when you haven't played that many, songs like them. Looked
-     * at again once a day: what's dropped off the list goes, what's new comes.
-     * A song you downloaded yourself is never taken off by it.
-     */
-    private val _top = MutableStateFlow(false)
-    val top: StateFlow<Boolean> = _top
-    private val _topKeys = MutableStateFlow<Set<String>>(emptySet())
-    /** The songs here (or coming) only because they're among your top. */
-    val topKeys: StateFlow<Set<String>> = _topKeys
-    private var topJob: Job? = null
-    fun setTop(on: Boolean) {
-        _top.value = on
-        scope.launch { platform.keep(TOP, if (on) "on" else null); if (!on) platform.keep(TOP_AT, null) }
-        if (on) syncTop(force = true) else dropTop(_topKeys.value)
+    fun setSmartCount(count: Int) {
+        if (count == _smartCount.value) return
+        _smartCount.value = count
+        scope.launch { platform.keep(SMART_COUNT, count.toString()) }
+        syncSmart(force = true)
+    }
+    fun setSuggest(on: Boolean) {
+        if (on == _suggest.value) return
+        _suggest.value = on
+        scope.launch { platform.keep(SMART_SUGGEST, if (on) null else "off") }
+        syncSmart(force = true)
     }
 
     init {
@@ -129,27 +125,27 @@ class MusicDownloads(private val music: Music, private val platform: Platform, p
                     _kept.value = index.songs.filter { SystemFileSystem.exists(Path(it.file)) }.associateBy { it.track.key }
                     val still = index.waiting.filter { !_kept.value.containsKey(it.key) }
                     _waiting.value = (still + _waiting.value).distinctBy { it.key }
-                    _topKeys.value = index.top.toSet()
+                    _smartKeys.value = index.smart.toSet()
                 }
             }
             _smart.value = runCatching { platform.readKept(SMART) == "on" }.getOrDefault(false)
+            _smartCount.value = runCatching { platform.readKept(SMART_COUNT)?.toIntOrNull() }.getOrNull()?.takeIf { it in SMART_COUNTS } ?: _smartCount.value
+            _suggest.value = runCatching { platform.readKept(SMART_SUGGEST) != "off" }.getOrDefault(true)
+            /* Smart downloads used to keep each song played: those copies go. */
             runCatching {
-                if (SystemFileSystem.exists(playedFile)) {
-                    val index = json.decodeFromString<Played>(SystemFileSystem.source(playedFile).buffered().use { it.readString() })
-                    _played.value = index.songs.filter { SystemFileSystem.exists(Path(it.file)) }.associateBy { it.track.key } + _played.value
-                }
+                val old = Path(folder, "played")
+                if (SystemFileSystem.exists(old)) { for (f in SystemFileSystem.list(old)) SystemFileSystem.delete(f, mustExist = false); SystemFileSystem.delete(old, mustExist = false) }
+                SystemFileSystem.delete(Path(folder, "played.json"), mustExist = false)
             }
-            _top.value = runCatching { platform.readKept(TOP) == "on" }.getOrDefault(false)
             loaded = true
             if (_waiting.value.isNotEmpty()) run()
-            if (_top.value) syncTop(force = false)
-            if (toKeep.value.isNotEmpty()) keepOn()
+            if (_smart.value) syncSmart(force = false)
         }
     }
 
     /** The song's file here, when it's been downloaded. */
-    fun fileOf(key: String): String? = _kept.value[key]?.file ?: _played.value[key]?.file
-    /** Whether [key] plays from the phone: downloaded, or kept from playing it. */
+    fun fileOf(key: String): String? = _kept.value[key]?.file
+    /** Whether [key] plays from the phone. */
     fun here(key: String) = fileOf(key) != null
     fun has(key: String) = _kept.value.containsKey(key)
     /** Whether every one of [tracks] is here. */
@@ -164,13 +160,13 @@ class MusicDownloads(private val music: Music, private val platform: Platform, p
         else -> _failed.value[key]?.let { SongKeep.Failed(it.why) }
     }
 
-    /** Downloads [tracks] as asked for: ahead of your top songs still to come, and kept whatever the top list does. */
+    /** Downloads [tracks] as asked for: ahead of Smart downloads' songs still to come, and kept whatever Smart downloads does. */
     fun download(tracks: List<Track>) {
         val asked = tracks.map { it.key }.toSet()
-        val claimed = _topKeys.value.intersect(asked)
+        val claimed = _smartKeys.value.intersect(asked)
         if (claimed.isNotEmpty()) {
-            _topKeys.value = _topKeys.value - claimed
-            /* Waiting as one of your top: it comes ahead now. */
+            _smartKeys.value = _smartKeys.value - claimed
+            /* Waiting for Smart downloads: it comes ahead now, as yours. */
             val (mine, rest) = _waiting.value.partition { it.key in claimed }
             _waiting.value = ahead(mine, rest)
         }
@@ -182,37 +178,39 @@ class MusicDownloads(private val music: Music, private val platform: Platform, p
         run()
     }
 
-    /** [fresh] after the asked-for songs waiting, before your top ones. */
+    /** [fresh] after the asked-for songs waiting, before Smart downloads' ones. */
     private fun ahead(fresh: List<Track>, waiting: List<Track>): List<Track> {
-        val (topWaiting, asked) = waiting.partition { it.key in _topKeys.value }
+        val (topWaiting, asked) = waiting.partition { it.key in _smartKeys.value }
         return asked + fresh + topWaiting
     }
 
-    /** Asks the server for your top songs again, and brings the phone in line (once a day unless [force]). */
-    fun syncTop(force: Boolean) {
-        if (!_top.value || topJob?.isActive == true) return
-        topJob = scope.launch(Dispatchers.Default) {
-            val at = runCatching { platform.readKept(TOP_AT)?.toLongOrNull() }.getOrNull() ?: 0L
+    /** Asks the server for your most played again, and brings the phone in line (once a day unless [force]). */
+    fun syncSmart(force: Boolean) {
+        if (!_smart.value) return
+        /* A change of how many (or of suggestions) starts over; the daily look waits for one under way. */
+        if (smartJob?.isActive == true) { if (!force) return; smartJob?.cancel() }
+        smartJob = scope.launch(Dispatchers.Default) {
+            val at = runCatching { platform.readKept(SMART_AT)?.toLongOrNull() }.getOrNull() ?: 0L
             if (!force && nowMillis() - at < 20 * 3600_000L) return@launch
-            val mix = runCatching { music.offline(TOP_COUNT) }.getOrNull() ?: return@launch
-            if (!_top.value) return@launch
+            val mix = runCatching { music.offline(_smartCount.value, _suggest.value) }.getOrNull() ?: return@launch
+            if (!_smart.value) return@launch
             /* Room on the phone: about 4 MB a song, always leaving some free. */
             val list = (mix.played + mix.like).distinctBy { it.key }
             val here = list.count { has(it.key) }
             val room = platform.freeBytes()?.let { ((it - LEAVE_FREE) / 4_000_000L).coerceAtLeast(0).toInt() + here } ?: list.size
             val wanted = list.take(room)
             val wantedKeys = wanted.map { it.key }.toSet()
-            val stale = _topKeys.value - wantedKeys
-            if (stale.isNotEmpty()) dropTop(stale)
-            /* Songs you asked for yourself stay yours; the rest of the list is the top's. */
-            val mine = (_kept.value.keys + _waiting.value.map { it.key } + _failed.value.keys) - _topKeys.value
-            _topKeys.value = wantedKeys - mine
-            val fresh = wanted.filter { it.key in _topKeys.value && !has(it.key) && _waiting.value.none { w -> w.key == it.key } }
+            val stale = _smartKeys.value - wantedKeys
+            if (stale.isNotEmpty()) dropSmart(stale)
+            /* Songs you asked for yourself stay yours; the rest of the list is Smart downloads'. */
+            val mine = (_kept.value.keys + _waiting.value.map { it.key } + _failed.value.keys) - _smartKeys.value
+            _smartKeys.value = wantedKeys - mine
+            val fresh = wanted.filter { it.key in _smartKeys.value && !has(it.key) && _waiting.value.none { w -> w.key == it.key } }
             _failed.value = _failed.value - fresh.map { it.key }.toSet()
             _waiting.value = _waiting.value + fresh
             persist()
             run()
-            platform.keep(TOP_AT, nowMillis().toString())
+            platform.keep(SMART_AT, nowMillis().toString())
         }
     }
 
@@ -238,7 +236,7 @@ class MusicDownloads(private val music: Music, private val platform: Platform, p
 
     fun remove(tracks: List<Track>) {
         val keys = tracks.map { it.key }.toSet()
-        _topKeys.value = _topKeys.value - keys
+        _smartKeys.value = _smartKeys.value - keys
         cancel(tracks)
         scope.launch(Dispatchers.Default) {
             lock.withLock {
@@ -249,10 +247,10 @@ class MusicDownloads(private val music: Music, private val platform: Platform, p
         }
     }
 
-    /** Your top songs off the phone, apart from any you asked for yourself. */
-    private fun dropTop(keys: Set<String>) {
+    /** Smart downloads' songs off the phone, apart from any you asked for yourself. */
+    private fun dropSmart(keys: Set<String>) {
         if (keys.isEmpty()) return
-        _topKeys.value = _topKeys.value - keys
+        _smartKeys.value = _smartKeys.value - keys
         _waiting.value = _waiting.value.filter { it.key !in keys }
         _failed.value = _failed.value - keys
         if (_now.value?.first in keys) { worker?.cancel(); worker = null; _now.value = null; run() }
@@ -265,77 +263,10 @@ class MusicDownloads(private val music: Music, private val platform: Platform, p
         }
     }
 
-    /** Every song off the phone, and nothing more to come (your top songs switched off too). */
+    /** Every song off the phone, and nothing more to come (Smart downloads switched off too). */
     fun removeAll() {
-        if (_top.value) setTop(false)
+        if (_smart.value) setSmart(false)
         remove(_kept.value.values.map { it.track } + _waiting.value + _failed.value.values.map { it.track })
-    }
-
-    /** A song's just been played: kept, if it isn't yet, or marked as heard now. */
-    fun keepPlayed(track: Track) {
-        if (!_smart.value) return
-        val key = track.key
-        _played.value[key]?.let { p ->
-            _played.value = _played.value + (key to p.copy(at = nowMillis()))
-            scope.launch(Dispatchers.Default) { lock.withLock { savePlayed() } }
-            return
-        }
-        if (has(key) || _waiting.value.any { it.key == key } || toKeep.value.any { it.key == key }) return
-        toKeep.value = toKeep.value + track
-        keepOn()
-    }
-
-    /** Every played song off the phone (downloads stay). */
-    fun clearPlayed() {
-        toKeep.value = emptyList()
-        keeper?.cancel(); keeper = null
-        scope.launch(Dispatchers.Default) {
-            lock.withLock {
-                for (p in _played.value.values) runCatching { SystemFileSystem.delete(Path(p.file)) }
-                _played.value = emptyMap()
-                savePlayed()
-            }
-        }
-    }
-
-    private fun keepOn() {
-        if (keeper?.isActive == true || !loaded) return
-        keeper = scope.launch {
-            while (true) {
-                val next = toKeep.value.firstOrNull()?.takeIf { _smart.value } ?: break
-                /* A moment first, so the song's own start comes before the copy. */
-                delay(4_000)
-                val free = platform.freeBytes()
-                if (free != null && free < LEAVE_FREE + 50_000_000 && _played.value.isEmpty()) { toKeep.value = emptyList(); break }
-                val got = if (has(next.key) || _played.value.containsKey(next.key)) null
-                    else try { withContext(Dispatchers.Default) { fetch(next, playedFolder, shown = false) } } catch (c: CancellationException) { throw c } catch (_: Throwable) { null }
-                lock.withLock {
-                    toKeep.value = toKeep.value.filter { it.key != next.key }
-                    if (got != null && !_smart.value) runCatching { SystemFileSystem.delete(Path(got.file)) }
-                    else if (got != null) { _played.value = _played.value + (next.key to got); roomForPlayed(); savePlayed() }
-                }
-            }
-        }
-    }
-
-    /** Over 10 GB, or the phone running short: the songs played longest ago go. */
-    private fun roomForPlayed() {
-        var total = playedBytes
-        var free = platform.freeBytes()
-        val gone = mutableSetOf<String>()
-        for (p in _played.value.values.sortedBy { it.at }) {
-            if (total <= PLAYED_CAP && (free == null || free >= LEAVE_FREE)) break
-            runCatching { SystemFileSystem.delete(Path(p.file)) }
-            total -= p.size; free = free?.plus(p.size); gone += p.track.key
-        }
-        if (gone.isNotEmpty()) _played.value = _played.value - gone
-    }
-
-    private fun savePlayed() {
-        runCatching {
-            SystemFileSystem.createDirectories(folder)
-            SystemFileSystem.sink(playedFile).buffered().use { it.writeString(json.encodeToString(Played.serializer(), Played(_played.value.values.sortedByDescending { k -> k.at }))) }
-        }
     }
 
     private fun run() {
@@ -386,25 +317,16 @@ class MusicDownloads(private val music: Music, private val platform: Platform, p
     }
 
     private suspend fun fetchWithRetries(track: Track): Kept {
-        /* Already here from playing it: moved over, not fetched again. */
-        _played.value[track.key]?.let { p ->
-            SystemFileSystem.createDirectories(folder)
-            val target = Path(folder, Path(p.file).name)
-            if (runCatching { SystemFileSystem.atomicMove(Path(p.file), target) }.isSuccess) {
-                lock.withLock { _played.value = _played.value - track.key; savePlayed() }
-                return Kept(track, target.toString(), p.size, nowMillis())
-            }
-        }
         var tries = 0
         while (true) {
-            try { return fetch(track, folder, shown = true) } catch (p: KimonoProblem) {
+            try { return fetch(track) } catch (p: KimonoProblem) {
                 if (p.message != OFFLINE || ++tries >= 4) throw p
                 delay(1_500L shl tries)
             }
         }
     }
 
-    private suspend fun fetch(track: Track, folder: Path, shown: Boolean): Kept {
+    private suspend fun fetch(track: Track): Kept {
         SystemFileSystem.createDirectories(folder)
         val name = track.key.replace(Regex("[^A-Za-z0-9]"), "_") + ".m4a"
         val target = Path(folder, name)
@@ -430,7 +352,7 @@ class MusicDownloads(private val music: Music, private val platform: Platform, p
                         if (read == 0) { if (channel.isClosedForRead) break else continue }
                         sink.write(buffer, 0, read)
                         received += read
-                        if (shown && total > 0) _now.value = track.key to (received.toFloat() / total).coerceIn(0f, 1f)
+                        if (total > 0) _now.value = track.key to (received.toFloat() / total).coerceIn(0f, 1f)
                     }
                 }
                 if (length > 0 && received < total) throw KimonoProblem(OFFLINE)
@@ -446,18 +368,18 @@ class MusicDownloads(private val music: Music, private val platform: Platform, p
     private fun save() {
         runCatching {
             SystemFileSystem.createDirectories(folder)
-            val index = Index(_kept.value.values.sortedByDescending { k -> k.at }, _waiting.value + _failed.value.values.map { it.track }, _topKeys.value.toList())
+            val index = Index(_kept.value.values.sortedByDescending { k -> k.at }, _waiting.value + _failed.value.values.map { it.track }, _smartKeys.value.toList())
             SystemFileSystem.sink(indexFile).buffered().use { it.writeString(json.encodeToString(Index.serializer(), index)) }
         }
     }
 }
 
-private const val PLAYED_CAP = 10_000_000_000L
 private const val SMART = "music-smart-downloads"
-private const val TOP = "music-top-downloads"
-private const val TOP_AT = "music-top-downloads-at"
-/** How many of your top songs the phone keeps. */
-const val TOP_COUNT = 500
+private const val SMART_AT = "music-smart-downloads-at"
+private const val SMART_COUNT = "music-smart-downloads-count"
+private const val SMART_SUGGEST = "music-smart-downloads-suggest"
+/** How many of your most played Smart downloads can keep. */
+val SMART_COUNTS = listOf(100, 250, 500, 1000)
 /** What's always left free on the phone for everything else. */
 private const val LEAVE_FREE = 2_000_000_000L
 private fun nowMillis() = kotlin.time.Clock.System.now().toEpochMilliseconds()

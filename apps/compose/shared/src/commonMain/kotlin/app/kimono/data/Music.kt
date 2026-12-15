@@ -181,7 +181,7 @@ class Music(val session: Session) {
     suspend fun liked(): List<Track> = get<Wrap<Track>>("liked").tracks
     suspend fun history(): List<Track> = get<Wrap<Track>>("history").tracks
     /** What the phone keeps for no connection: your most played, then songs like them. */
-    suspend fun offline(limit: Int): OfflineMix = session.respond("$BASE/offline?limit=$limit", long = true) { r ->
+    suspend fun offline(limit: Int, suggest: Boolean): OfflineMix = session.respond("$BASE/offline?limit=$limit${if (suggest) "" else "&suggest=0"}", long = true) { r ->
         if (!r.status.isSuccess()) throw session.problemOf(r, "Your top songs couldn't be fetched.")
         json.decodeFromString(r.bodyAsText())
     }

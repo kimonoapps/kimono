@@ -436,11 +436,11 @@ export function mostPlayed(username: string, limit = 36): Track[] {
 /**
  * What the phone keeps for no connection: your most played (every play heard
  * past 30s, the last two years, a play counting half as much every 90 days),
- * up to [limit]. When you haven't played that many, the rest are songs like
- * yours: the radio of your top songs (your liked ones when there are few
- * plays), worked out once a day.
+ * up to [limit]. When you haven't played that many and [suggest] is on, the
+ * rest are songs like yours: the radio of your top songs (your liked ones
+ * when there are few plays), worked out once a day.
  */
-export async function offlineMix(config: MusicConfig, username: string, limit = 500): Promise<{ played: Track[]; like: Track[] }> {
+export async function offlineMix(config: MusicConfig, username: string, limit = 500, suggest = true): Promise<{ played: Track[]; like: Track[] }> {
   const now = Date.now();
   const down = downRated(username);
   const rows = musicDb().prepare("SELECT track, played_at FROM plays WHERE username = ? AND seconds >= 30 AND played_at > ?").all(user(username), now - 730 * DAY) as { track: string; played_at: number }[];
@@ -455,7 +455,7 @@ export async function offlineMix(config: MusicConfig, username: string, limit = 
   const keys = [...score.entries()].sort((a, b) => b[1].s - a[1].s || b[1].last - a[1].last).slice(0, limit).map(([k]) => k);
   const tracks = keptTracks(keys);
   const played = keys.flatMap((k) => tracks.get(k) ?? []).filter((t) => !t.artists.some((a) => a.key && down.has(a.key)));
-  if (played.length >= limit) return { played, like: [] };
+  if (played.length >= limit || !suggest) return { played, like: [] };
   const seeds = [...played.slice(0, 40).map((t) => t.key)];
   if (seeds.length < 10) for (const t of await liked(username).catch(() => [])) if (!seeds.includes(t.key) && seeds.length < 40) seeds.push(t.key);
   if (!seeds.length) return { played, like: [] };
