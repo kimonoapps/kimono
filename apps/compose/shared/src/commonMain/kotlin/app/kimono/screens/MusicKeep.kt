@@ -354,7 +354,9 @@ fun OfflineDeck(player: MusicPlayer, go: MusicGo, retry: suspend () -> Unit) {
     var trying by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val kept = player.downloads.kept.collectAsState().value
-    val tracks = remember(kept) { kept.values.sortedByDescending { it.at }.map { it.track } }
+    val played = player.downloads.played.collectAsState().value
+    /* Downloads first, then the songs Smart downloads kept from playing them: all of them play with no connection. */
+    val tracks = remember(kept, played) { (kept.values.sortedByDescending { it.at } + played.values.sortedByDescending { it.at }).map { it.track }.distinctBy { it.key } }
     val source = QueueSource("downloads", "downloads", "Downloads")
     Column {
     Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -365,10 +367,10 @@ fun OfflineDeck(player: MusicPlayer, go: MusicGo, retry: suspend () -> Unit) {
                 Text(if (trying) "Trying…" else "Try again", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(enabled = !trying) { trying = true; scope.launch { try { retry() } finally { trying = false } } }.padding(horizontal = 8.dp, vertical = 6.dp))
             }
-            Text(if (tracks.isEmpty()) "Songs you download play here with none." else "${songs(tracks.size)} downloaded · ${Music.length(tracks)} to play",
+            Text(if (tracks.isEmpty()) "Songs you download play here with none." else "${songs(tracks.size)} on this phone · ${Music.length(tracks)} to play",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = .8f))
             if (tracks.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledIconButtonBig("play", "Play your downloads", 48.dp) { player.play(tracks, 0, source, shuffled = false) }
+                FilledIconButtonBig("play", "Play what's on this phone", 48.dp) { player.play(tracks, 0, source, shuffled = false) }
                 IconButton(onClick = { player.play(tracks, tracks.indices.random(), source, shuffled = true) }) { MusicGlyph("shuffle", MaterialTheme.colorScheme.onSecondaryContainer) }
                 Spacer(Modifier.weight(1f))
                 Text("All downloads", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -376,7 +378,7 @@ fun OfflineDeck(player: MusicPlayer, go: MusicGo, retry: suspend () -> Unit) {
             }
         }
     }
-    if (tracks.isNotEmpty()) Shelf("Downloaded") {
+    if (tracks.isNotEmpty()) Shelf("On this phone") {
         items(tracks.take(20), key = { "off" + it.key }) { t ->
             SleeveTile(t.title, t.byline, t.cover, player.current?.key == t.key && player.playing) { player.pick(tracks, tracks.indexOf(t), source) }
         }

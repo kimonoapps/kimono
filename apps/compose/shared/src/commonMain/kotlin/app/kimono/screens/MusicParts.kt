@@ -254,8 +254,9 @@ fun SongRow(player: MusicPlayer, track: Track, onPlay: () -> Unit, go: MusicGo, 
     var menu by remember { mutableStateOf(false) }
     val now = player.current?.key == track.key
     val keep = rememberKeep(player, track.key)
-    /* Offline, a song that isn't here can't play: it stands back. */
-    val reachable = !player.offline || keep == app.kimono.music.SongKeep.Kept
+    /* Offline, a song that isn't here (downloaded, or kept from playing it) can't play: it stands back. */
+    val played = player.downloads.played.collectAsState().value
+    val reachable = !player.offline || keep == app.kimono.music.SongKeep.Kept || played.containsKey(track.key)
     SongSwipe(player, track) { slide ->
     Row(
         Modifier.fillMaxWidth().then(slide).graphicsLayer { alpha = if (reachable) 1f else .42f }.combinedClickable(onClick = onPlay, onLongClick = { menu = true }).padding(horizontal = 16.dp, vertical = 6.dp),
