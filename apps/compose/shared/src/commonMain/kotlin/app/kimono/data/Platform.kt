@@ -39,6 +39,10 @@ interface Platform {
     fun keepDir(): String = cacheDir()
     /** Room left on the phone, in bytes; null where it won't say. */
     fun freeBytes(): Long? = null
+    /** Music's downloads, for the phone to keep them going with the app away: [left] to come (0 when done), the one arriving and how far. */
+    fun musicDownloading(left: Int, title: String?, progress: Float?) {}
+    /** Songs handed to the phone's own background downloads while the app is away (iPhone); null where the app keeps running instead. */
+    val songCourier: app.kimono.music.SongCourier? get() = null
     /** A directory for files opened from Drive; the OS may clear it. */
     fun cacheDir(): String
     /** Shows a downloaded file in the system's own viewer (Quick Look, or the app that opens it). */

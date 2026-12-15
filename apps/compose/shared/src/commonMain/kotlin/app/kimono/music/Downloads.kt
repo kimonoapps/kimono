@@ -17,6 +17,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -80,6 +81,8 @@ class MusicDownloads(private val music: Music, private val platform: Platform, p
     val failed: StateFlow<Map<String, Failed>> = _failed
     private var worker: Job? = null
     private var loaded = false
+    /** Handed to the phone's own background downloads (iPhone, while the app's away): the app's own worker waits. Until the first look, there may be some out there. */
+    private var handed = platform.songCourier != null
 
     /*
      * 聴 Smart downloads, when you switch them on: your most played songs kept
@@ -138,6 +141,16 @@ class MusicDownloads(private val music: Music, private val platform: Platform, p
                 SystemFileSystem.delete(Path(folder, "played.json"), mustExist = false)
             }
             loaded = true
+            /* iPhone: what's still to come goes to its background downloads when the app leaves, and comes back with it. */
+            platform.songCourier?.let { courier -> scope.launch { courier.away.collect { away -> if (away) handOver(courier) else takeBack(courier) } } }
+            /* Android: a notification keeps the app running while songs come, the phone locked. */
+            scope.launch {
+                combine(_waiting, _now) { w, n -> w to n }.collect { (w, n) ->
+                    val arriving = n?.let { (k, _) -> w.firstOrNull { it.key == k } }
+                    platform.musicDownloading(w.size, (arriving ?: w.firstOrNull())?.title, n?.second)
+                    delay(1_000)
+                }
+            }
             if (_waiting.value.isNotEmpty()) run()
             if (_smart.value) syncSmart(force = false)
         }
@@ -269,8 +282,45 @@ class MusicDownloads(private val music: Music, private val platform: Platform, p
         remove(_kept.value.values.map { it.track } + _waiting.value + _failed.value.values.map { it.track })
     }
 
+    /** The app's leaving: what's still to come goes to the phone's background downloads. */
+    private suspend fun handOver(courier: SongCourier) {
+        if (handed) return
+        val songs = lock.withLock { _waiting.value.toList() }
+        if (songs.isEmpty()) return
+        handed = true
+        worker?.cancel(); worker = null
+        _now.value = null; _resumes.value = null
+        courier.take(songs.map { CourierSong(it.key, streamPath(it.key), targetOf(it.key).toString()) })
+    }
+
+    /** The app's back: the songs that came while it was away are here, the rest carry on here. */
+    private suspend fun takeBack(courier: SongCourier) {
+        val results = runCatching { courier.giveBack() }.getOrDefault(emptyList())
+        lock.withLock {
+            val byKey = _waiting.value.associateBy { it.key }
+            val done = mutableSetOf<String>()
+            for (r in results) {
+                val track = byKey[r.key]
+                val file = targetOf(r.key)
+                when {
+                    r.size != null && track != null -> {
+                        _kept.value = _kept.value + (r.key to Kept(track, file.toString(), r.size, nowMillis()))
+                        runCatching { SystemFileSystem.delete(partOf(r.key), mustExist = false) }
+                        done += r.key
+                    }
+                    r.size != null && !has(r.key) -> runCatching { SystemFileSystem.delete(file, mustExist = false) }
+                    r.failed != null && track != null -> { _failed.value = _failed.value + (r.key to Failed(track, r.failed)); done += r.key }
+                }
+            }
+            _waiting.value = _waiting.value.filter { it.key !in done }
+            save()
+        }
+        handed = false
+        run()
+    }
+
     private fun run() {
-        if (worker?.isActive == true || !loaded) return
+        if (handed || worker?.isActive == true || !loaded) return
         worker = scope.launch {
             while (true) {
                 val next = _waiting.value.firstOrNull() ?: break
@@ -328,13 +378,12 @@ class MusicDownloads(private val music: Music, private val platform: Platform, p
 
     private suspend fun fetch(track: Track): Kept {
         SystemFileSystem.createDirectories(folder)
-        val name = track.key.replace(Regex("[^A-Za-z0-9]"), "_") + ".m4a"
-        val target = Path(folder, name)
-        val partial = Path(folder, ".$name.part")
+        val target = targetOf(track.key)
+        val partial = partOf(track.key)
         val have = SystemFileSystem.metadataOrNull(partial)?.size ?: 0L
         var total = 0L
         try {
-            music.session.respond("/api/v1/music/stream?key=${track.key.encodeURLQueryComponent()}&for=keep", configure = {
+            music.session.respond(streamPath(track.key), configure = {
                 if (have > 0) header("Range", "bytes=$have-")
             }, long = true) { response ->
                 if (response.status.value == 503) response.headers["retry-after"]?.toLongOrNull()?.let { throw Paced(it) }
@@ -363,6 +412,11 @@ class MusicDownloads(private val music: Music, private val platform: Platform, p
         return Kept(track, target.toString(), total, nowMillis())
     }
 
+    private fun nameOf(key: String) = key.replace(Regex("[^A-Za-z0-9]"), "_") + ".m4a"
+    private fun targetOf(key: String) = Path(folder, nameOf(key))
+    private fun partOf(key: String) = Path(folder, ".${nameOf(key)}.part")
+    private fun streamPath(key: String) = "/api/v1/music/stream?key=${key.encodeURLQueryComponent()}&for=keep"
+
     private fun persist() { scope.launch(Dispatchers.Default) { lock.withLock { save() } } }
 
     private fun save() {
@@ -390,3 +444,20 @@ fun megabytes(bytes: Long): String = when {
     bytes >= 1_000_000 -> "${bytes / 1_000_000} MB"
     else -> "${bytes / 1000} KB"
 }
+
+/**
+ * The phone's own background downloads (iPhone's), for songs to keep coming
+ * while the app is away: the app hands over what's still to come when it
+ * leaves, and takes back how each went when it's back.
+ */
+interface SongCourier {
+    /** Whether the app is away (in the background). */
+    val away: StateFlow<Boolean>
+    /** Downloads [songs] one at a time from Music's [path] (the server's, signed in) into [file]. */
+    fun take(songs: List<CourierSong>)
+    /** Stops, and says how each song went; forgets them. */
+    suspend fun giveBack(): List<CourierResult>
+}
+class CourierSong(val key: String, val path: String, val file: String)
+/** [size] when it arrived, [failed] when it won't; neither when it's still to come. */
+class CourierResult(val key: String, val size: Long?, val failed: String?)

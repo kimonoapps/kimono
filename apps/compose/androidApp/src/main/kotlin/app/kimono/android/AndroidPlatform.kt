@@ -238,6 +238,7 @@ class AndroidPlatform(private val context: Context) : Platform {
 
     override fun cacheDir(): String = context.cacheDir.absolutePath
     override fun keepDir(): String = context.filesDir.absolutePath
+    override fun musicDownloading(left: Int, title: String?, progress: Float?) = MusicDownloadService.update(context, left, title, progress)
     override fun freeBytes(): Long? = runCatching { android.os.StatFs(context.filesDir.absolutePath).availableBytes }.getOrNull()
     override val musicAudio: app.kimono.music.MusicAudio by lazy { AndroidMusicAudio(context) }
 
