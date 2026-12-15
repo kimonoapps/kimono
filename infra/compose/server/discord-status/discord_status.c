@@ -8,6 +8,8 @@
  *   connect  <who> <access token>        signs in (again) as them
  *   show     <who> <type> <details> <state> <start ms> <end ms> <image> <image text> [<name> <logo> <logo text>
  *            [<button> <link> [<button> <link>]]]
+ *            <type> is Discord's activity type, with /name or /state after it to have the member
+ *            list show the name or the state instead of the details ("3/name": the activity's name)
  *   clear    <who>                       nothing on
  *   drop     <who>                       signs out and forgets them
  *
@@ -130,8 +132,11 @@ static void show(Person* p, char** f, int n) {
     Discord_Activity activity;
     Discord_Activity_Init(&activity);
     Discord_Activity_SetType(&activity, (Discord_ActivityTypes)atoi(f[2]));
-    /* The member list shows the song or show, not the app's name. */
-    Discord_StatusDisplayTypes display = Discord_StatusDisplayTypes_Details;
+    /* The member list shows the song or show (the details) unless the Portal says otherwise. */
+    const char* line = strchr(f[2], '/');
+    Discord_StatusDisplayTypes display = !line ? Discord_StatusDisplayTypes_Details
+        : !strcmp(line + 1, "name") ? Discord_StatusDisplayTypes_Name
+        : !strcmp(line + 1, "state") ? Discord_StatusDisplayTypes_State : Discord_StatusDisplayTypes_Details;
     Discord_Activity_SetStatusDisplayType(&activity, &display);
     set_text(&activity, Discord_Activity_SetDetails, f[3]);
     set_text(&activity, Discord_Activity_SetState, f[4]);

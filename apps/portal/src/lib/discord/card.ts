@@ -8,8 +8,8 @@ import type { Presence, PresenceApp } from "../presence";
  * Listening cards also print the picture's words as a third line; Watching cards don't.
  *
  *   Listening   Listening to Kimono Music · song · artists · (album, from the picture's words)
- *   Watching    Watching <show> · episode's name · S1:E3       (a film: Watching Kimono Watch · film · year)
- *   Reading     Watching Kimono Books · Reading <book> · authors · 37%   (Discord has no "Reading")
+ *   Watching    Watching Kimono Watch · show · episode's name · S1:E3   (a film: · film · year)
+ *   Reading     Watching Kimono Books · book · authors · 37%   (Discord has no "Reading")
  */
 
 /** Discord's activity types. */
@@ -17,6 +17,8 @@ const LISTENING = 2, WATCHING = 3;
 
 export type Card = {
   type: typeof LISTENING | typeof WATCHING;
+  /** Which line the member list shows beside your name: the first line (the song, show or book) unless a card says otherwise. */
+  shown: "heading" | "details" | "state";
   heading: string;
   details: string;
   state: string;
@@ -48,18 +50,16 @@ export function cardOf(p: Presence): Card {
   const [first, second] = p.lines;
   const base = {
     picture: p.art.url ?? "", pictureWords: cut(p.art.caption), badge: badgeOf(p.app), badgeWords: app,
-    start: p.time?.start ?? 0, end: p.time?.end ?? 0,
+    start: p.time?.start ?? 0, end: p.time?.end ?? 0, shown: "details" as const,
     buttons: [...(p.join ? [p.join] : []), { label: "Open in Kimono", url: p.open }],
   };
   switch (p.verb) {
     case "listening":
       return { ...base, type: LISTENING, heading: app, details: cut(p.subject), state: cut(first), pictureWords: cut(second ?? p.art.caption) };
     case "watching":
-      /* An episode has two lines of its own (its name, then S1:E3): the show takes the heading. */
-      return p.lines.length > 1
-        ? { ...base, type: WATCHING, heading: cut(p.subject), details: cut(first), state: cut(second) }
-        : { ...base, type: WATCHING, heading: app, details: cut(p.subject), state: cut(first) };
+      /* The show (or film) in bold, which is also what the member list shows; an episode's name and S1:E3 share the line under it. */
+      return { ...base, type: WATCHING, heading: app, details: cut(p.subject), state: cut(p.lines.join(" · ")) };
     case "reading":
-      return { ...base, type: WATCHING, heading: app, details: cut(`Reading ${p.subject}`), state: cut(p.lines.join(" · ")) };
+      return { ...base, type: WATCHING, heading: app, details: cut(p.subject), state: cut(p.lines.join(" · ")) };
   }
 }
