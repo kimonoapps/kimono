@@ -37,7 +37,7 @@ const names: Record<PresenceApp, string> = { music: "Kimono Music", watch: "Kimo
 
 /** Where Discord fetches the apps' icons: this server's own when it's public, else Kimono's site (the same icons). */
 const KIMONO_SITE = "https://www.kimonolabs.dev";
-const badgeOf = (app: PresenceApp) => `${publicOrigin() || KIMONO_SITE}/app-icon/${app}/512.png`;
+const badgeOf = (app: PresenceApp) => `${publicOrigin() || KIMONO_SITE}/app-icon/${app}/badge.png`;
 
 /** Discord takes 2 to 128 characters a line. */
 const cut = (s: string | undefined) => {
