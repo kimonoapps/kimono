@@ -284,10 +284,11 @@ class Accounts(val keeper: Keeper, val http: HttpClient) {
         val current = _profiles.value.orEmpty().firstOrNull { it.key == profile.key } ?: throw WatchProblem("Sign in to Kimono first.")
         val got = try {
             tokens(discover(current.issuer).tokenEndpoint, mapOf("grant_type" to "refresh_token", "client_id" to current.clientId, "refresh_token" to current.refresh))
-        } catch (_: Exception) { throw WatchProblem(OFFLINE) }
+        } catch (e: Exception) { WatchLog.failed("POST", "sign-in renewal", e); throw WatchProblem(OFFLINE) }
         val token = got.accessToken
-        if (token == null && got.error !in REFUSALS) throw WatchProblem(OFFLINE)
+        if (token == null && got.error !in REFUSALS) { WatchLog.failed("POST", "sign-in renewal", 0, "no token: ${got.error ?: "unknown"}"); throw WatchProblem(OFFLINE) }
         if (token == null) {
+            WatchLog.failed("POST", "sign-in renewal", 401, "refused: ${got.error ?: "unknown"}")
             remove(current)
             throw WatchProblem("${current.shown} was signed out. Sign in again.", 401)
         }
@@ -302,6 +303,9 @@ class Accounts(val keeper: Keeper, val http: HttpClient) {
 
     private suspend fun failureOf(response: HttpResponse, fallback: String): String =
         runCatching { json.decodeFromString<ApiFailure>(response.bodyAsText()).error }.getOrNull()?.takeIf { it.isNotBlank() } ?: fallback
+
+    /** The access token of whoever is (or was last) watching, if one can be had; for a debug report. */
+    suspend fun bearerIfAny(): String? = (_active.value ?: _profiles.value.orEmpty().let { all -> all.firstOrNull { it.key == lastKey } ?: all.firstOrNull() })?.let { token(it) }
 
     /** Warms the chosen profile's token (the loading ring on "Who's watching?"), throwing if they've been signed out. */
     suspend fun ready(profile: Profile) { token(profile) }
@@ -345,13 +349,16 @@ class Accounts(val keeper: Keeper, val http: HttpClient) {
             header(HttpHeaders.Accept, "application/json")
             header(HttpHeaders.Authorization, "Bearer $bearer")
             configure()
-        }.execute { response -> if (response.status.value == 401) null else response.status.value to response.bodyAsText() }
-        fun wrap(e: Exception): Nothing = when (e) { is WatchProblem, is CancellationException -> throw e; else -> throw WatchProblem(OFFLINE) }
+        }.execute { response ->
+            WatchLog.answered(method.value, path, response.status.value)
+            if (response.status.value == 401) null else response.status.value to response.bodyAsText()
+        }
+        fun wrap(e: Exception): Nothing = when (e) { is WatchProblem, is CancellationException -> throw e; else -> { WatchLog.failed(method.value, path, e); throw WatchProblem(OFFLINE) } }
         val first = try { attempt(token(profile)) } catch (e: Exception) { wrap(e) }
         if (first != null) return first
         access.remove(profile.key)
         /* Refused again with a token Authentik has only just granted: the server is the confused one (starting up for an update). */
-        return (try { attempt(renew(profile)) } catch (e: Exception) { wrap(e) }) ?: throw WatchProblem(OFFLINE)
+        return (try { attempt(renew(profile)) } catch (e: Exception) { wrap(e) }) ?: run { WatchLog.failed(method.value, path, 401, "refused after a fresh sign-in"); throw WatchProblem(OFFLINE) }
     }
 
     /** Calls /api/v1 as whoever is watching. [path] starts with a slash. */
@@ -363,17 +370,21 @@ class Accounts(val keeper: Keeper, val http: HttpClient) {
             header(HttpHeaders.Authorization, "Bearer $bearer")
             configure()
         }.execute { response ->
+            WatchLog.answered(method.value, path, response.status.value)
             if (response.status.value == 401) null
-            else if (!response.status.isSuccess()) throw WatchProblem(failureOf(response, "Something went wrong. Try again."), response.status.value)
+            else if (!response.status.isSuccess()) failureOf(response, "Something went wrong. Try again.").let { said ->
+                WatchLog.failed(method.value, path, response.status.value, said)
+                throw WatchProblem(said, response.status.value)
+            }
             else response.bodyAsText()
         }
-        fun wrap(e: Exception): Nothing = when (e) { is WatchProblem, is CancellationException -> throw e; else -> throw WatchProblem(OFFLINE) }
+        fun wrap(e: Exception): Nothing = when (e) { is WatchProblem, is CancellationException -> throw e; else -> { WatchLog.failed(method.value, path, e); throw WatchProblem(OFFLINE) } }
         val first = try { attempt(token(profile)) } catch (e: Exception) { wrap(e) }
         if (first != null) return first
         access.remove(profile.key)
         val second = try { attempt(renew(profile)) } catch (e: Exception) { wrap(e) }
         /* Only Authentik refusing the saved sign-in (in renew) signs someone out; a 401 on a token it
            has only just granted is the server starting up for an update, so the account stays. */
-        return second ?: throw WatchProblem(OFFLINE)
+        return second ?: run { WatchLog.failed(method.value, path, 401, "refused after a fresh sign-in"); throw WatchProblem(OFFLINE) }
     }
 }

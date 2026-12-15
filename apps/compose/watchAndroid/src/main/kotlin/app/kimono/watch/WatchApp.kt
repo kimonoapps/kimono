@@ -62,6 +62,8 @@ class WatchApp : Application() {
         }, version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty(),
             /* "Remove animations" in Android's accessibility settings sets the animator scale to 0. */
             reducedMotion = { android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f },
+            about = app.kimono.watch.data.DeviceAbout(if (tv) "Android TV" else "Android", "Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})",
+                "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}", runCatching { packageManager.getPackageInfo(packageName, 0).let { if (android.os.Build.VERSION.SDK_INT >= 28) it.longVersionCode else @Suppress("DEPRECATION") it.versionCode.toLong() }.toString() }.getOrDefault("")),
             /* The TV's sign-in QR code; the quiet zone is drawn by the paper around it. */
             qr = { text ->
                 runCatching {
