@@ -527,8 +527,55 @@ func (w *Worker) container(ctx context.Context, project, service string) (string
 	}
 	return ids[0], nil
 }
+
+// helper runs the backup image over a volume. The volume is mounted writable
+// only so SQLite can share the database's lock file with the running app (a
+// read-only mount leaves a reader retrying while the app writes); every read
+// opens databases read-only and nothing else is written.
 func (w *Worker) helper(volume string) []string {
-	return []string{"run", "--rm", "--network", "none", "--security-opt", "no-new-privileges:true", "--mount", "type=volume,src=" + volume + ",dst=/source,readonly", "--entrypoint", "/bin/sh", w.HelperImage}
+	return []string{"run", "--rm", "--network", "none", "--security-opt", "no-new-privileges:true", "--mount", "type=volume,src=" + volume + ",dst=/source", "--entrypoint", "/bin/sh", w.HelperImage}
+}
+
+// archiveScript writes a tar of the paths under a folder to stdout: sh -ec
+// archiveScript archive <folder> [exclude pattern...] -- <path...>. Files are
+// copied as they are, except SQLite databases: each is copied by SQLite itself
+// (VACUUM INTO, one read, so an app writing meanwhile doesn't restart it), so a
+// database being written is kept whole, and its -wal, -shm and -journal files
+// are left out. A file that changes or goes while it's read
+// is kept as read (tar's exit 1); anything worse fails. Needs GNU tar and sqlite3.
+const archiveScript = `src=$1; shift
+ex=$(mktemp); dbs=$(mktemp); skip=$(mktemp); snap=$(mktemp -d)
+while [ $# -gt 0 ] && [ "$1" != -- ]; do printf '%s\n' "$1" >> "$ex"; shift; done
+shift
+cd "$src"
+find "$@" -type f ! -name '*-wal' ! -name '*-shm' ! -name '*-journal' -size +0c 2>/dev/null | while IFS= read -r f; do
+  [ "$(head -c 15 "$f")" = "SQLite format 3" ] || continue
+  sqlite3 -readonly "$f" '.timeout 30000' "VACUUM INTO '$snap/one'" 2>/dev/null || continue
+  [ "$(sqlite3 "$snap/one" 'PRAGMA quick_check;')" = ok ] || continue
+  mkdir -p "$snap/.kimono-sqlite/$(dirname "$f")"
+  mv "$snap/one" "$snap/.kimono-sqlite/$f"
+  for end in "" -wal -shm -journal; do printf '%s\n' "$f$end" >> "$skip"; done
+  printf '.kimono-sqlite/%s\n' "$f" >> "$dbs"
+done
+tar -cf - --warning=no-file-changed --warning=no-file-removed --exclude-from="$ex" --anchored --no-wildcards --exclude-from="$skip" \
+  --transform='s,^\.kimono-sqlite/,,' -C "$src" "$@" -C "$snap" -T "$dbs" || [ $? -eq 1 ]
+`
+
+// archiveArgs are archiveScript's arguments after the folder: excludes, then
+// the paths, a path that looks like an option made plain.
+func archiveArgs(excludes, paths []string) []string {
+	args := []string{}
+	for _, exclude := range excludes {
+		args = append(args, "./"+strings.TrimPrefix(exclude, "./"), strings.TrimPrefix(exclude, "./"))
+	}
+	args = append(args, "--")
+	for _, path := range paths {
+		if strings.HasPrefix(path, "-") {
+			path = "./" + path
+		}
+		args = append(args, path)
+	}
+	return args
 }
 func (w *Worker) capture(ctx context.Context, item Item, target string) error {
 	switch item.Method {
@@ -548,14 +595,9 @@ func (w *Worker) capture(ctx context.Context, item Item, target string) error {
 		args := w.helper(item.Volume)
 		if item.Method == "sqlite" {
 			// Shell text is fixed. Source paths are positional arguments, never code.
-			args = append(args, "-ec", `test -f "/source/$1"; sqlite3 -readonly "/source/$1" '.timeout 30000' '.backup /tmp/backup.sqlite'; test "$(sqlite3 /tmp/backup.sqlite 'PRAGMA quick_check;')" = ok; cat /tmp/backup.sqlite`, "backup", item.Paths[0])
+			args = append(args, "-ec", `test -f "/source/$1"; sqlite3 -readonly "/source/$1" '.timeout 30000' "VACUUM INTO '/tmp/backup.sqlite'"; test "$(sqlite3 /tmp/backup.sqlite 'PRAGMA quick_check;')" = ok; cat /tmp/backup.sqlite`, "backup", item.Paths[0])
 		} else {
-			args = append(args, "-ec", `exec tar -C /source -cf - "$@"`, "backup")
-			for _, exclude := range item.Exclude {
-				args = append(args, "--exclude=./"+exclude, "--exclude="+exclude)
-			}
-			args = append(args, "--")
-			args = append(args, item.Paths...)
+			args = append(append(args, "-ec", archiveScript, "archive", "/source"), archiveArgs(item.Exclude, item.Paths)...)
 		}
 		return w.output(ctx, target, "docker", args...)
 	}
@@ -649,12 +691,9 @@ func (w *Worker) platform(ctx context.Context, c Config, stage string) error {
 		if _, err := os.Stat(source.path); err != nil {
 			return err
 		}
-		args := []string{"-C", source.path, "-cf", filepath.Join(target, source.name+".tar")}
-		for _, exclude := range source.excludes {
-			args = append(args, "--exclude="+exclude)
-		}
-		args = append(args, ".")
-		if err := w.Command(ctx, "tar", args, nil, "", io.Discard); err != nil {
+		/* The Portal's state holds live SQLite databases too: kept whole, as in the apps' volumes. */
+		args := append([]string{"-ec", archiveScript, "archive", source.path}, archiveArgs(source.excludes, []string{"."})...)
+		if err := w.output(ctx, filepath.Join(target, source.name+".tar"), "sh", args...); err != nil {
 			return err
 		}
 	}
