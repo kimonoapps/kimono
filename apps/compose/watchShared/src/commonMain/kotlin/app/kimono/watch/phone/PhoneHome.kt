@@ -208,14 +208,25 @@ private fun HomePage(profile: Profile, vm: HomeViewModel, go: Go, scroll: androi
     val state by vm.state.collectAsState()
     val home = state.home
     /* The hero's preview stops once Home is scrolled, so the rows have the phone to themselves. */
+    /* Counted from when loading starts, not from when its row scrolls into view. */
+    val stuck = app.kimono.watch.ui.stuckAfter(20, state.loading to state.shelf) && state.loading
     val top by remember(scroll) { derivedStateOf { scroll.firstVisibleItemIndex == 0 && scroll.firstVisibleItemScrollOffset < 240 } }
     LazyColumn(Modifier.fillMaxSize(), state = scroll, contentPadding = PaddingValues(bottom = navBottom + 96.dp)) {
         item("hero", contentType = "hero") { Hero(home?.featured, home?.rows.orEmpty(), go, previewing && top) }
         item("party") { PartyInvites(go, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 22.dp)) }
         item("friends") { FriendsRow(go, onFriends, Modifier.padding(bottom = 22.dp)) }
         if (home == null) {
-            if (state.problem != null) item { Text(state.problem!!, style = ui(15, color = Night.fg3), modifier = Modifier.padding(16.dp)) }
-            else items(4) { SkeletonRow() }
+            if (state.problem != null) item {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text(state.problem!!, style = ui(15, color = Night.fg3))
+                    app.kimono.watch.ui.SendDebugInfo("home", path = "/api/v1/watch/home")
+                }
+            }
+            else {
+                /* Loading that has gone on too long: a way to tell the admins, above the skeletons. */
+                item("stuck") { androidx.compose.animation.AnimatedVisibility(stuck) { app.kimono.watch.ui.SendDebugInfo("home loading", Modifier.padding(start = 16.dp, bottom = 22.dp), path = "/api/v1/watch/home") } }
+                items(4) { SkeletonRow() }
+            }
         } else {
             items(home.rows, key = { it.id + state.shelf }, contentType = { it.kind }) { row -> RailRow(row, profile, go) }
             /* More rows on the way: skeletons where they'll land. */

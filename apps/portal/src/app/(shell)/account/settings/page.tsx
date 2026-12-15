@@ -9,6 +9,7 @@ import { LineIcon } from "@/components/line-icon";
 import { AppearanceRow } from "@/components/appearance";
 import { accountContext } from "../account-frame";
 import { InvisibleRow } from "../friends/friends-ui";
+import { DiscordRows } from "./discord-rows";
 import "../friends/friends.css";
 
 export const metadata = { title: "Settings · You" };
@@ -40,6 +41,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
     <div className="label">Privacy</div>
     <div className="k-list"><InvisibleRow /></div>
+
+    <DiscordRows />
 
     <div className="label">This browser</div>
     <div className="k-list"><AppearanceRow /></div>

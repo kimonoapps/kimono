@@ -13,7 +13,6 @@ val kimonoKeyPassword = File(kimonoKey.parentFile, "android-release.password").t
 val localTest = providers.gradleProperty("kimonoLocalTest").isPresent
 
 val media3 = "1.9.0"
-val discordSdk = rootProject.findProject(":discordSdk") != null
 
 android {
     namespace = "app.kimono.watch"
@@ -51,13 +50,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
     packaging { jniLibs { useLegacyPackaging = false } }
-    sourceSets.getByName("main").kotlin.directories.add(if (discordSdk) "src/discordSdk/kotlin" else "src/discordApp/kotlin")
 }
 
 dependencies {
     implementation(project(":watchShared"))
-    /* Discord's Social SDK with its Discord sign-in when it's been fetched (scripts/discord-sdk.sh); otherwise the Discord app alone. Their classes clash, so it's one or the other. */
-    implementation(project(if (discordSdk) ":discordSdk" else ":discord"))
     implementation(libs.activity.compose)
     implementation(libs.ktor.okhttp)
     implementation(libs.compose.ui)

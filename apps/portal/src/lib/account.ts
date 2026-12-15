@@ -33,6 +33,12 @@ export function portalOrigin(): string {
   return (process.env.KIMONO_PORTAL_URL || process.env.AUTH_URL?.replace(/\/api\/auth\/?$/, "") || "http://localhost:3000").replace(/\/+$/, "");
 }
 
+/** This server's address where the outside world (Discord fetching a picture) can reach it: HTTPS only; empty for a local one. */
+export function publicOrigin(): string {
+  const origin = portalOrigin();
+  return origin.startsWith("https://") ? origin : "";
+}
+
 const absolute = (path: string | null) => path ? `${portalOrigin()}${path}` : null;
 
 export async function readAccount(user: SessionUser): Promise<AccountProfile> {

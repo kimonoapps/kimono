@@ -181,6 +181,7 @@ fun SettingsScreen(session: Session, platform: Platform, me: AccountProfile?, op
             ))
             GroupLabel("Privacy")
             InvisibleRow(session)
+            DiscordRows(session, platform, back)
             /* Only Android tells of anything (a new version ready) itself. */
             if (platform.os == "android") {
                 GroupLabel("Notifications")
@@ -409,4 +410,56 @@ private fun InvisibleRow(session: Session) {
             }
         },
     ) { Text("Invisible", style = MaterialTheme.typography.bodyLarge) }
+}
+
+/**
+ * Discord, linked to your Kimono account: who you're linked as, and the way to what your status shows,
+ * which is chosen beside each "right now" row in Who sees what. Linking opens Discord's sign-in in the browser.
+ */
+@Composable
+private fun DiscordRows(session: Session, platform: Platform, back: () -> Unit) {
+    val discord = remember(session) { app.kimono.data.openDiscordSignIn = platform::openUrl; app.kimono.data.discordOf(session) }
+    LaunchedEffect(discord) { discord.refresh() }
+    val link by discord.link.collectAsState()
+    val busy by discord.busy.collectAsState()
+    val linked = link?.linked == true
+    val rows = if (linked) 3 else 1
+    /* Not offered until the server says this Kimono has it. */
+    if (link?.available != true) return
+    GroupLabel("Discord")
+    /* A group of its own, laid out as KimonoGroup lays out its rows. */
+    Column(Modifier.readable(app.kimono.ui.Readable.Form).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        if (linked) {
+            val shows = listOfNotNull("music".takeIf { link?.music == true }, "what you watch".takeIf { link?.watch == true }, "what you read".takeIf { link?.books == true })
+            val says = when (shows.size) { 0 -> "Shows nothing right now"; 1 -> "Shows your ${shows[0]}"; else -> "Shows your ${shows.dropLast(1).joinToString(", ")} and ${shows.last()}" }
+            SegmentedListItem(
+                onClick = {},
+                shapes = ListItemDefaults.segmentedShapes(0, rows),
+                colors = segmentColors(),
+                leadingContent = { app.kimono.ui.Portrait(link?.avatar, link?.name, null, 40.dp) },
+                supportingContent = { Text(says) },
+            ) { Text(link?.name.orEmpty(), style = MaterialTheme.typography.bodyLarge) }
+            SegmentedListItem(
+                onClick = { app.kimono.screens.privacyAsked.value = true; back() },
+                shapes = ListItemDefaults.segmentedShapes(1, rows),
+                colors = segmentColors(),
+                leadingContent = { InkBlot("discord shows") { Icon(kimonoIcon("eye"), null, tint = Kata.plum, modifier = Modifier.size(20.dp)) } },
+                supportingContent = { Text("In Who sees what") },
+                trailingContent = { Icon(kimonoIcon("go"), null, modifier = Modifier.size(18.dp)) },
+            ) { Text("Choose what shows", style = MaterialTheme.typography.bodyLarge) }
+            SegmentedListItem(
+                onClick = { discord.unlink() },
+                shapes = ListItemDefaults.segmentedShapes(2, rows),
+                colors = segmentColors(),
+                leadingContent = { InkBlot("discord-out") { Icon(kimonoIcon("person"), null, tint = Kata.plum, modifier = Modifier.size(20.dp)) } },
+            ) { Text("Unlink Discord", style = MaterialTheme.typography.bodyLarge) }
+        } else SegmentedListItem(
+            onClick = { discord.link() },
+            enabled = !busy,
+            shapes = ListItemDefaults.segmentedShapes(0, rows),
+            colors = segmentColors(),
+            leadingContent = { InkBlot("discord") { Icon(app.kimono.ui.DiscordMarkVector, null, tint = Kata.plum, modifier = Modifier.size(20.dp)) } },
+            supportingContent = { Text("Your status shows what you play") },
+        ) { Text("Link Discord", style = MaterialTheme.typography.bodyLarge) }
+    }
 }

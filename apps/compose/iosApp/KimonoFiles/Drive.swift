@@ -26,7 +26,11 @@ actor Drive {
 
         var isSharedWithYou: Bool { sharedWithYou == true }
     }
-    struct Space: Decodable, Sendable { let id: String; let rootId: String; let role: String }
+    struct Space: Decodable, Sendable {
+        let id: String; let rootId: String; let role: String
+        /// Its name, and what it's for ("notes" for Notes' own), as the share sheet lists them.
+        let name: String?; let purpose: String?
+    }
     struct Folder: Decodable { let folder: Node; let children: [Node] }
     struct FileAnswer: Decodable { let file: Node }
     struct Changes: Decodable { let cursor: Int; let changed: [Node]; let removed: [String]; let more: Bool; let spaces: [Space] }

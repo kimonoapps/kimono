@@ -283,6 +283,20 @@ fun BookReader(books: Books, platform: app.kimono.data.Platform, bookKey: String
     var finished by remember { mutableStateOf(false) }
     /* Set once the book has opened at your place; the jump there isn't you scrolling. */
     var settled by remember { mutableStateOf(false) }
+
+    /* Open while it's on screen: said as it opens and every half minute, closed as it closes or the
+       app leaves the screen, so your Discord status reads only while you are. The close is sent
+       from outside this screen's scope, which ends with it. */
+    @OptIn(kotlin.uuid.ExperimentalUuidApi::class)
+    val reader = remember { kotlin.uuid.Uuid.random().toString() }
+    androidx.lifecycle.compose.LifecycleResumeEffect(bookKey) {
+        val beat = scope.launch { while (true) { runCatching { books.reading(reader, bookKey) }; kotlinx.coroutines.delay(30_000) } }
+        onPauseOrDispose {
+            beat.cancel()
+            @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
+            kotlinx.coroutines.GlobalScope.launch { runCatching { books.reading(reader, null) } }
+        }
+    }
     LaunchedEffect(list) { snapshotFlow { list.isScrollInProgress }.collect { if (it && settled) moved = true } }
 
     suspend fun chapter(i: Int): List<Block> {

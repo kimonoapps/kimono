@@ -1,5 +1,7 @@
 import { apiError, apiJson, apiUser, crossSite, readJson, unauthorized } from "@/lib/api-v1";
 import { books, noteDevice, setProgress } from "@/lib/books";
+import { eReaderTurned } from "@/lib/books/reading";
+import { nudge } from "@/lib/discord";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +19,12 @@ export async function POST(request: Request) {
   const ref = { key: typeof body.key === "string" ? body.key : undefined, isbn: typeof body.isbn === "string" ? body.isbn : undefined };
   if (!ref.key && !ref.isbn) return apiError(400, "Which book? A key or an ISBN.");
   const at = typeof body.at === "number" && Number.isFinite(body.at) && body.at > 0 ? body.at * 1000 : undefined;
-  noteDevice(request, user.username);
-  return books(async (config) => apiJson(await setProgress(config, user.username, ref, fraction, at)));
+  const eReader = noteDevice(request, user.username);
+  return books(async (config) => {
+    const saved = await setProgress(config, user.username, ref, fraction, at);
+    /* An e-reader says nothing as a book opens or closes, so a page turned on one stands for an open book a while (lib/books/reading.ts); Kimono's own readers say so themselves (api/v1/books/reading). */
+    if (eReader && at === undefined) eReaderTurned(user.username, saved.key);
+    void nudge(user.username);
+    return apiJson(saved);
+  });
 }

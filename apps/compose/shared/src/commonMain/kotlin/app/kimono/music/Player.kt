@@ -31,8 +31,6 @@ import kotlin.math.pow
  */
 class MusicPlayer(val music: Music, private val platform: Platform, val downloads: MusicDownloads, private val scope: CoroutineScope) : MusicAudioEvents {
     val audio: MusicAudio? = platform.musicAudio
-    /** Your Discord status following the song, where the Discord app is on the phone. */
-    val discord: DiscordStatus? get() = platform.discord
 
     var tracks by mutableStateOf(emptyList<Track>()); private set
     var index by mutableIntStateOf(0); private set

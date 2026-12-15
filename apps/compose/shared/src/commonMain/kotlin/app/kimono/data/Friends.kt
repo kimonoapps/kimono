@@ -201,6 +201,8 @@ private val json = Json { ignoreUnknownKeys = true }
 class Friends(private val session: Session) {
     /** The Kimono this is, for links into it (the Silkscreen Kimono's NOTICE). */
     val server: String? get() = (session.state.value as? SessionState.SignedIn)?.server
+    /** Your Discord link, for the Discord marks in Who sees what. */
+    val discord get() = discordOf(session)
 
     suspend fun list(): FriendsList = json.decodeFromString(session.fetch(FRIENDS))
     fun known(): FriendsList? = session.answers.peek(FRIENDS)?.let { runCatching { json.decodeFromString<FriendsList>(it) }.getOrNull() }

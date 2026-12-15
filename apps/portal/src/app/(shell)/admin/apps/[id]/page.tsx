@@ -23,16 +23,18 @@ import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/code";
 import { bank, type BankEntry } from "@/lib/code/feedback";
 import { AiPeople, WatchPeople } from "./people";
+import { WatchReports } from "./watch-reports";
 import { liveStreams } from "@/lib/watch/flow";
 import { FeedbackExplorer } from "../../feedback/feedback-explorer";
 import "../../../code/code.css";
 import "../../feedback/feedback.css";
 
-type View = "setup" | "settings" | "people" | "feedback" | "environment" | "backups";
+type View = "setup" | "settings" | "people" | "reports" | "feedback" | "environment" | "backups";
 const views: Array<{ id: View; label: string }> = [
   { id: "setup", label: "Setup" },
   { id: "settings", label: "Settings" },
   { id: "people", label: "People" },
+  { id: "reports", label: "Reports" },
   { id: "feedback", label: "Feedback" },
   { id: "environment", label: "Advanced" },
   { id: "backups", label: "Backups" },
@@ -80,7 +82,7 @@ export default async function AppManagementPage({
   const backup = appBackupSelection(backupConfig, backupCatalog(settings, [definition]), id);
   // An app that keeps its own settings document earns a Settings view; the
   // Advanced view stays what it has always been, this stack's variables.
-  const availableViews = views.filter((item) => (item.id !== "settings" || definition.spec.configuration.some((field) => field.target === "settings")) && (item.id !== "backups" || id !== "kimono-portal") && (item.id !== "feedback" || id === "kimono-code") && (item.id !== "people" || id === "kimono-code" || id === "kimono-watch"));
+  const availableViews = views.filter((item) => (item.id !== "settings" || definition.spec.configuration.some((field) => field.target === "settings")) && (item.id !== "backups" || id !== "kimono-portal") && (item.id !== "feedback" || id === "kimono-code") && (item.id !== "reports" || id === "kimono-watch") && (item.id !== "people" || id === "kimono-code" || id === "kimono-watch"));
   const selectedView = availableViews.some((item) => item.id === query.view) ? query.view as View : "setup";
   const viewHref = (view: View) => `/admin/apps/${id}?view=${view}`;
   const setupHref = `/admin/apps/${id}?view=setup`;
@@ -268,6 +270,8 @@ export default async function AppManagementPage({
         </> : null}
 
         {instance && selectedView === "people" ? (id === "kimono-watch" ? <WatchPeople open={query.open} /> : <AiPeople me={{ username: session.user.username ?? "", role: session.user.role }} open={query.open} />) : null}
+
+        {instance && selectedView === "reports" ? <WatchReports open={query.open} /> : null}
 
         {instance && selectedView === "feedback" ? <div className="fb-page">
           <div className="app-view-head">

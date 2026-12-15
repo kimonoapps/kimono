@@ -16,11 +16,12 @@ import { watchIdentity } from "@/lib/watch/config";
  * Each app's tab icon (lib/app-favicon.ts), in its colours as set now:
  * `icon.svg` for browsers that take one; 16, 32 and 48 px PNGs for the rest;
  * 180 px for the home screen; 192 and 512 px, and a maskable 512, for an
- * installed web app's manifest (Watch's, app/(shell)/watch/manifest.webmanifest).
+ * installed web app's manifest (Watch's, app/(shell)/watch/manifest.webmanifest);
+ * and `badge.png`, the bloom alone on nothing, for the corner of a Discord status's picture.
  */
 const sizes: Record<string, [number, FaviconSize]> = {
   "16.png": [16, "tiny"], "32.png": [32, "small"], "48.png": [48, "small"], "180.png": [180, "large"],
-  "192.png": [192, "large"], "512.png": [512, "large"], "maskable.png": [512, "maskable"],
+  "192.png": [192, "large"], "512.png": [512, "large"], "maskable.png": [512, "maskable"], "badge.png": [512, "small"],
 };
 
 const identities: Record<FaviconApp, (settings: PlatformSettings) => Promise<AppIdentity | undefined>> = {

@@ -250,13 +250,15 @@ fun PlayerScreen(
             override fun firstFrame() { retries = 0; played = true; vm.started() }
             override fun error(decoder: Boolean, network: Boolean) {
                 val at = engine.position
+                /* For a debug report: what broke, never the stream's address (its token is the permission). */
+                app.kimono.watch.data.WatchLog.failed("PLAY", "player", 0, "${if (decoder) "decoder" else if (network) "stream stopped answering" else "player"} error at ${at.toInt()} s · ${vm.state.value.answer?.version?.label ?: "unknown copy"}")
                 if (played && !vm.state.value.loading && at > resumedAt + 30) { resumedAt = at; vm.retry(); return }
                 /* A version this device can't decode: quietly try the next one. */
                 if (decoder && vm.fallback(engine.position)) return
                 /* A dead copy answers 502 and is passed over for hours: asking play again gets another one.
                    Once at the start (a few times in a party, which waits meanwhile). */
                 if (network && retries < (if (party != null) 3 else 1) && (party != null || vm.state.value.loading)) { retries++; vm.retry(); return }
-                vm.failed(if (network) "The stream stopped answering. Try again." else "This version won’t play here. Try another.")
+                vm.failed(if (network) "The stream stopped answering. Try again." else "This phone can’t play this format. Try another version.")
             }
             override fun tracks() {
                 tracksVersion++
@@ -289,23 +291,6 @@ fun PlayerScreen(
             }
         })
         onDispose { stop() }
-    }
-    /* "Watching …" on Discord, when the person turned it on: what's on, and where, every few seconds (a seek moves its clock). */
-    val discord = app.kimono.watch.LocalWatch.current.discord
-    if (discord != null) {
-        DisposableEffect(discord) { onDispose { discord.show(null) } }
-        LaunchedEffect(discord) {
-            while (isActive) {
-                val s = vm.state.value
-                val page = s.page
-                discord.show(if (page == null || s.loading) null else app.kimono.watch.NowWatching(
-                    title = page.title.name,
-                    detail = if (s.isFilm) null else listOfNotNull(s.label, s.current?.name?.takeIf { it.isNotBlank() }).joinToString(" · ").ifBlank { null },
-                    art = page.title.poster,
-                    position = engine.position, duration = engine.duration, playing = engine.playing || engine.playWhenReady))
-                delay(3000)
-            }
-        }
     }
     /* Where playback is, four times a second. */
     LaunchedEffect(Unit) {
@@ -1041,6 +1026,10 @@ private fun Loading(state: app.kimono.watch.ui.PlayerState, vm: PlayerViewModel,
                 Text(when (stage) { 0 -> "Finding the best copy…"; 1 -> "Picked ${picked ?: "a copy"}"; else -> "Buffering…" }, style = ui(16, color = Night.fg))
                 if (waited >= 12) Text("This one’s taking a while.", style = ui(14, color = Night.fg3))
                 if (waited >= 25 && !state.finding && vm.hasAnother()) PaperButton("Try another copy", null, { vm.fallback(state.startAt) }, tonal = true)
+                if (waited >= 25) {
+                    LaunchedEffect(state.loads, state.finding) { app.kimono.watch.data.WatchLog.line("player still starting after 25 s at ${listOf("find", "choose", "buffer")[stage]} · ${state.answer?.version?.label ?: "no copy yet"}") }
+                    app.kimono.watch.ui.SendDebugInfo("player starting", copy = state.answer?.version?.label)
+                }
             }
         } else {
             Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -1051,6 +1040,7 @@ private fun Loading(state: app.kimono.watch.ui.PlayerState, vm: PlayerViewModel,
                     if (state.tooMany) PaperButton("Stop the others", null, { vm.endOthers() }, Modifier.focusRequester(f))
                     else PaperButton("Try again", null, { vm.retry() }, Modifier.focusRequester(f))
                 }
+                if (!state.tooMany) app.kimono.watch.ui.SendDebugInfo("player", copy = state.answer?.version?.label)
                 if (state.tooMany) {
                     /* 0: not asked, 1: asking, 2: asked. */
                     var asked by remember { mutableIntStateOf(0) }

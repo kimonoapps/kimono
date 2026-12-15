@@ -86,8 +86,6 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         (platform.uploads as? AndroidUploads)?.nudge()
-        /* Discord's sign-in opens from whichever activity is in front. */
-        attachDiscord(this)
         /* Back from the browser sheet with no kimono://auth: it was closed. The
            return, when there is one, arrives just before this, so wait a beat. */
         if (platform.signingIn) Handler(Looper.getMainLooper()).postDelayed({ platform.signInMaybeAbandoned() }, 600)
@@ -108,9 +106,11 @@ class MainActivity : ComponentActivity() {
             intent.data = null
             return
         }
-        if (intent.action == Intent.ACTION_SEND) {
+        if (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE) {
             @Suppress("DEPRECATION")
-            val uri = (intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri)?.takeIf { fromElsewhere(it) } ?: return
+            val uris = (if (intent.action == Intent.ACTION_SEND) listOfNotNull(intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri)
+                else intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()).filter { fromElsewhere(it) }
+            val uri = uris.firstOrNull() ?: return
             val type = intent.type ?: contentResolver.getType(uri) ?: "application/octet-stream"
             var name = "Shared file"
             var size: Long? = null
@@ -120,7 +120,9 @@ class MainActivity : ComponentActivity() {
                     if (!cursor.isNull(1)) size = cursor.getLong(1)
                 }
             }
-            shared.value = SharedItem(name, type, size, uri) { platform.squarePicture(uri) }
+            /* Several: named by how many, with no one size or picture. */
+            if (uris.size > 1) { name = "${uris.size} files"; size = null }
+            shared.value = SharedItem(name, type, size, uri, { platform.squarePicture(uri) }, count = uris.size, files = { platform.sharedFiles(uris) })
         }
     }
 

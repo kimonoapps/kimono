@@ -551,3 +551,10 @@ button.you-picture .you-camera { width: 44px; height: 44px; }
 .fr-hero-friends a:hover { position: relative; z-index: 1; transform: translateY(-4px) scale(1.12); }
 .fr-hero-friends-more { display: grid !important; place-items: center; min-width: 30px; height: 30px; padding: 0 7px; line-height: 1 !important; background: var(--k-container-high); color: var(--k-on-surface); font: var(--k-weight-label) 12px/1 var(--k-face-label); }
 
+
+/* Discord's mark beside the "right now" rows: a button like Who's, filled as Who's chosen one when your Discord status shows it. */
+/* Discord, left of a "right now" row's choices: its own one-button tray, so the choices keep the right edge. */
+.fr-wsw-row > .fr-wsw-choices { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; flex: none; }
+.fr-discord button { padding: 0; width: 34px; justify-content: center; }
+.fr-discord .discord-mark { width: 16px; height: 16px; }
+.fr-discord button:not(.is-on) .discord-mark { opacity: .55; }

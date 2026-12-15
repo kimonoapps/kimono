@@ -74,11 +74,6 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
-      # Discord's Social SDK (the Discord sign-in for your status), from a private repo; without the secret the app builds without it.
-      - name: Fetch the Discord Social SDK
-        env:
-          DISCORD_SDK_TOKEN: ${{ secrets.DISCORD_SDK_TOKEN }}
-        run: scripts/discord-sdk.sh
       # Debug builds sign with the debug key: no release key is needed here.
       - run: ./gradlew --no-daemon :androidApp:assembleDebug :watchAndroid:assembleDebug
 
@@ -114,11 +109,6 @@ jobs:
       # once it's done: each task's time is kept to show afterwards.
       - name: Time the Gradle tasks
         run: mkdir -p ~/.gradle/init.d && cp .github/ci/task-times.gradle ~/.gradle/init.d/
-      # Discord's Social SDK (the Discord sign-in for your status), from a private repo; without the secret the app builds without it.
-      - name: Fetch the Discord Social SDK
-        env:
-          DISCORD_SDK_TOKEN: ${{ secrets.DISCORD_SDK_TOKEN }}
-        run: apps/compose/scripts/discord-sdk.sh
       - name: Build Kimono for the iPhone simulator
         working-directory: apps/compose/iosApp
         run: |

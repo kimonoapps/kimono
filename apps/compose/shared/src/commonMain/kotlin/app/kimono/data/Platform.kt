@@ -35,8 +35,6 @@ interface Platform {
     fun openUrl(url: String)
     /** Music's player: background audio with the system's media controls; null where there is none. */
     val musicAudio: app.kimono.music.MusicAudio? get() = null
-    /** Showing what you play on Discord; null where this build can't (no Discord app and no Discord sign-in). */
-    val discord: app.kimono.music.DiscordStatus? get() = null
     /** A directory the OS keeps (Music's downloads); the cache where there's no other. */
     fun keepDir(): String = cacheDir()
     /** Room left on the phone, in bytes; null where it won't say. */
@@ -196,5 +194,13 @@ interface PickedFile {
     suspend fun read(offset: Long, max: Int): ByteArray
 }
 
-/** Something another app shared into Kimono. */
-data class SharedItem(val name: String, val mimeType: String, val sizeBytes: Long?, val preview: Any?, val pictureBytes: suspend () -> ByteArray?)
+/**
+ * Something another app shared into Kimono: one file, or [count] of them
+ * (then [name] says how many). [files] copies them in for Drive, where the
+ * platform can save shared files there.
+ */
+data class SharedItem(
+    val name: String, val mimeType: String, val sizeBytes: Long?, val preview: Any?, val pictureBytes: suspend () -> ByteArray?,
+    val count: Int = 1,
+    val files: (suspend () -> List<PickedFile>)? = null,
+)

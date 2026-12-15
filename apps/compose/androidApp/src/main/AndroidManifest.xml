@@ -76,9 +76,10 @@
                 <data android:path="/vpn" />
                 <data android:pathPrefix="/vpn/" />
             </intent-filter>
-            <!-- Kimono in the share sheet: photos, videos and files from any app. -->
+            <!-- Kimono in the share sheet: photos, videos and files from any app, one or many (Save to Drive takes them all). -->
             <intent-filter android:label="Kimono">
                 <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="*/*" />
             </intent-filter>

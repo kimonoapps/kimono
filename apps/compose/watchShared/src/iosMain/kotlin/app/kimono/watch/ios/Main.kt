@@ -2,6 +2,11 @@
 
 package app.kimono.watch.ios
 
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.toKString
+
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.window.ComposeUIViewController
@@ -95,8 +100,8 @@ object WatchIos {
             deviceId = deviceId, cellular = true, openUrl = host::openUrl,
             version = (platform.Foundation.NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String).orEmpty(),
             reducedMotion = { platform.UIKit.UIAccessibilityIsReduceMotionEnabled() },
-            /* "Watching …" on Discord, signed in with Discord: only in a build with the SDK (scripts/discord-sdk.sh). */
-            discord = app.kimono.presence.iosDiscordSdk?.let { app.kimono.watch.WatchDiscordPresence(it, keeper::read, keeper::keep) })
+            about = app.kimono.watch.data.DeviceAbout("iOS", "${platform.UIKit.UIDevice.currentDevice.systemName} ${platform.UIKit.UIDevice.currentDevice.systemVersion}", iosModel(),
+                (platform.Foundation.NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleVersion") as? String).orEmpty()))
         downloads.prefs = services.prefs
         val launcher = object : PlayerLauncher {
             override fun play(titleId: String, season: Int?, episode: Int?) = openPlayer(PlayerStart(titleId, season, episode))
@@ -132,4 +137,15 @@ object WatchIos {
     fun cameForward() { if (away) resumed.intValue++; away = false }
 
     fun wentBackground() { away = true; playing?.save() }
+}
+
+/** The hardware's model identifier ("iPhone17,1"); on the simulator, the one it plays. */
+@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+private fun iosModel(): String {
+    platform.Foundation.NSProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"]?.let { return "$it (simulator)" }
+    return memScoped {
+        val u = alloc<platform.posix.utsname>()
+        platform.posix.uname(u.ptr)
+        u.machine.toKString()
+    }
 }

@@ -65,6 +65,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -151,6 +153,9 @@ class OwnProfile(
     val platform: app.kimono.data.Platform? = null,
 )
 
+/** Asks your own profile to open Who sees what (Settings' "Choose what shows", for Discord). */
+val privacyAsked = kotlinx.coroutines.flow.MutableStateFlow(false)
+
 @Composable
 fun ProfileScreen(friends: Friends, username: String, still: Boolean = false, open: (String) -> Unit, own: OwnProfile? = null, back: (() -> Unit)? = null, listenTogether: (() -> Unit)? = null) {
     val scope = rememberCoroutineScope()
@@ -163,6 +168,8 @@ fun ProfileScreen(friends: Friends, username: String, still: Boolean = false, op
     var recommending by remember { mutableStateOf<ShareItem?>(null) }
     var refreshing by remember { mutableStateOf(false) }
     var privacyOpen by remember { mutableStateOf(false) }
+    val askedPrivacy by privacyAsked.collectAsState()
+    LaunchedEffect(askedPrivacy) { if (askedPrivacy && own != null) { privacyOpen = true; privacyAsked.value = false } }
     var offOpen by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     var editingLinks by remember { mutableStateOf(false) }
@@ -563,6 +570,9 @@ private fun WhoSeesWhat(friends: Friends, privacy: Privacy, username: String?, o
     var now by remember { mutableStateOf(privacy) }
     var open by remember { mutableStateOf<String?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
+    val discord = remember(friends) { friends.discord }
+    val link by discord.link.collectAsState()
+    LaunchedEffect(discord) { discord.refresh() }
     fun save(optimistic: Privacy, call: suspend () -> PrivacyNow) {
         val was = now
         now = optimistic
@@ -634,7 +644,10 @@ private fun WhoSeesWhat(friends: Friends, privacy: Privacy, username: String?, o
                             a.rows.forEach { r ->
                                 Box(Modifier.padding(start = 12.dp).alpha(if (a.shown) 1f else .5f)) {
                                     val value = if (a.shown) audience(r.shown, if (r.everyone != false && a.everyone != false) true else false) else "me"
-                                    PrivacyLine(rowWords["${a.app}:${r.kind}"] ?: r.title, null, value, pub, !closed && a.shown) { set("${a.app}:${r.kind}", it) }
+                                    val onDiscord = discordRows["${a.app}:${r.kind}"]?.takeIf { link?.linked == true }
+                                    PrivacyLine(rowWords["${a.app}:${r.kind}"] ?: r.title, null, value, pub, !closed && a.shown, extra = onDiscord?.let { app ->
+                                        { DiscordToggle(link?.shows(app) == true, discordWhat.getValue(app)) { discord.show(app, it) } }
+                                    }) { set("${a.app}:${r.kind}", it) }
                                 }
                             }
                         }
@@ -673,19 +686,40 @@ private fun PublicLink(href: String) {
     }
 }
 
+/** The rows Discord can show on your status, and the app each is (lib/discord.ts on the server). */
+private val discordRows = mapOf("music:playing" to "music", "watch:watching" to "watch", "books:reading" to "books")
+private val discordWhat = mapOf("music" to "What you're listening to", "watch" to "What you're watching", "books" to "What you're reading")
+
+/** Left of a "right now" row's choices, in a tray like Who's: on (filled like a chosen one), your Discord status shows it too. */
 @Composable
-private fun PrivacyLine(label: String, note: String?, value: String, everyone: Boolean, enabled: Boolean, change: (String) -> Unit) {
-    /* Three choices take the line under the words; two sit beside them. */
+private fun DiscordToggle(on: Boolean, what: String, change: (Boolean) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.clip(RoundedCornerShape(14.dp)).background(colors.surfaceContainerHigh).padding(3.dp)) {
+        Box(
+            Modifier.clip(RoundedCornerShape(11.dp)).background(if (on) colors.secondaryContainer else Color.Transparent)
+                .toggleable(on, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = change)
+                .semantics { contentDescription = "$what on your Discord status" }
+                .padding(horizontal = 9.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(app.kimono.ui.DiscordMarkVector, null, tint = if (on) colors.onSurface else colors.onSurfaceVariant.copy(alpha = .6f), modifier = Modifier.size(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun PrivacyLine(label: String, note: String?, value: String, everyone: Boolean, enabled: Boolean, extra: (@Composable () -> Unit)? = null, change: (String) -> Unit) {
+    /* Three choices take the line under the words; two sit beside them. Anything extra (Discord) goes left of the choices, which keep the right edge. */
     if (everyone) Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
         note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { Who(value, true, enabled, change) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) { extra?.invoke(); Who(value, true, enabled, change) }
     } else Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
             note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
-        Who(value, false, enabled, change)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { extra?.invoke(); Who(value, false, enabled, change) }
     }
 }
 

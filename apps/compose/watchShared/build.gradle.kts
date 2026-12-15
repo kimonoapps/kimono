@@ -56,7 +56,7 @@ kotlin {
             implementation(libs.ktor.core)
             api(libs.serialization.json)
             api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
-            /* "Watching …" on Discord with a Discord sign-in; the iPhone's SDK is compiled in there when it's been fetched. */
+            /* Discord, linked to your Kimono account. */
             api(project(":discordPresence"))
             /* What the Kimono app uses too: the keyboard put away the same ways. */
             implementation(project(":sharedUi"))

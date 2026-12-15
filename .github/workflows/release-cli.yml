@@ -91,6 +91,15 @@ jobs:
           docker build -f infra/compose/server/music-fetcher/Dockerfile --pull -t "ghcr.io/kimonoapps/kimono-music-fetcher:$TAG" -t ghcr.io/kimonoapps/kimono-music-fetcher:latest .
           docker push "ghcr.io/kimonoapps/kimono-music-fetcher:$TAG"
           docker push ghcr.io/kimonoapps/kimono-music-fetcher:latest
+      # Discord's Social SDK comes from a private repo (it isn't ours to publish), into the helper's build context.
+      - name: Publish Kimono Discord status image
+        env:
+          DISCORD_SDK_TOKEN: ${{ secrets.DISCORD_SDK_TOKEN }}
+        run: |
+          git clone -q --depth 1 "https://x-access-token:${DISCORD_SDK_TOKEN}@github.com/kimonoapps/discord-social-sdk.git" infra/compose/server/discord-status/sdk
+          docker build -f infra/compose/server/discord-status/Dockerfile -t "ghcr.io/kimonoapps/kimono-discord-status:$TAG" -t ghcr.io/kimonoapps/kimono-discord-status:latest .
+          docker push "ghcr.io/kimonoapps/kimono-discord-status:$TAG"
+          docker push ghcr.io/kimonoapps/kimono-discord-status:latest
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -158,12 +167,6 @@ jobs:
       # Gradle's downloads and build cache, kept between releases.
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         if: steps.key.outputs.present == 'true' && steps.reuse.outputs.reused != 'true'
-      # Discord's Social SDK (the Discord sign-in for your status), from a private repo; without the secret the app builds without it.
-      - name: Fetch the Discord Social SDK
-        if: steps.key.outputs.present == 'true' && steps.reuse.outputs.reused != 'true'
-        env:
-          DISCORD_SDK_TOKEN: ${{ secrets.DISCORD_SDK_TOKEN }}
-        run: apps/compose/scripts/discord-sdk.sh
       - name: Build the signed APK
         if: steps.key.outputs.present == 'true' && steps.reuse.outputs.reused != 'true'
         working-directory: apps/compose
@@ -278,12 +281,6 @@ jobs:
           path: ~/.konan
           key: konan-v2-${{ runner.os }}-${{ hashFiles('apps/compose/gradle/libs.versions.toml') }}
           restore-keys: konan-v2-${{ runner.os }}-
-      # Discord's Social SDK (the Discord sign-in for your status), from a private repo; without the secret the app builds without it.
-      - name: Fetch the Discord Social SDK
-        if: steps.key.outputs.present == 'true' && steps.reuse.outputs.reused != 'true'
-        env:
-          DISCORD_SDK_TOKEN: ${{ secrets.DISCORD_SDK_TOKEN }}
-        run: apps/compose/scripts/discord-sdk.sh
       - name: Build and send to TestFlight
         if: steps.key.outputs.present == 'true' && steps.reuse.outputs.reused != 'true'
         working-directory: apps/compose/iosApp
@@ -390,7 +387,7 @@ jobs:
         run: |
           PREV=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$GITHUB_REF_NAME^" 2>/dev/null || true)
           if [ -z "$PREV" ]; then echo "No earlier release; building."; exit 0; fi
-          if ! git diff --quiet "$PREV" "$GITHUB_REF_NAME" -- apps/compose/watchAndroid apps/compose/watchShared apps/compose/discordPresence apps/compose/sharedUi apps/compose/discordSdk apps/compose/scripts/discord-sdk.sh apps/compose/gradle apps/compose/build.gradle.kts apps/compose/settings.gradle.kts apps/compose/gradle.properties .github/workflows/release-cli.yml; then echo "Kimono Watch changed since $PREV; building."; exit 0; fi
+          if ! git diff --quiet "$PREV" "$GITHUB_REF_NAME" -- apps/compose/watchAndroid apps/compose/watchShared apps/compose/discordPresence apps/compose/sharedUi apps/compose/gradle apps/compose/build.gradle.kts apps/compose/settings.gradle.kts apps/compose/gradle.properties .github/workflows/release-cli.yml; then echo "Kimono Watch changed since $PREV; building."; exit 0; fi
           mkdir -p "$RUNNER_TEMP/previous" && cd "$RUNNER_TEMP/previous"
           if ! gh release download "$PREV" --repo "$GITHUB_REPOSITORY" -p kimono-watch-android.json; then echo "$PREV has no Kimono Watch build; building."; exit 0; fi
           FILE=$(jq -r .file kimono-watch-android.json)
@@ -405,12 +402,6 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         if: steps.key.outputs.present == 'true' && steps.reuse.outputs.reused != 'true'
-      # Discord's Social SDK (the Discord sign-in for your status), from a private repo; without the secret the app builds without it.
-      - name: Fetch the Discord Social SDK
-        if: steps.key.outputs.present == 'true' && steps.reuse.outputs.reused != 'true'
-        env:
-          DISCORD_SDK_TOKEN: ${{ secrets.DISCORD_SDK_TOKEN }}
-        run: apps/compose/scripts/discord-sdk.sh
       - name: Build the signed APK
         if: steps.key.outputs.present == 'true' && steps.reuse.outputs.reused != 'true'
         working-directory: apps/compose
@@ -479,7 +470,7 @@ jobs:
         run: |
           PREV=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$GITHUB_REF_NAME^" 2>/dev/null || true)
           if [ -z "$PREV" ]; then echo "No earlier release; building."; exit 0; fi
-          if ! git diff --quiet "$PREV" "$GITHUB_REF_NAME" -- apps/compose/watchIos apps/compose/watchShared apps/compose/discordPresence apps/compose/sharedUi apps/compose/discordSdk apps/compose/scripts/discord-sdk.sh apps/compose/gradle apps/compose/build.gradle.kts apps/compose/settings.gradle.kts apps/compose/gradle.properties .github/workflows/release-cli.yml; then echo "Kimono Watch changed since $PREV; building."; exit 0; fi
+          if ! git diff --quiet "$PREV" "$GITHUB_REF_NAME" -- apps/compose/watchIos apps/compose/watchShared apps/compose/discordPresence apps/compose/sharedUi apps/compose/gradle apps/compose/build.gradle.kts apps/compose/settings.gradle.kts apps/compose/gradle.properties .github/workflows/release-cli.yml; then echo "Kimono Watch changed since $PREV; building."; exit 0; fi
           mkdir -p "$RUNNER_TEMP/previous" && cd "$RUNNER_TEMP/previous"
           if ! gh release download "$PREV" --repo "$GITHUB_REPOSITORY" -p kimono-watch-ios.json; then echo "$PREV has no Kimono Watch build; building."; exit 0; fi
           gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber kimono-watch-ios.json
@@ -506,12 +497,6 @@ jobs:
         with:
           path: apps/compose/watchIos/MPVKit/Frameworks
           key: mpvkit-${{ hashFiles('apps/compose/watchIos/MPVKit/fetch.sh') }}
-      # Discord's Social SDK (the Discord sign-in for your status), from a private repo; without the secret the app builds without it.
-      - name: Fetch the Discord Social SDK
-        if: steps.app.outputs.present == 'true' && steps.reuse.outputs.reused != 'true'
-        env:
-          DISCORD_SDK_TOKEN: ${{ secrets.DISCORD_SDK_TOKEN }}
-        run: apps/compose/scripts/discord-sdk.sh
       - name: Build and send to TestFlight
         if: steps.app.outputs.present == 'true' && steps.reuse.outputs.reused != 'true'
         working-directory: apps/compose/watchIos

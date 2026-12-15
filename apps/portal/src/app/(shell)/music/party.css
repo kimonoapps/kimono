@@ -22,6 +22,15 @@
 .km-party-chip .portrait { box-shadow: 0 0 0 2px var(--k-tertiary-container); }
 .km-party-unread { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--k-r-m); background: var(--k-accent); color: var(--k-on-accent); font-size: 12px; }
 
+/* A friend asking to listen along: raised above the bar, where the party chip sits. */
+.km-party-ask {
+  position: fixed; z-index: 45; right: 16px; bottom: calc(var(--km-bar-h, 88px) + 12px); max-width: calc(100vw - 32px);
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 10px;
+  border-radius: var(--k-r-xl); background: var(--k-container-high); color: var(--k-on-surface); box-shadow: var(--k-shadow-raised);
+  font: 15px/20px var(--k-face-body); animation: km-chip-in var(--k-t-seat) var(--k-spring);
+}
+.km-party-ask > span { flex: 1; min-width: 0; }
+
 /* Reactions rise from the chip and fade. */
 .km-party-floats { position: fixed; z-index: 42; right: 16px; bottom: calc(var(--km-bar-h, 88px) + 56px); width: 180px; height: 260px; pointer-events: none; }
 .km-party-floats span { position: absolute; bottom: 0; font-size: 28px; animation: km-float 2.6s var(--k-ease-settle) forwards; }

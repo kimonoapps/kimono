@@ -141,6 +141,19 @@ export function Reader({ bookKey, title, author, file, startAt, onClose, onProgr
     return () => clearTimeout(t);
   }, [fraction, bookKey, onProgress]);
 
+  /* Open while it's on screen: said as it opens and every half minute, and closed as it closes or
+     the tab is hidden, so your Discord status reads only while you are (lib/books/reading.ts). */
+  useEffect(() => {
+    const reader = crypto.randomUUID();
+    const say = () => booksApi.reading(reader, document.visibilityState === "visible" ? bookKey : null);
+    say();
+    const t = setInterval(() => { if (document.visibilityState === "visible") say(); }, 30_000);
+    const gone = () => booksApi.reading(reader, null);
+    addEventListener("visibilitychange", say);
+    addEventListener("pagehide", gone);
+    return () => { clearInterval(t); removeEventListener("visibilitychange", say); removeEventListener("pagehide", gone); gone(); };
+  }, [bookKey]);
+
   /* The bars fade after a few still seconds and return on any movement. */
   useEffect(() => {
     let t = setTimeout(() => setCalm(true), 3200);
