@@ -80,7 +80,8 @@ fun routeOfLink(link: String): String? {
             if (query["tab"] == "shelf") "books/shelf" else "books"
         }
         /* Music: Deezer's numbers in the path (/music/song/3135556), a party by its id. */
-        path == "/music" -> "music"
+        /* An Ask to join link (from someone's Discord status) asks them as Music opens. */
+        path == "/music" -> { AskToListen.who.value = query["ask"]?.takeIf { Regex("[A-Za-z0-9._@-]{1,150}").matches(it) }; "music" }
         path.startsWith("/music/") -> {
             val parts = path.removePrefix("/music/").split('/')
             val what = parts.getOrNull(0)
@@ -105,6 +106,9 @@ fun routeOfLink(link: String): String? {
         else -> null
     }
 }
+
+/** Who an Ask to join link asked to listen along with: Music asks them, then clears it. */
+object AskToListen { val who = kotlinx.coroutines.flow.MutableStateFlow<String?>(null) }
 
 /** A book a link asked for: Books opens its sheet, then clears it. */
 object BookAsk { val key = kotlinx.coroutines.flow.MutableStateFlow<String?>(null) }

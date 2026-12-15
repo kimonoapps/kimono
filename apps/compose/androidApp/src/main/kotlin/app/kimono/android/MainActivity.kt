@@ -86,8 +86,6 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         (platform.uploads as? AndroidUploads)?.nudge()
-        /* Discord's sign-in opens from whichever activity is in front. */
-        attachDiscord(this)
         /* Back from the browser sheet with no kimono://auth: it was closed. The
            return, when there is one, arrives just before this, so wait a beat. */
         if (platform.signingIn) Handler(Looper.getMainLooper()).postDelayed({ platform.signInMaybeAbandoned() }, 600)

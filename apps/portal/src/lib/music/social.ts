@@ -30,7 +30,7 @@ async function visibleFriends(viewer: string): Promise<(Person & { kept: Set<str
 }
 
 /** Whether `viewer` may see `owner`'s Music row `row`: themselves always; a friend unless it's kept back. */
-async function sees(viewer: string, owner: string, row: string) {
+export async function sees(viewer: string, owner: string, row: string) {
   if (user(viewer) === user(owner)) return true;
   const friend = (await visibleFriends(viewer)).find((f) => f.username === user(owner));
   return Boolean(friend && !friend.kept.has(row));

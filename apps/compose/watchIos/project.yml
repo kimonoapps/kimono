@@ -1,9 +1,6 @@
 # Kimono Watch for iPhone and iPad: its own app, so the main Kimono app gains nothing
 # from the player. Generate the Xcode project with `xcodegen` (it isn't committed).
 name: KimonoWatch
-include:
-  - path: discord.yml
-    enable: ${KIMONO_DISCORD_SDK}
 options:
   bundleIdPrefix: app.kimono
   deploymentTarget:
@@ -73,11 +70,6 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: app.kimono.watch.connect
             CFBundleURLSchemes: [kimono-watch]
-          # Discord's sign-in comes back to kimono-watch-discord:/authorize/callback, not to Kimono (WATCH_DISCORD_SCHEME).
-          - CFBundleURLName: app.kimono.watch.discord
-            CFBundleURLSchemes: [kimono-watch-discord]
-        # Discord, for its sign-in in the Discord app.
-        LSApplicationQueriesSchemes: [discord]
         NSLocalNetworkUsageDescription: Find AirPlay screens and your Kimono at home.
         KimonoKeychainGroup: "$(AppIdentifierPrefix)app.kimono.shared"
         NSAppTransportSecurity:

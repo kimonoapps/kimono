@@ -10,7 +10,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
+import app.kimono.AskToListen
+import app.kimono.data.ListenAsk
+import app.kimono.ui.SealTone
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -98,6 +111,109 @@ fun InviteFriendsDialog(player: MusicPlayer, already: Set<String>, action: Strin
                         }
                         Checkbox(checked = on, onCheckedChange = { if (it) picked.add(f.username) else picked.remove(f.username) })
                     }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Asking to listen along, both sides. While you play, a friend's ask comes as a card ("Sami wants to
+ * listen along"), looked for every five seconds; Let them in starts a party from what you play with
+ * them in it, or asks them into yours. An Ask to join link (someone's Discord status) asks as Music
+ * opens, and their yes takes you into the party.
+ */
+@Composable
+fun ListenAsks(player: MusicPlayer, modifier: Modifier = Modifier) {
+    val scope = rememberCoroutineScope()
+    var incoming by remember { mutableStateOf<ListenAsk?>(null) }
+    var handled by remember { mutableStateOf(setOf<String>()) }
+    var asking by remember { mutableStateOf<ListenAsk?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val first = { a: ListenAsk, fallback: String -> (a.person?.name?.ifBlank { null } ?: fallback).split(' ').first() }
+
+    LaunchedEffect(player.playing) {
+        if (!player.playing) { incoming = null; return@LaunchedEffect }
+        while (true) {
+            attempt { player.music.listenAsks() }.onSuccess { a -> incoming = a.incoming.firstOrNull { it.id !in handled } }
+            delay(5_000)
+        }
+    }
+
+    val linked by AskToListen.who.collectAsState()
+    LaunchedEffect(linked) {
+        val who = linked ?: return@LaunchedEffect
+        AskToListen.who.value = null
+        attempt { player.music.askToListen(who) }
+            .onSuccess {
+                /* Already in a party you may join: straight in. */
+                if (it.answer == "yes" && it.partyId != null) { player.joinParty(it.partyId); player.nowPlayingOpen = true }
+                else { asking = it; player.say("Asked ${first(it, who)} to listen along") }
+            }
+            .onFailure { player.say(it.message ?: "That didn't send.") }
+    }
+
+    LaunchedEffect(asking?.id) {
+        val mine = asking ?: return@LaunchedEffect
+        val name = first(mine, mine.to)
+        /* An ask lasts two minutes on the server; a connection that's gone stops waiting a little after. */
+        val giveUp = kotlin.time.Clock.System.now().toEpochMilliseconds() + 150_000
+        while (true) {
+            delay(2_500)
+            val now = attempt { player.music.listenAsks() }.getOrNull()?.outgoing
+            if (now == null) {
+                if (kotlin.time.Clock.System.now().toEpochMilliseconds() > giveUp) { player.say("Couldn't hear back. Try again in a bit."); asking = null; return@LaunchedEffect }
+                continue
+            }
+            val it = now.firstOrNull { a -> a.id == mine.id }
+            when {
+                it == null -> { player.say("$name didn't answer"); asking = null; return@LaunchedEffect }
+                it.answer == "yes" && it.partyId != null -> { asking = null; player.joinParty(it.partyId); player.nowPlayingOpen = true; return@LaunchedEffect }
+                it.answer == "no" -> { player.say("$name said not now"); asking = null; return@LaunchedEffect }
+            }
+        }
+    }
+
+    fun answer(a: ListenAsk, yes: Boolean) {
+        if (busy) return
+        busy = true
+        handled = handled + a.id
+        scope.launch {
+            if (!yes) attempt { player.music.answerListenAsk(a.id, false) }
+            else {
+                /* A yes names the party (yours now, or one started from what you play); the server lets them in. */
+                val id = player.party?.id ?: startParty(player, emptyList())
+                if (id != null) attempt { player.music.answerListenAsk(a.id, true, id) }.onFailure { player.say(it.message ?: "That didn't go through.") }
+            }
+            incoming = null
+            busy = false
+        }
+    }
+
+    Column(modifier.padding(horizontal = 16.dp).widthIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        var last by remember { mutableStateOf<ListenAsk?>(null) }
+        incoming?.let { last = it }
+        AnimatedVisibility(incoming != null, enter = fadeIn() + slideInVertically { -it / 3 }, exit = fadeOut()) {
+            val a = last ?: return@AnimatedVisibility
+            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 8.dp) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Portrait(a.person?.picture, a.person?.name, a.from, 40.dp)
+                        Text("${first(a, a.from)} wants to listen along", style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                        Seal("Not now", onClick = { answer(a, false) }, tone = SealTone.Quiet, compact = true)
+                        Seal("Let them in", onClick = { answer(a, true) }, compact = true, busy = busy, icon = "people")
+                    }
+                }
+            }
+        }
+        asking?.let { mine ->
+            Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.tertiaryContainer, shadowElevation = 4.dp,
+                modifier = Modifier.clip(RoundedCornerShape(50)).clickable { asking = null; scope.launch { attempt { player.music.answerListenAsk(mine.id, false, cancel = true) } } }) {
+                Row(Modifier.padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Portrait(mine.person?.picture, mine.person?.name, mine.to, 28.dp)
+                    Text("Asking ${first(mine, mine.to)}…", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onTertiaryContainer)
                 }
             }
         }

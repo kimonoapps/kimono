@@ -16,5 +16,3 @@ infra/compose/authentik/blueprints/kimono-enrollment.yaml
 apps/portal/public/bad-apple/audio.m4a
 apps/portal/public/bad-apple/video.mp4
 
-# Discord Social SDK, from the private kimonoapps/discord-social-sdk repo (scripts/discord-sdk.sh); never committed here.
-apps/compose/vendor/

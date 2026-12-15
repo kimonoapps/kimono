@@ -1,8 +1,5 @@
 # The iPhone app. Generate the Xcode project with `xcodegen` (it isn't committed).
 name: Kimono
-include:
-  - path: discord.yml
-    enable: ${KIMONO_DISCORD_SDK}
 options:
   bundleIdPrefix: app.kimono
   deploymentTarget:
@@ -73,12 +70,7 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         # Kimono's own iPhone apps, to tell whether they're installed and open them straight away.
-        # Discord too, for its sign-in in the Discord app.
-        LSApplicationQueriesSchemes: [kimono-photos, kimono-watch, discord]
-        # Discord's sign-in comes back to discord-<Kimono's Discord app id>:/authorize/callback.
-        CFBundleURLTypes:
-          - CFBundleURLName: app.kimono.discord
-            CFBundleURLSchemes: [discord-1580036008488214531]
+        LSApplicationQueriesSchemes: [kimono-photos, kimono-watch]
         # Music plays on with the phone locked, its controls on the lock screen.
         UIBackgroundModes: [audio]
     preBuildScripts:

@@ -63,8 +63,6 @@ import platform.darwin.NSObjectProtocol
  */
 class IosMusicAudio : MusicAudio {
     override var events: MusicAudioEvents? = null
-    /** Your Discord status, following the song (when turned on); set by the platform. */
-    var discord: app.kimono.music.DiscordStatus? = null
     /* A queue player: the next song waits in it, readied, and starts the instant this one ends (no gap). */
     private val player = AVQueuePlayer()
     private var item: AVPlayerItem? = null
@@ -256,7 +254,6 @@ class IosMusicAudio : MusicAudio {
         item = null; ready = false; wantPlay = false
         timer?.invalidate(); timer = null
         MPNowPlayingInfoCenter.defaultCenter().nowPlayingInfo = null
-        discord?.update(null, null, null, null, false, 0.0, 0.0)
     }
 
     /* Once, whichever comes first: AVPlayer reaching the end it believes in, or the song's real end. */
@@ -304,6 +301,5 @@ class IosMusicAudio : MusicAudio {
         )
         art?.let { now[MPMediaItemPropertyArtwork] = it }
         MPNowPlayingInfoCenter.defaultCenter().nowPlayingInfo = now
-        discord?.update(i.title, i.artist, i.album, i.artwork, isPlaying, position, duration.takeIf { it > 0 } ?: i.duration)
     }
 }

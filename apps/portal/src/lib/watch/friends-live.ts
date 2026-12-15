@@ -348,3 +348,8 @@ export async function watchActivity(viewer: string, origin: string) {
   ]);
   return { items, share: { sharing, hidden: (username: string) => hiddenOf(watchDb(), username) } };
 }
+
+/** What `username` is watching right now, as their own Discord status shows it; null when nothing, or while they watch invisibly. */
+export function watchingNow(username: string, origin: string, now = Date.now()): Now | null {
+  return nowOf(username, username, origin, now);
+}

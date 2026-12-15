@@ -27,6 +27,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -580,6 +581,7 @@ private fun SignedIn(session: Session, platform: Platform, profile: AccountProfi
         var askedSharing by remember { mutableStateOf(false) }
         if (inMusic) askedSharing = true
         if (askedSharing) app.kimono.screens.SharingAsk(friends, "music")
+        app.kimono.screens.ListenAsks(player, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 8.dp))
         if (inMusic && !player.nowPlayingOpen) player.toast?.let { app.kimono.screens.Toast(it, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (chrome) 150.dp else 24.dp)) }
     }
     }

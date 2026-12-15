@@ -511,6 +511,14 @@ ON CONFLICT (username, key) DO UPDATE SET state = excluded.state, fraction = exc
   return { key, state, fraction: f };
 }
 
+/** The book `username` turned a page in last, since `since` (ms), for their Discord status; null for none. */
+export function readingNow(username: string, since: number): { key: string; title: string; authors: string[]; cover: string | null; fraction: number; at: number } | null {
+  const row = booksDb().prepare("SELECT key, fraction, updated_at FROM shelf WHERE username = ? AND state = 'reading' AND updated_at >= ? ORDER BY updated_at DESC LIMIT 1")
+    .get(who(username), since) as { key: string; fraction: number; updated_at: number } | undefined;
+  const book = row ? getBook(row.key) : null;
+  return row && book ? { key: row.key, title: book.title, authors: book.authors, cover: book.cover, fraction: row.fraction, at: row.updated_at } : null;
+}
+
 /* ── Friends ───────────────────────────────────────────────────────────── */
 
 export type FriendOnBook = { username: string; name: string; picture: string | null; state: ShelfState; fraction: number; rating: Rating | null; review: string | null; reviewedAt: string | null; updatedAt: string };

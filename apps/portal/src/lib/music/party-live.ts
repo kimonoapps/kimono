@@ -101,6 +101,25 @@ function runClock() {
   cache.kimonoMusicPartyClock.unref?.();
 }
 
+/** The party `username` is in now (hosting, or listening in the last fifteen seconds); null for none. */
+export function partyWith(username: string, now = Date.now()): Party | null {
+  const u = username.toLowerCase();
+  for (const room of rooms.values()) {
+    const p = room.party;
+    if (!p.ended && (p.members.some((m) => m.username === u && now - m.seen < 15_000) || (p.host === u && room.listeners.size > 0))) return p;
+  }
+  return null;
+}
+
+/** Asks `usernames` into a party `by` hosts or is in (a yes to "can I listen along?"). False when it's over or not theirs. */
+export function inviteInto(id: string, by: string, usernames: string[]): boolean {
+  const room = roomOf(id);
+  const b = by.toLowerCase();
+  if (!room || room.party.ended || (room.party.host !== b && !room.party.members.some((m) => m.username === b))) return false;
+  commit(room, { ...room.party, invited: [...new Set([...room.party.invited, ...usernames.map((u) => u.toLowerCase())])], seq: room.party.seq + 1 });
+  return true;
+}
+
 /** Starts a party from your queue (the song playing, where you are in it, what's next), asking `invited` along. */
 export async function startParty(cfg: MusicConfig, username: string, keys: string[], index: number, position: number, invited: string[]) {
   clockConfig = cfg;

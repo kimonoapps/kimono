@@ -7,6 +7,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import app.kimono.watch.data.Accounts
+import io.ktor.client.request.setBody
+import io.ktor.http.contentType
 import app.kimono.watch.data.WatchApi
 import app.kimono.watch.model.PlayAnswer
 import app.kimono.watch.model.TrackHints
@@ -140,49 +142,6 @@ interface PlaybackEngine {
     @Composable fun Captions(modifier: Modifier)
 }
 
-/** What's on, for a Discord status: [detail] is the episode ("S1 E3 · Pilot"), seconds throughout. */
-data class NowWatching(val title: String, val detail: String?, val art: String?, val position: Double, val duration: Double, val playing: Boolean)
-
-/** "Watching …" on the person's Discord profile, through the Discord app or a Discord sign-in. Off until they turn it on. */
-interface WatchDiscord {
-    val on: StateFlow<Boolean>
-    /** Signed in with Discord; null where there's no sign-in (the Discord app carries it). */
-    val signedIn: StateFlow<Boolean?> get() = NO_SIGN_IN
-    /** Discord's sign-in is open. */
-    val busy: StateFlow<Boolean> get() = NOT_BUSY
-    fun turn(on: Boolean)
-    fun signOut() {}
-    /** What's on now, or null when nothing is (the player closed). Called often: the same thing isn't sent twice. */
-    fun show(now: NowWatching?)
-}
-
-private val NO_SIGN_IN = kotlinx.coroutines.flow.MutableStateFlow<Boolean?>(null)
-private val NOT_BUSY = kotlinx.coroutines.flow.MutableStateFlow(false)
-
-/**
- * Where Discord's sign-in comes back to Watch: a scheme of its own, as Kimono uses Discord's
- * default with the same Discord app, so a sign-in started in one never opens the other. Discord's
- * developer portal lists kimono-watch-discord:/authorize/callback among the app's redirects.
- */
-const val WATCH_DISCORD_SCHEME = "kimono-watch-discord"
-
-/** [WatchDiscord] through Discord's Social SDK (the :discordPresence module, shared with Kimono's Music): a Discord sign-in, iPhone included. */
-class WatchDiscordPresence(sdk: app.kimono.presence.DiscordSdk, read: suspend (String) -> String?, keep: suspend (String, String?) -> Unit) : WatchDiscord {
-    private val session = app.kimono.presence.DiscordSession(sdk, read, keep)
-    override val on = session.on
-    override val signedIn = session.signedIn
-    override val busy = session.busy
-    override fun turn(on: Boolean) = session.turn(on)
-    override fun signOut() = session.signOut()
-
-    override fun show(now: NowWatching?) = session.show(if (now == null || !now.playing) null else {
-        val start = Clock.System.now().toEpochMilliseconds() - (now.position * 1000).toLong()
-        /* Posters come from the Kimono server's public image address, which Discord can fetch. */
-        app.kimono.presence.DiscordShow(3, now.title, now.detail, start, if (now.duration > 0) start + (now.duration * 1000).toLong() else 0,
-            now.art, now.title, "watch", "Kimono Watch")
-    })
-}
-
 /** A muted preview of a title, for the hero and the title page. */
 fun interface PreviewPlayer {
     @Composable fun Show(titleId: String, season: Int, episode: Int, muted: Boolean, active: Boolean, onPlaying: (Boolean) -> Unit, modifier: Modifier)
@@ -208,9 +167,15 @@ class WatchServices(
     val reducedMotion: () -> Boolean = { false },
     /** A QR code's modules, row by row (true is dark), or null where the device can't make one. */
     val qr: (String) -> List<BooleanArray>? = { null },
-    /** Discord status, where the device can reach a Discord app. */
-    val discord: WatchDiscord? = null,
 ) {
+    /** Discord, linked to the Kimono account: the server sets "Watching …" from whatever plays, this device included. */
+    val discord: app.kimono.presence.AccountDiscord by lazy {
+        app.kimono.presence.AccountDiscord({ method, path, body ->
+            accounts.call(path, io.ktor.http.HttpMethod.parse(method)) {
+                if (body != null) { contentType(io.ktor.http.ContentType.Application.Json); setBody(body) }
+            }
+        }, openUrl)
+    }
     private val tvMode = androidx.compose.runtime.mutableStateOf(tv)
     /** The TV's 10-foot screens, driven by focus: always on a TV; on a desktop while a controller drives it. */
     val tv: Boolean get() = tvMode.value

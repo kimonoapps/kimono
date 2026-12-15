@@ -1,4 +1,5 @@
 import { apiError, apiJson, apiUser, crossSite, readJson, unauthorized } from "@/lib/api-v1";
+import { nudge } from "@/lib/discord";
 import { getQueue, music, saveQueue, type Queue } from "@/lib/music";
 
 export const dynamic = "force-dynamic";
@@ -21,8 +22,13 @@ export async function PUT(request: Request) {
   const body = (read.body ?? {}) as Partial<Omit<Queue, "tracks">> & { keys?: unknown; at?: unknown };
   if (!Array.isArray(body.keys) || !body.keys.every((k) => typeof k === "string")) return apiError(400, "Which songs?");
   const at = typeof body.at === "number" && body.at <= Date.now() + 60_000 ? body.at : Date.now();
-  return music(async () => apiJson({ queue: await saveQueue(user.username, {
-    keys: body.keys as string[], index: Number(body.index) || 0, position: Number(body.position) || 0,
-    shuffle: Boolean(body.shuffle), repeat: body.repeat ?? "off", source: body.source ?? null, playing: Boolean(body.playing),
-  }, at) }));
+  return music(async () => {
+    const queue = await saveQueue(user.username, {
+      keys: body.keys as string[], index: Number(body.index) || 0, position: Number(body.position) || 0,
+      shuffle: Boolean(body.shuffle), repeat: body.repeat ?? "off", source: body.source ?? null, playing: Boolean(body.playing),
+    }, at);
+    /* A Discord status follows the song at once, not at the next round. */
+    void nudge(user.username);
+    return apiJson({ queue });
+  });
 }

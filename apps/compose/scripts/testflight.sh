@@ -75,13 +75,6 @@ security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD"
 security list-keychains -d user -s "$KEYCHAIN" $KEYCHAINS_BEFORE
 
 cd "$WORK/src/apps/compose/iosApp"
-# Discord's Social SDK, for the Discord sign-in, where the tag knows it (scripts/discord-sdk.sh).
-KIMONO_DISCORD_SDK=false
-if [ -x ../scripts/discord-sdk.sh ]; then
-  ../scripts/discord-sdk.sh
-  [ -f ../vendor/discord-social-sdk/include/cdiscord.h ] && KIMONO_DISCORD_SDK=true
-fi
-export KIMONO_DISCORD_SDK
 xcodegen -q
 AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
 START=$SECONDS

@@ -57,7 +57,5 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         if (paused) resumed.intValue++
         paused = false
-        /* Discord's sign-in opens from whichever activity is in front. */
-        attachWatchDiscord(this)
     }
 }
