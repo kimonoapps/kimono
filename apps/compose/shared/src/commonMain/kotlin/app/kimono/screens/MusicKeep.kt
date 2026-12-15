@@ -37,6 +37,7 @@ import app.kimono.data.QueueSource
 import app.kimono.data.Track
 import app.kimono.music.MusicPlayer
 import app.kimono.music.SongKeep
+import app.kimono.music.SMART_COUNTS
 import app.kimono.music.megabytes
 import app.kimono.ui.IconButton
 import app.kimono.ui.KimonoTopBar
@@ -171,6 +172,8 @@ fun MusicDownloadsScreen(player: MusicPlayer, free: Long?, go: MusicGo, back: ()
         }
     }
     val source = QueueSource("downloads", "downloads", "Downloads")
+    var tuning by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { d.syncSmart(force = false) }
     Scaffold(containerColor = MaterialTheme.colorScheme.surface, topBar = { KimonoTopBar("Downloads", onBack = back) }) { pad ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = pad.calculateTopPadding(), bottom = 32.dp)) {
             item(key = "store") { Storehouse(tracks, kept.values.sumOf { it.size }, free, player.offline) }
@@ -228,21 +231,13 @@ fun MusicDownloadsScreen(player: MusicPlayer, free: Long?, go: MusicGo, back: ()
                         modifier = Modifier.padding(start = 12.dp, top = 20.dp).clip(RoundedCornerShape(12.dp)).clickable { clearing = true }.padding(horizontal = 8.dp, vertical = 10.dp))
                 }
             }
-            /* Smart downloads: songs you play kept too, so they start at once next time. */
+            /* Smart downloads: your most played kept here, and songs like them if you want. Tap for how many. */
             item(key = "smart") {
                 val smart = d.smart.collectAsState().value
-                val played = d.played.collectAsState().value
-                Row(Modifier.fillMaxWidth().clickable { d.setSmart(!smart) }.padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Smart downloads", style = MaterialTheme.typography.bodyLarge)
-                        Text(if (smart && played.isNotEmpty()) "Songs you play · ${megabytes(played.values.sumOf { it.size })} of 10 GB" else "Keeps songs you play, up to 10 GB",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Switch(
-                        checked = smart, onCheckedChange = { d.setSmart(it) },
-                        colors = SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.primary, checkedThumbColor = MaterialTheme.colorScheme.surfaceContainerLow, uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh, uncheckedThumbColor = MaterialTheme.colorScheme.outline, uncheckedBorderColor = MaterialTheme.colorScheme.outline),
-                    )
-                }
+                val count = d.smartCount.collectAsState().value
+                val keys = d.smartKeys.collectAsState().value
+                val here = kept.filterKeys { it in keys }
+                KeepSwitch("Smart downloads", if (smart && keys.isNotEmpty()) "${here.size} of ${keys.size} here · ${megabytes(here.values.sumOf { it.size })}" else "Your $count most played, kept here", smart, open = { tuning = true }) { d.setSmart(it) }
             }
             if (tracks.isEmpty() && coming.isEmpty() && failed.isEmpty()) item(key = "empty") {
                 Text("Download a song, album or playlist from its menu, and it plays here with no connection.",
@@ -250,11 +245,65 @@ fun MusicDownloadsScreen(player: MusicPlayer, free: Long?, go: MusicGo, back: ()
             }
         }
     }
+    if (tuning) SmartDialog(player) { tuning = false }
     if (clearing) app.kimono.ui.InkDialog("Remove all downloads?", onDismiss = { clearing = false }, icon = "trash", actions = {
         app.kimono.ui.Seal("Keep them", { clearing = false }, tone = app.kimono.ui.SealTone.Quiet, compact = true)
         app.kimono.ui.Seal("Remove", { d.removeAll(); clearing = false }, tone = app.kimono.ui.SealTone.Danger, compact = true)
     }) {
         Text("${songs(kept.size)} · ${megabytes(kept.values.sumOf { it.size })} come off this phone. They stay in Music to stream.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** A setting of Downloads: what it is, where it stands, and its switch. */
+@Composable
+private fun KeepSwitch(title: String, sub: String, on: Boolean, open: (() -> Unit)? = null, set: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { open?.invoke() ?: set(!on) }.padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(
+            checked = on, onCheckedChange = set,
+            colors = SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.primary, checkedThumbColor = MaterialTheme.colorScheme.surfaceContainerLow, uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh, uncheckedThumbColor = MaterialTheme.colorScheme.outline, uncheckedBorderColor = MaterialTheme.colorScheme.outline),
+        )
+    }
+}
+
+/** Smart downloads, opened: how many of your most played, and whether songs like them fill in. */
+@Composable
+private fun SmartDialog(player: MusicPlayer, onDismiss: () -> Unit) {
+    val d = player.downloads
+    val smart = d.smart.collectAsState().value
+    val count = d.smartCount.collectAsState().value
+    val suggest = d.suggest.collectAsState().value
+    app.kimono.ui.InkDialog("Smart downloads", onDismiss = onDismiss, icon = "download", tint = MaterialTheme.colorScheme.primary, actions = {
+        if (!smart) app.kimono.ui.Seal("Not now", onDismiss, tone = app.kimono.ui.SealTone.Quiet, compact = true)
+        app.kimono.ui.Seal(if (smart) "Done" else "Turn on", { if (!smart) d.setSmart(true); onDismiss() }, compact = true)
+    }) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("Your most played songs, kept on this phone to play with no connection.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SMART_COUNTS.forEach { n ->
+                    val on = n == count
+                    Surface(onClick = { d.setSmartCount(n) }, shape = RoundedCornerShape(14.dp), color = if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest, modifier = Modifier.weight(1f)) {
+                        Column(Modifier.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("$n", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
+                            Text("~${megabytes(n * 4_000_000L)}", style = MaterialTheme.typography.labelSmall, color = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { d.setSuggest(!suggest) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("Add suggestions", style = MaterialTheme.typography.bodyLarge)
+                    Text("Songs like yours, until there are $count", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(
+                    checked = suggest, onCheckedChange = { d.setSuggest(it) },
+                    colors = SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.primary, checkedThumbColor = MaterialTheme.colorScheme.surfaceContainerLow, uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh, uncheckedThumbColor = MaterialTheme.colorScheme.outline, uncheckedBorderColor = MaterialTheme.colorScheme.outline),
+                )
+            }
+        }
     }
 }
 
@@ -351,10 +400,10 @@ fun OfflineDeck(player: MusicPlayer, go: MusicGo, retry: suspend () -> Unit) {
                 Text(if (trying) "Trying…" else "Try again", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(enabled = !trying) { trying = true; scope.launch { try { retry() } finally { trying = false } } }.padding(horizontal = 8.dp, vertical = 6.dp))
             }
-            Text(if (tracks.isEmpty()) "Songs you download play here with none." else "${songs(tracks.size)} downloaded · ${Music.length(tracks)} to play",
+            Text(if (tracks.isEmpty()) "Songs you download play here with none." else "${songs(tracks.size)} on this phone · ${Music.length(tracks)} to play",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = .8f))
             if (tracks.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledIconButtonBig("play", "Play your downloads", 48.dp) { player.play(tracks, 0, source, shuffled = false) }
+                FilledIconButtonBig("play", "Play what's on this phone", 48.dp) { player.play(tracks, 0, source, shuffled = false) }
                 IconButton(onClick = { player.play(tracks, tracks.indices.random(), source, shuffled = true) }) { MusicGlyph("shuffle", MaterialTheme.colorScheme.onSecondaryContainer) }
                 Spacer(Modifier.weight(1f))
                 Text("All downloads", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -362,7 +411,7 @@ fun OfflineDeck(player: MusicPlayer, go: MusicGo, retry: suspend () -> Unit) {
             }
         }
     }
-    if (tracks.isNotEmpty()) Shelf("Downloaded") {
+    if (tracks.isNotEmpty()) Shelf("On this phone") {
         items(tracks.take(20), key = { "off" + it.key }) { t ->
             SleeveTile(t.title, t.byline, t.cover, player.current?.key == t.key && player.playing) { player.pick(tracks, tracks.indexOf(t), source) }
         }

@@ -250,7 +250,6 @@ class MusicPlayer(val music: Music, private val platform: Platform, val download
             engine.load(if (local != null) "file://$local" else music.streamUrl(track.key), headers, at, autoplay, infoOf(track))
         }
         if (local == null && autoplay) watchArrival(track.key, seq)
-        downloads.keepPlayed(track)
         startTicker()
     }
 
@@ -363,7 +362,6 @@ class MusicPlayer(val music: Music, private val platform: Platform, val download
         gainOf(track.key)?.let { gain = it }
         audio?.setGain(gain)
         learnLoudness(track.key, seq)
-        downloads.keepPlayed(track)
         upcoming(); save()
     }
 

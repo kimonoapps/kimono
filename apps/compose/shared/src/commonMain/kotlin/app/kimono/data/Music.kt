@@ -117,6 +117,7 @@ data class PartyView(
 @Serializable data class ChatLine(val id: String, val username: String, val text: String, val at: Long)
 @Serializable data class PartyNow(val state: PartyView, val chat: List<ChatLine> = emptyList(), val people: List<MusicPerson> = emptyList())
 
+@Serializable data class OfflineMix(val played: List<Track> = emptyList(), val like: List<Track> = emptyList())
 @Serializable private data class Wrap<T>(val tracks: List<T> = emptyList())
 @Serializable private data class MusicPlaylists(val playlists: List<Playlist> = emptyList())
 @Serializable private data class OnePlaylist(val playlist: PlaylistPage)
@@ -179,6 +180,11 @@ class Music(val session: Session) {
     suspend fun radio(seed: String, skip: List<String>): List<Track> = json.decodeFromString<Wrap<Track>>(session.call("$BASE/radio?seed=${q(seed)}&skip=${q(skip.takeLast(200).joinToString(","))}")).tracks
     suspend fun liked(): List<Track> = get<Wrap<Track>>("liked").tracks
     suspend fun history(): List<Track> = get<Wrap<Track>>("history").tracks
+    /** What the phone keeps for no connection: your most played, then songs like them. */
+    suspend fun offline(limit: Int, suggest: Boolean): OfflineMix = session.respond("$BASE/offline?limit=$limit${if (suggest) "" else "&suggest=0"}", long = true) { r ->
+        if (!r.status.isSuccess()) throw session.problemOf(r, "Your top songs couldn't be fetched.")
+        json.decodeFromString(r.bodyAsText())
+    }
     suspend fun ratings(): List<RatedItem> = json.decodeFromString<Ratings>(session.call("$BASE/ratings")).ratings
     suspend fun ready(keys: List<String>) { runCatching { send<JsonObject>("ready", HttpMethod.Post, buildJsonObject { putJsonArray("keys") { keys.forEach { add(it) } } }) } }
     @Serializable private data class OnServer(val here: List<String> = emptyList())
