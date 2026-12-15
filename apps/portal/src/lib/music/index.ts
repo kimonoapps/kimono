@@ -433,6 +433,56 @@ export function mostPlayed(username: string, limit = 36): Track[] {
   return keys.flatMap((k) => tracks.get(k) ?? []).filter((t) => !t.artists.some((a) => a.key && down.has(a.key)));
 }
 
+/**
+ * What the phone keeps for no connection: your most played (every play heard
+ * past 30s, the last two years, a play counting half as much every 90 days),
+ * up to [limit]. When you haven't played that many, the rest are songs like
+ * yours: the radio of your top songs (your liked ones when there are few
+ * plays), worked out once a day.
+ */
+export async function offlineMix(config: MusicConfig, username: string, limit = 500): Promise<{ played: Track[]; like: Track[] }> {
+  const now = Date.now();
+  const down = downRated(username);
+  const rows = musicDb().prepare("SELECT track, played_at FROM plays WHERE username = ? AND seconds >= 30 AND played_at > ?").all(user(username), now - 730 * DAY) as { track: string; played_at: number }[];
+  const score = new Map<string, { s: number; last: number }>();
+  for (const r of rows) {
+    if (down.has(r.track)) continue;
+    const x = score.get(r.track) ?? { s: 0, last: 0 };
+    x.s += Math.pow(0.5, (now - r.played_at) / (90 * DAY));
+    x.last = Math.max(x.last, r.played_at);
+    score.set(r.track, x);
+  }
+  const keys = [...score.entries()].sort((a, b) => b[1].s - a[1].s || b[1].last - a[1].last).slice(0, limit).map(([k]) => k);
+  const tracks = keptTracks(keys);
+  const played = keys.flatMap((k) => tracks.get(k) ?? []).filter((t) => !t.artists.some((a) => a.key && down.has(a.key)));
+  if (played.length >= limit) return { played, like: [] };
+  const seeds = [...played.slice(0, 40).map((t) => t.key)];
+  if (seeds.length < 10) for (const t of await liked(username).catch(() => [])) if (!seeds.includes(t.key) && seeds.length < 40) seeds.push(t.key);
+  if (!seeds.length) return { played, like: [] };
+  const like = await kept<Track[]>("offline-like", `${user(username)}|${limit}`, DAY, async () => {
+    const want = limit - played.length;
+    const have = new Set(played.map((t) => t.key));
+    const out: Track[] = [];
+    /*
+     * Each seed's radio in turn, a few at once, until there's enough; with few
+     * seeds, the songs found become seeds too. At most 24 radios a day.
+     */
+    const queue = [...seeds];
+    for (let asked = 0; asked < queue.length && asked < 24 && out.length < want; asked += 4) {
+      const lists = await Promise.all(queue.slice(asked, Math.min(asked + 4, 24)).map((s) => radio(config, username, s, [...have]).catch(() => [] as Track[])));
+      for (const list of lists) for (const t of list) {
+        if (have.has(t.key) || out.length >= want) continue;
+        have.add(t.key); out.push(t);
+        if (queue.length < 24) queue.push(t.key);
+      }
+    }
+    keepTracks(out);
+    return out;
+  }).catch(() => null);
+  const have = new Set(played.map((t) => t.key));
+  return { played, like: (like ?? []).filter((t) => !have.has(t.key) && !down.has(t.key)).slice(0, limit - played.length) };
+}
+
 /* ── Ratings ───────────────────────────────────────────────────────────── */
 
 export type RatedItem = { kind: RatedKind; key: string; rating: Rating; title: string; subtitle: string; picture: string | null; updatedAt: string };
