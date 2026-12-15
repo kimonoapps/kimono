@@ -9,7 +9,7 @@ import type { Presence, PresenceApp } from "../presence";
  *
  *   Listening   Listening to Kimono Music · song · artists · (album, from the picture's words)
  *   Watching    Watching Kimono Watch · show · episode's name · S1:E3   (a film: · film · year)
- *   Reading     Watching Kimono Books · Reading <book> · authors · 37%   (Discord has no "Reading")
+ *   Reading     Watching Kimono Books · book · authors · 37%   (Discord has no "Reading")
  */
 
 /** Discord's activity types. */
@@ -60,6 +60,6 @@ export function cardOf(p: Presence): Card {
       /* The show (or film) in bold, which is also what the member list shows; an episode's name and S1:E3 share the line under it. */
       return { ...base, type: WATCHING, heading: app, details: cut(p.subject), state: cut(p.lines.join(" · ")) };
     case "reading":
-      return { ...base, type: WATCHING, heading: app, details: cut(`Reading ${p.subject}`), state: cut(p.lines.join(" · ")) };
+      return { ...base, type: WATCHING, heading: app, details: cut(p.subject), state: cut(p.lines.join(" · ")) };
   }
 }
