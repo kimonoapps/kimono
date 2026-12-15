@@ -84,6 +84,11 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
+        <!-- Music's downloads carry on with the phone locked, a notification saying how many are left. -->
+        <service
+            android:name=".MusicDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
         <service
             android:name=".MusicService"
             android:exported="false"
