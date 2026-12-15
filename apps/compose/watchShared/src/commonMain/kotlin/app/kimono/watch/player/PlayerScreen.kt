@@ -258,7 +258,7 @@ fun PlayerScreen(
                 /* A dead copy answers 502 and is passed over for hours: asking play again gets another one.
                    Once at the start (a few times in a party, which waits meanwhile). */
                 if (network && retries < (if (party != null) 3 else 1) && (party != null || vm.state.value.loading)) { retries++; vm.retry(); return }
-                vm.failed(if (network) "The stream stopped answering. Try again." else "This version won’t play here. Try another.")
+                vm.failed(if (network) "The stream stopped answering. Try again." else "This phone can’t play this format. Try another version.")
             }
             override fun tracks() {
                 tracksVersion++
@@ -1028,7 +1028,7 @@ private fun Loading(state: app.kimono.watch.ui.PlayerState, vm: PlayerViewModel,
                 if (waited >= 25 && !state.finding && vm.hasAnother()) PaperButton("Try another copy", null, { vm.fallback(state.startAt) }, tonal = true)
                 if (waited >= 25) {
                     LaunchedEffect(state.loads, state.finding) { app.kimono.watch.data.WatchLog.line("player still starting after 25 s at ${listOf("find", "choose", "buffer")[stage]} · ${state.answer?.version?.label ?: "no copy yet"}") }
-                    app.kimono.watch.ui.SendDebugInfo("player starting")
+                    app.kimono.watch.ui.SendDebugInfo("player starting", copy = state.answer?.version?.label)
                 }
             }
         } else {
@@ -1040,7 +1040,7 @@ private fun Loading(state: app.kimono.watch.ui.PlayerState, vm: PlayerViewModel,
                     if (state.tooMany) PaperButton("Stop the others", null, { vm.endOthers() }, Modifier.focusRequester(f))
                     else PaperButton("Try again", null, { vm.retry() }, Modifier.focusRequester(f))
                 }
-                if (!state.tooMany) app.kimono.watch.ui.SendDebugInfo("player")
+                if (!state.tooMany) app.kimono.watch.ui.SendDebugInfo("player", copy = state.answer?.version?.label)
                 if (state.tooMany) {
                     /* 0: not asked, 1: asking, 2: asked. */
                     var asked by remember { mutableIntStateOf(0) }

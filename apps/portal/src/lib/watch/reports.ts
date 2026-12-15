@@ -14,6 +14,8 @@ export type WatchReport = {
   device: { platform: string; os: string; model: string };
   server: { url: string; reachable: boolean | null; note: string };
   failure: { path: string; status: number; error: string } | null;
+  /** Sent from the player: what the device decodes and the copy that wouldn't play. Older reports have none. */
+  playback?: { player: string; decodes: string; copy: string } | null;
   where: string;
   log: string[];
 };
@@ -39,12 +41,13 @@ const str = (v: unknown, max = most.text) => scrub(typeof v === "string" ? v : v
 export function saveReport(db: DatabaseSync, username: string | null, raw: Record<string, unknown>, now = Date.now()): number {
   ready(db);
   const o = (v: unknown) => (v && typeof v === "object" ? v as Record<string, unknown> : {});
-  const app = o(raw.app), device = o(raw.device), server = o(raw.server), failure = raw.failure ? o(raw.failure) : null;
+  const app = o(raw.app), device = o(raw.device), server = o(raw.server), failure = raw.failure ? o(raw.failure) : null, playback = raw.playback ? o(raw.playback) : null;
   const body: Omit<WatchReport, "id" | "at" | "username"> = {
     app: { version: str(app.version, 40), build: str(app.build, 40) },
     device: { platform: str(device.platform, 20), os: str(device.os, 60), model: str(device.model, 80) },
     server: { url: str(server.url, 200).replace(/[?#].*$/, ""), reachable: typeof server.reachable === "boolean" ? server.reachable : null, note: str(server.note) },
     failure: failure ? { path: str(failure.path, 200), status: Number(failure.status) || 0, error: str(failure.error) } : null,
+    playback: playback ? { player: str(playback.player, 40), decodes: str(playback.decodes), copy: str(playback.copy, 200) } : null,
     where: str(raw.where, 40),
     log: (Array.isArray(raw.log) ? raw.log : []).slice(-most.lines).map((line) => str(line, most.line)),
   };

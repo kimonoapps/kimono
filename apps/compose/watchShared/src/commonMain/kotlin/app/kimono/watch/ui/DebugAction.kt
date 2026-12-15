@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
  * is the request that screen waits on, reported as the failure when it failed.
  */
 @Composable
-fun SendDebugInfo(where: String, modifier: Modifier = Modifier, server: String? = null, path: String? = null) {
+fun SendDebugInfo(where: String, modifier: Modifier = Modifier, server: String? = null, path: String? = null, copy: String? = null) {
     val watch = LocalWatch.current
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(0) } /* 0 ready, 1 sending, 2 sent */
@@ -26,7 +26,21 @@ fun SendDebugInfo(where: String, modifier: Modifier = Modifier, server: String? 
         if (state != 0) return@PaperButton
         state = 1
         scope.launch {
-            val ok = sendDebugReport(watch.accounts, watch.about, watch.version, where, server, path)
+            /* From the player: what this device decodes and the copy that wouldn't play. */
+            val playback = if (!where.startsWith("player")) null else runCatching { watch.api.device() }.getOrNull()?.let { d ->
+                app.kimono.watch.data.Playback(
+                    player = if (d.client == "ios") "AVPlayer" else "Media3 ExoPlayer",
+                    decodes = buildList {
+                        add(d.codecs.joinToString(", ") + " up to ${d.maxHeight}p")
+                        if (d.tenBit == false) add("no 10-bit")
+                        if (d.hi10p == true) add("Hi10P")
+                        if (d.hdr.isNotEmpty()) add("HDR " + d.hdr.joinToString(", "))
+                        if (d.passthrough.isNotEmpty()) add("passthrough " + d.passthrough.joinToString(", "))
+                    }.joinToString(" · "),
+                    copy = copy.orEmpty(),
+                )
+            }
+            val ok = sendDebugReport(watch.accounts, watch.about, watch.version, where, server, path, playback)
             state = if (ok) 2 else 0
             if (!ok) watch.toasts.show("Couldn't send. Try again.")
         }

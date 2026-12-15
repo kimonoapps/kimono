@@ -372,7 +372,8 @@ class Accounts(val keeper: Keeper, val http: HttpClient) {
         }.execute { response ->
             WatchLog.answered(method.value, path, response.status.value)
             if (response.status.value == 401) null
-            else if (!response.status.isSuccess()) failureOf(response, "Something went wrong. Try again.").let { said ->
+            /* 426: this app is older than the server will talk to. */
+            else if (!response.status.isSuccess()) (if (response.status.value == 426) "Update Kimono to keep watching." else failureOf(response, "Something went wrong. Try again.")).let { said ->
                 WatchLog.failed(method.value, path, response.status.value, said)
                 throw WatchProblem(said, response.status.value)
             }

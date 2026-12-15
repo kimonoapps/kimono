@@ -68,7 +68,10 @@ object WatchLog {
  * [server] (or whoever is signed in's), for its admins. Signed in if a token
  * is at hand, otherwise without. Answers whether it arrived.
  */
-suspend fun sendDebugReport(accounts: Accounts, about: DeviceAbout, version: String, where: String, server: String? = null, path: String? = null): Boolean {
+/** For a stream that won't play: the player, what this device decodes, and the copy it was given. */
+data class Playback(val player: String, val decodes: String, val copy: String)
+
+suspend fun sendDebugReport(accounts: Accounts, about: DeviceAbout, version: String, where: String, server: String? = null, path: String? = null, playback: Playback? = null): Boolean {
     val base = (server ?: accounts.server ?: accounts.profiles.value?.firstOrNull { it.key == accounts.lastKey }?.server ?: accounts.profiles.value?.firstOrNull()?.server)?.trimEnd('/')
         ?: return false
     /* Can the server be reached at all, without signing in. */
@@ -84,6 +87,7 @@ suspend fun sendDebugReport(accounts: Accounts, about: DeviceAbout, version: Str
         putJsonObject("device") { put("platform", about.platform); put("os", about.os); put("model", about.model) }
         putJsonObject("server") { put("url", base); put("reachable", reachable); put("note", note) }
         if (failure != null) putJsonObject("failure") { put("path", failure.path); put("status", failure.status); put("error", failure.error) }
+        if (playback != null) putJsonObject("playback") { put("player", playback.player); put("decodes", playback.decodes); put("copy", playback.copy) }
         put("where", where)
         put("log", JsonArray(WatchLog.recent().map { JsonPrimitive(it) }))
     }

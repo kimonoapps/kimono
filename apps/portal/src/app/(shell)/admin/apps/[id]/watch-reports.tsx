@@ -26,6 +26,7 @@ export function WatchReports({ open }: { open?: string }) {
               <dt>Device</dt><dd>{r.device.platform} {r.device.os} · {r.device.model}</dd>
               <dt>Server</dt><dd>{r.server.url} · {r.server.reachable == null ? "not checked" : r.server.reachable ? "reachable" : "unreachable"}{r.server.note ? ` · ${r.server.note}` : ""}</dd>
               <dt>Screen</dt><dd>{r.where || "—"}</dd>
+              {r.playback ? <><dt>Player</dt><dd>{r.playback.player} · {r.playback.decodes || "—"}</dd><dt>Copy</dt><dd>{r.playback.copy || "—"}</dd></> : null}
               {r.failure ? <><dt>Failed</dt><dd>{r.failure.path} · {r.failure.status || "no answer"} · {r.failure.error || "—"}</dd></> : null}
             </dl>
             {r.log.length ? <pre className="wr-log">{r.log.join("\n")}</pre> : null}
