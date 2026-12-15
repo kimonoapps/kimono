@@ -17,6 +17,9 @@ import app.kimono.watch.model.NowWatching
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import app.kimono.watch.ui.dpadLeaves
+import app.kimono.ui.keyboardAwayOnDrag
+import app.kimono.ui.keyboardAwayOnTap
+import app.kimono.ui.putAwayActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
@@ -102,13 +105,17 @@ class FriendsModel internal constructor() {
 fun FindPeopleField(m: FriendsModel, modifier: Modifier = Modifier) {
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    /* Scrolled off or the tab left while typing: the keyboard goes with the field, not stuck over the next page. */
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
     Row(modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).background(Night.surface2)
         .border(if (focused) 2.dp else 1.dp, if (focused) Night.blush else Night.line, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         I(Ic.search, 18.dp, Night.fg3)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (m.query.isEmpty()) Text("Search by name", style = ui(15, color = Night.fg3))
             BasicTextField(m.query, { m.query = it.take(60) }, Modifier.fillMaxWidth().dpadLeaves(m.query.isEmpty()), singleLine = true, interactionSource = source, textStyle = ui(15), cursorBrush = SolidColor(Night.suo),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search))
+                /* People are found as it's typed: Search only puts the keyboard away. */
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = putAwayActions())
         }
     }
 }
@@ -172,7 +179,8 @@ fun rememberFriends(go: Go): FriendsModel {
 @Composable
 fun FriendsPage(go: Go) {
     val m = rememberFriends(go)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = statusTop + 76.dp, bottom = navBottom + 100.dp, start = 16.dp, end = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    /* The keyboard goes on a tap on the page or a drag of the list, as across the Kimono app. */
+    LazyColumn(Modifier.fillMaxSize().keyboardAwayOnTap().keyboardAwayOnDrag(), contentPadding = PaddingValues(top = statusTop + 76.dp, bottom = navBottom + 100.dp, start = 16.dp, end = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         item {
             Row(Modifier.padding(top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Friends", style = display(28), modifier = Modifier.weight(1f))

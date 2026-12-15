@@ -61,8 +61,8 @@ fun Modifier.keyboardAwayOnDrag(): Modifier {
 }
 
 /**
- * A tap on bare paper puts the keyboard away. The app's screens get this from the frame; a
- * sheet or a dialog is a window of its own and takes it here.
+ * A tap on bare paper puts the keyboard away. The Kimono app's screens get this from the frame;
+ * a sheet or a dialog is a window of its own and takes it here, as does a Kimono Watch page with a field.
  */
 @Composable
 fun Modifier.keyboardAwayOnTap(): Modifier {

@@ -58,6 +58,8 @@ kotlin {
             api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
             /* Discord, linked to your Kimono account. */
             api(project(":discordPresence"))
+            /* What the Kimono app uses too: the keyboard put away the same ways. */
+            implementation(project(":sharedUi"))
         }
         androidMain.dependencies {
             implementation(libs.ktor.okhttp)

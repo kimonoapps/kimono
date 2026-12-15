@@ -39,6 +39,8 @@ kotlin {
         commonMain.dependencies {
             /* Discord, linked to your Kimono account. */
             api(project(":discordPresence"))
+            /* What Kimono Watch uses too: the keyboard put away the same ways. */
+            implementation(project(":sharedUi"))
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
