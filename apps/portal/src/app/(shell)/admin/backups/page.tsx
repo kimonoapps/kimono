@@ -146,18 +146,16 @@ export default async function BackupsPage({ searchParams }: { searchParams: Prom
                   <span className={run.outcome === "ok" || run.outcome === "running" ? "k-ink-dot k-running" : "k-ink-dot k-wants"}>{label}</span>
                 </>;
                 const key = `${run.startedAt}-${run.action}`;
-                return failed && (run.message || run.detail) ? <details className="run-row" key={key} open={Boolean(mendable)}>
+                /* A run with more to say folds open in its row, as the list's other rows are laid out. */
+                return (failed && (run.message || run.detail)) || mendable ? <details className="run-row" key={key} open={Boolean(mendable)}>
                   <summary className="k-list-row">{row}</summary>
                   <div className="run-why">
                     {run.attempts && run.attempts > 1 ? <p>Tried {run.attempts} times, last {short(run.finishedAt)}.</p> : null}
-                    {run.message ? <p>{run.message}</p> : null}
-                    {run.detail ? <pre>{run.detail}</pre> : null}
-                    {mendable ? <form action={mend}><Seal type="submit" disabled={busy}>Remove it and back up now</Seal></form> : null}
+                    {failed && run.message ? <p>{run.message}</p> : null}
+                    {failed && run.detail ? <pre>{run.detail}</pre> : null}
+                    {mendable ? <form action={mend}><Seal type="submit" disabled={busy}>{failed ? "Remove it and back up now" : "Stop choosing it"}</Seal></form> : null}
                   </div>
-                </details> : mendable ? <div className="run-row" key={key}>
-                  <div className="k-list-row">{row}</div>
-                  <div className="run-why"><form action={mend}><Seal type="submit" disabled={busy}>Stop choosing it</Seal></form></div>
-                </div> : <div className="k-list-row run-row" key={key}>{row}</div>;
+                </details> : <div className="k-list-row run-row" key={key}>{row}</div>;
               })}
             </div> : <p className="lead">Runs appear here after the first backup.</p>}
             {query.runs !== "all" && runs.length > shownRuns.length ? <Crossing kind="kakejiku" className="txt runs-more" href="/admin/backups?runs=all">See all {runs.length}</Crossing> : null}
