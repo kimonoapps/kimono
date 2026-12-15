@@ -121,6 +121,14 @@ class Books(private val session: Session) {
         setBody(buildJsonObject { put("key", key); if (review == null) put("review", JsonNull) else put("review", review) }.toString())
     }).shelf
 
+    /** This reader has [key] open, or (null) closed it: your Discord status reads while a book is open. */
+    suspend fun reading(reader: String, key: String?) {
+        session.call("$BASE/reading", HttpMethod.Post) {
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject { put("reader", reader); if (key == null) put("key", JsonNull) else put("key", key) }.toString())
+        }
+    }
+
     suspend fun progress(key: String, fraction: Double): Progressed = json.decodeFromString(session.call("$BASE/progress", HttpMethod.Post) {
         contentType(ContentType.Application.Json); setBody(buildJsonObject { put("key", key); put("fraction", fraction) }.toString())
     })

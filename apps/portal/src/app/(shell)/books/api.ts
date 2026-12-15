@@ -49,6 +49,8 @@ export const booksApi = {
   setFormat: (format: ReadingFormat | null) => call<{ format: ReadingFormat | null }>("/prefs", { method: "PUT", body: JSON.stringify({ format }) }),
   rate: (key: string, rating: Rating | null) => call<{ shelf: Mine | null }>("/rating", { method: "PUT", body: JSON.stringify({ key, rating }) }),
   review: (key: string, review: string | null) => call<{ shelf: Mine | null }>("/review", { method: "PUT", body: JSON.stringify({ key, review }) }),
+  /** This tab's reader has [key] open, or (null) closed it: kept going as the page goes, so a close still lands. */
+  reading: (reader: string, key: string | null) => fetch("/api/v1/books/reading", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reader, key }), keepalive: true }).then(() => {}, () => {}),
   progress: (key: string, fraction: number) => call<{ key: string; state: ShelfState; fraction: number }>("/progress", { method: "POST", body: JSON.stringify({ key, fraction }) }),
 };
 
