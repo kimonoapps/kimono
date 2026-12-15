@@ -8,7 +8,7 @@ import type { Presence, PresenceApp } from "../presence";
  * Listening cards also print the picture's words as a third line; Watching cards don't.
  *
  *   Listening   Listening to Kimono Music · song · artists · (album, from the picture's words)
- *   Watching    Watching Kimono Watch · show · episode's name · S1:E3   (a film: · film · year)
+ *   Watching    Watching on Kimono Watch · show · episode's name · S1:E3   (a film: · film · year)
  *   Reading     Watching Kimono Books · book · authors · 37%   (Discord has no "Reading")
  */
 
@@ -37,7 +37,7 @@ const names: Record<PresenceApp, string> = { music: "Kimono Music", watch: "Kimo
 
 /** Where Discord fetches the apps' icons: this server's own when it's public, else Kimono's site (the same icons). */
 const KIMONO_SITE = "https://www.kimonolabs.dev";
-const badgeOf = (app: PresenceApp) => `${publicOrigin() || KIMONO_SITE}/app-icon/${app}/512.png`;
+const badgeOf = (app: PresenceApp) => `${publicOrigin() || KIMONO_SITE}/app-icon/${app}/badge.png`;
 
 /** Discord takes 2 to 128 characters a line. */
 const cut = (s: string | undefined) => {
@@ -58,7 +58,7 @@ export function cardOf(p: Presence): Card {
       return { ...base, type: LISTENING, heading: app, details: cut(p.subject), state: cut(first), pictureWords: cut(second ?? p.art.caption) };
     case "watching":
       /* The show (or film) in bold, which is also what the member list shows; an episode's name and S1:E3 share the line under it. */
-      return { ...base, type: WATCHING, heading: app, details: cut(p.subject), state: cut(p.lines.join(" · ")) };
+      return { ...base, type: WATCHING, heading: `on ${app}`, details: cut(p.subject), state: cut(p.lines.join(" · ")) };
     case "reading":
       return { ...base, type: WATCHING, heading: app, details: cut(p.subject), state: cut(p.lines.join(" · ")) };
   }
