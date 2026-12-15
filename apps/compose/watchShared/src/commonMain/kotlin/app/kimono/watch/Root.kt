@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -166,6 +167,10 @@ private fun Starting() {
             WatchBloom(72.dp)
             Spacer(Modifier.height(24.dp))
             InkLoader(size = 40.dp)
+            /* Still starting after a while: a way to tell the admins. */
+            androidx.compose.animation.AnimatedVisibility(app.kimono.watch.ui.stuckAfter(15), enter = fadeIn(tween(400)), exit = fadeOut(tween(200))) {
+                app.kimono.watch.ui.SendDebugInfo("starting", Modifier.padding(top = 32.dp))
+            }
         }
     }
 }

@@ -167,6 +167,8 @@ class WatchServices(
     val reducedMotion: () -> Boolean = { false },
     /** A QR code's modules, row by row (true is dark), or null where the device can't make one. */
     val qr: (String) -> List<BooleanArray>? = { null },
+    /** The platform, OS, model and build, for a debug report. */
+    val about: app.kimono.watch.data.DeviceAbout = app.kimono.watch.data.DeviceAbout(),
 ) {
     /** Discord, linked to the Kimono account: the server sets "Watching …" from whatever plays, this device included. */
     val discord: app.kimono.presence.AccountDiscord by lazy {
