@@ -511,12 +511,12 @@ ON CONFLICT (username, key) DO UPDATE SET state = excluded.state, fraction = exc
   return { key, state, fraction: f };
 }
 
-/** The book `username` turned a page in last, since `since` (ms), for their Discord status; null for none. */
-export function readingNow(username: string, since: number): { key: string; title: string; authors: string[]; cover: string | null; fraction: number; at: number } | null {
-  const row = booksDb().prepare("SELECT key, fraction, updated_at FROM shelf WHERE username = ? AND state = 'reading' AND updated_at >= ? ORDER BY updated_at DESC LIMIT 1")
-    .get(who(username), since) as { key: string; fraction: number; updated_at: number } | undefined;
-  const book = row ? getBook(row.key) : null;
-  return row && book ? { key: row.key, title: book.title, authors: book.authors, cover: book.cover, fraction: row.fraction, at: row.updated_at } : null;
+/** A book `username` has open, with how far in they are, for their Discord status; null if it's gone. */
+export function openBook(username: string, key: string): { key: string; title: string; authors: string[]; cover: string | null; fraction: number } | null {
+  const book = getBook(key);
+  if (!book) return null;
+  const row = booksDb().prepare("SELECT fraction FROM shelf WHERE username = ? AND key = ?").get(who(username), key) as { fraction: number } | undefined;
+  return { key, title: book.title, authors: book.authors, cover: book.cover, fraction: row?.fraction ?? 0 };
 }
 
 /* ── Friends ───────────────────────────────────────────────────────────── */
@@ -591,17 +591,18 @@ export type ReadDevice = { device: string; model: string; firstSeen: string; las
 /**
  * A Kimono Reader e-reader says so on every call: `X-Kimono-Device:
  * kimono-read/<model>; id=<device id>`. Whoever it's signed in as owns one,
- * which their profile shows with a badge.
+ * which their profile shows with a badge. Says whether this call came from one.
  */
-export function noteDevice(request: Request, username: string) {
+export function noteDevice(request: Request, username: string): boolean {
   username = who(username);
   const header = request.headers.get("x-kimono-device") ?? "";
   const m = /^kimono-read\/([a-z0-9._-]{1,32})(?:;\s*id=([A-Za-z0-9._:-]{1,64}))?$/i.exec(header.trim());
-  if (!m) return;
+  if (!m) return false;
   const now = Date.now();
   booksDb().prepare(`INSERT INTO devices (username, device, model, first_seen, last_seen) VALUES (?, ?, ?, ?, ?)
 ON CONFLICT (username, device) DO UPDATE SET model = excluded.model, last_seen = excluded.last_seen`)
     .run(username, m[2] ?? m[1], m[1].toLowerCase(), now, now);
+  return true;
 }
 
 export function readDevices(username: string): ReadDevice[] {
