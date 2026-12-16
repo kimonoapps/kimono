@@ -15,6 +15,8 @@ export type AccountProfile = {
   role: string;
   /** Absolute address of the picture, or null to show the initial instead. */
   picture: string | null;
+  /** Developer mode is on: the technical side of every app shows (Settings). */
+  developer?: boolean;
 };
 
 /** One signed-in browser or device, as /api/v1/me/sessions lists them. */

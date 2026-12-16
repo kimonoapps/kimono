@@ -52,6 +52,7 @@ import androidx.compose.material3.Text
 import app.kimono.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -359,6 +360,8 @@ fun MemoryScreen(code: Code, back: () -> Unit, top: (@Composable () -> Unit)? = 
     /* Someone else's skill, open to read and add (or, for an admin, take down). */
     var reading by remember { mutableStateOf<app.kimono.data.SkillChoice?>(null) }
     var allMarket by remember { mutableStateOf(false) }
+    /* Only developers publish, so only they are told how (Settings → Developer mode). */
+    val developer by app.kimono.data.DeveloperMode.on.collectAsState()
     LaunchedEffect(Unit) { runCatching { code.skillCatalog() }.onSuccess { skills = it.skills; admin = it.admin } }
     fun flip(id: String, on: Boolean) {
         skills = skills?.map { if (it.id == id) it.copy(enabled = on) else it }
@@ -434,7 +437,7 @@ fun MemoryScreen(code: Code, back: () -> Unit, top: (@Composable () -> Unit)? = 
                         TextButton(onClick = { writing = app.kimono.data.SkillChoice(id = "", name = "") }) { Icon(kimonoIcon("plus"), null, modifier = Modifier.size(18.dp)); Spacer(Modifier.size(4.dp)); Text("Add") }
                     }
                 }
-                if (mine.isEmpty()) item { Text("Write your own here, or type /skill-builder in a chat and it makes one with you.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
+                if (mine.isEmpty()) item { Text(if (developer) "Write your own here, or type /skill-builder in a chat and it makes one with you." else "Write your own here: what it should do, the way you'd explain it to a friend.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
                 itemsIndexed(mine, key = { _, s -> "mine:${s.id}" }) { index, s -> SkillRow(s, index, mine.size, onOpen = { writing = s }, onFlip = { on -> flip(s.id, on) }) }
                 if (others.isNotEmpty()) item { Box(Modifier.padding(top = 16.dp)) { Heading("Skills") } }
                 itemsIndexed(others, key = { _, s -> "skill:${s.id}" }) { index, s -> SkillRow(s, index, others.size, onOpen = if (s.custom != null) ({ reading = s }) else null, onFlip = { on -> flip(s.id, on) }) }
@@ -445,7 +448,7 @@ fun MemoryScreen(code: Code, back: () -> Unit, top: (@Composable () -> Unit)? = 
                         Text("Skills people here made. Add one to use it in your chats.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                if (market.isEmpty()) item { Text("Nothing here yet. Type /skill-builder in a chat to make the first one.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
+                if (market.isEmpty()) item { Text(if (developer) "Nothing here yet. Type /skill-builder in a chat to make the first one." else "Nothing here yet.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
                 val shownMarket = if (allMarket) market else market.take(6)
                 items(shownMarket, key = { s -> "market:${s.id}" }) { s -> MarketCard(s, onOpen = { reading = s }, onFlip = { on -> flip(s.id, on) }) }
                 if (market.size > 6) item {
@@ -504,6 +507,9 @@ private fun SkillSheet(code: Code, skill: app.kimono.data.SkillChoice, admin: Bo
     var always by remember { mutableStateOf(skill.kind == "always") }
     var body by remember { mutableStateOf(skill.custom?.body.orEmpty()) }
     var published by remember { mutableStateOf(skill.custom?.published == true) }
+    /* Publishing is for developer mode; one already published can still be taken back out. */
+    val developer by app.kimono.data.DeveloperMode.on.collectAsState()
+    val canPublish = developer || skill.custom?.published == true
     var busy by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     val ready = name.isNotBlank() && description.isNotBlank() && body.isNotBlank()
@@ -524,12 +530,12 @@ private fun SkillSheet(code: Code, skill: app.kimono.data.SkillChoice, admin: Bo
                 androidx.compose.material3.Switch(always, { always = it })
             }
             OutlinedTextField(body, { body = it.take(20_000); problem = null }, label = { Text("Instructions") }, minLines = 5, maxLines = 12, modifier = Modifier.fillMaxWidth())
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (canPublish) Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("In the Marketplace", style = MaterialTheme.typography.bodyLarge)
                     Text(if (published) "Anyone here can add it" else "Only you have it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                androidx.compose.material3.Switch(published, { published = it })
+                androidx.compose.material3.Switch(published, { published = it }, enabled = developer || published)
             }
             Problem(problem)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

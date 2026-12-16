@@ -147,10 +147,12 @@ export type Phase = "working" | "thinking" | "writing" | "tools" | "artifact";
 export type ToolHint = { tool?: "web" | "command" | "files" | "helper"; app?: string; space?: string; doing?: string };
 export type Draft =
   | { kind: "draft"; text: string }
+  /** What it is thinking right now, as the summary of its thinking comes in. */
+  | { kind: "thought-draft"; text: string }
   | { kind: "artifact-draft"; id: string; name: string; content: string }
   | ({ kind: "phase"; phase: Phase } & ToolHint);
 
-type Block = { type: "text" | "tool"; id?: string; name?: string; json: string; text: string; sent: number; artifact?: string | null };
+type Block = { type: "text" | "tool" | "thinking"; id?: string; name?: string; json: string; text: string; sent: number; artifact?: string | null };
 
 /*
  * Also what it is doing, from the blocks it starts: thinking, writing, a tool
@@ -180,7 +182,10 @@ export class Drafts {
       case "message_start": this.blocks.clear(); if (!this.phaseSent.key && !this.phaseNext) this.phase({ kind: "phase", phase: "working" }); return;
       case "content_block_start": {
         const block = event.content_block as Record<string, unknown> | undefined;
-        if (block?.type === "thinking" || block?.type === "redacted_thinking") this.phase({ kind: "phase", phase: "thinking" });
+        if (block?.type === "thinking" || block?.type === "redacted_thinking") {
+          if (block.type === "thinking") this.blocks.set(index, { type: "thinking", json: "", text: "", sent: 0 });
+          this.phase({ kind: "phase", phase: "thinking" });
+        }
         else if (block?.type === "text") { this.blocks.set(index, { type: "text", json: "", text: "", sent: 0 }); this.phase({ kind: "phase", phase: "writing" }); }
         else if (block?.type === "tool_use") {
           const name = String(block.name ?? "");
@@ -195,6 +200,7 @@ export class Drafts {
         const block = this.blocks.get(index), delta = event.delta as Record<string, unknown> | undefined;
         if (!block || !delta) return;
         if (block.type === "text" && delta.type === "text_delta" && typeof delta.text === "string") { block.text += delta.text; this.flush(block, false); }
+        if (block.type === "thinking" && delta.type === "thinking_delta" && typeof delta.thinking === "string") { block.text += delta.thinking; this.flush(block, false); }
         if (block.type === "tool" && delta.type === "input_json_delta" && typeof delta.partial_json === "string") {
           block.json += delta.partial_json;
           if (block.name === "Write") this.flush(block, false);
@@ -264,6 +270,7 @@ export class Drafts {
     if (!last && now - block.sent < this.every) return;
     block.sent = now;
     if (block.type === "text") { if (block.text.trim() && !last) this.send({ kind: "draft", text: block.text }); return; }
+    if (block.type === "thinking") { if (block.text.trim() && !last) this.send({ kind: "thought-draft", text: block.text }); return; }
     if (block.artifact === undefined || block.artifact === null) {
       const path = partialString(block.json, "file_path");
       /* the path is complete once its closing quote is in */

@@ -17,6 +17,8 @@ export type CodeEvent =
   | { kind: "ask"; by: string; text: string; attachments: Attachment[]; /** Sent while the agent was working: it reads it as soon as the current step ends. */ queued?: boolean }
   | { kind: "started" }
   | { kind: "text"; text: string }
+  /** What it thought before what follows: the summary of its thinking, shown as its thought process. */
+  | { kind: "thought"; text: string }
   | { kind: "tool"; id: string; name: string; label: string; detail?: string; change?: string; /** A person's own app it used through Composio, by toolkit slug ("gmail"). */ app?: string; /** The Drive space it worked in, when it touched /files/<space>. */ space?: string; /** It ran on one of Composio's own accounts: a Pro Tool, charged to the person's allowance. */ pro?: boolean; /** The Composio tools it ran ("HIGGSFIELD_GENERATE_VIDEO"), to find what each cost. */ tools?: string[]; /** A kimono-progress call: the steps of a long piece of work show as one card with a bar. */ progress?: ToolProgress }
   | { kind: "tool-result"; id: string; ok: boolean; output: string }
   /**
@@ -55,6 +57,8 @@ export type CodeEvent =
   | { kind: "artifact-saved"; name: string; version: number; title: string }
   /** Never stored: what it is writing right now, sent to whoever is watching. */
   | { kind: "draft"; text: string }
+  /** Never stored: what it is thinking right now, as it thinks it. */
+  | { kind: "thought-draft"; text: string }
   /** Never stored: the chat got its name, so lists showing it load again. */
   | { kind: "renamed"; title: string }
   /** Never stored: a message was changed, so the chat from it on went; whoever is watching loads it again. */
@@ -404,7 +408,7 @@ export function translate(line: unknown): Translated {
       const calls: { id: string; input: string }[] = [];
       for (const part of parts) {
         if (part.type === "tool_use" && typeof part.id === "string") calls.push({ id: part.id, input: JSON.stringify(part.input ?? {}) });
-        if (part.type === "thinking" && typeof part.thinking === "string" && part.thinking.trim()) thinking.push(part.thinking.trim());
+        if (part.type === "thinking" && typeof part.thinking === "string" && part.thinking.trim()) { thinking.push(part.thinking.trim()); events.push({ kind: "thought", text: part.thinking.trim() }); }
         if (part.type === "text" && typeof part.text === "string" && part.text.trim()) events.push({ kind: "text", text: part.text });
         if (part.type === "tool_use" && typeof part.id === "string" && typeof part.name === "string") {
           const input = (part.input as Record<string, unknown>) ?? {};

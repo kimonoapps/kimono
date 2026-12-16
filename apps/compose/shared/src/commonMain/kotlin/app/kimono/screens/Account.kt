@@ -201,6 +201,8 @@ fun SettingsScreen(session: Session, platform: Platform, me: AccountProfile?, op
             }
             GroupLabel("Opening")
             OpenOnHomeRow(platform)
+            GroupLabel("Developer")
+            DeveloperRow(session)
             GroupLabel("Appearance")
             Row(Modifier.readable(app.kimono.ui.Readable.Form).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 lookPages.forEach { (key, page) ->
@@ -353,6 +355,36 @@ private fun NotificationsRow(platform: Platform) {
 }
 
 /** Open on Home: after Kimono has been closed, it starts on Home rather than where you were. Kept on this phone. */
+/** Developer mode: one switch for the technical side of every app, kept with the account so the web agrees. */
+@Composable
+private fun DeveloperRow(session: Session) {
+    val scope = rememberCoroutineScope()
+    val on by app.kimono.data.DeveloperMode.on.collectAsState()
+    var problem by remember { mutableStateOf<String?>(null) }
+    SegmentedListItem(
+        onClick = {},
+        shapes = ListItemDefaults.segmentedShapes(0, 1),
+        colors = segmentColors(),
+        modifier = Modifier.readable(app.kimono.ui.Readable.Form).padding(horizontal = 16.dp),
+        leadingContent = { InkBlot("developer") { Icon(kimonoIcon("code"), null, tint = Kata.plum, modifier = Modifier.size(20.dp)) } },
+        supportingContent = { Text(problem ?: if (on) "On: tool calls in full, Kimono Tools, publishing skills, debug info" else "Tool calls in full, Kimono Tools, publishing skills, debug info") },
+        trailingContent = {
+            androidx.compose.material3.Switch(on, { next ->
+                problem = null
+                app.kimono.data.DeveloperMode.on.value = next
+                scope.launch {
+                    try {
+                        session.call(app.kimono.data.DeveloperMode.PATH, HttpMethod.Put) { contentType(ContentType.Application.Json); setBody("""{"on":$next}""") }
+                    } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel } catch (p: Exception) {
+                        app.kimono.data.DeveloperMode.on.value = !next
+                        problem = p.message ?: "Developer mode couldn't be changed."
+                    }
+                }
+            })
+        },
+    ) { Text("Developer mode", style = MaterialTheme.typography.bodyLarge) }
+}
+
 @Composable
 private fun OpenOnHomeRow(platform: Platform) {
     val scope = rememberCoroutineScope()

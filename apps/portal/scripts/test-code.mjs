@@ -633,3 +633,13 @@ test('temporary chats left alone for a day are the ones to delete', () => {
   model.startTurn(db, old.id, 2_000 + day);
   assert.deepEqual(model.staleTempWorkspaces(db, 1_500 + day).map((w) => w.id), [recent.id]);
 });
+
+test('thinking lands in the timeline as a thought, in its place, and is still kept apart for feedback', () => {
+  const { events, thinking } = translate({ type: 'assistant', message: { content: [
+    { type: 'thinking', thinking: '  **Planning the fix**\nThe loop comes from the cookie.  ' },
+    { type: 'text', text: 'Found it.' },
+    { type: 'thinking', thinking: '   ' },
+  ] } });
+  assert.deepEqual(events, [{ kind: 'thought', text: '**Planning the fix**\nThe loop comes from the cookie.' }, { kind: 'text', text: 'Found it.' }]);
+  assert.deepEqual(thinking, ['**Planning the fix**\nThe loop comes from the cookie.']);
+});

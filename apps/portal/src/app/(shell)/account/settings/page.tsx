@@ -10,6 +10,8 @@ import { AppearanceRow } from "@/components/appearance";
 import { accountContext } from "../account-frame";
 import { InvisibleRow } from "../friends/friends-ui";
 import { DiscordRows } from "./discord-rows";
+import { DeveloperRow } from "@/components/developer-row";
+import { developerMode } from "@/lib/developer";
 import "../friends/friends.css";
 
 export const metadata = { title: "Settings · You" };
@@ -52,6 +54,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
     <div className="label">Kimono</div>
     <div className="k-list">
+      <DeveloperRow on={developerMode(session.user.username)} />
       {row("/account/settings/changelog", "clock", "#6f6a8a", "What’s new", runningVersion() ?? undefined)} {/* kata: identity */}
     </div>
 

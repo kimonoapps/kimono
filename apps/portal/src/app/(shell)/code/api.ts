@@ -79,6 +79,10 @@ export type CodeEvent =
   | { kind: "artifact"; id: string; name: string; action: "wrote" | "edited" | "shown" }
   | { kind: "artifact-saved"; name: string; version: number; title: string }
   | { kind: "draft"; text: string }
+  /** What it thought before what follows: its thought process. */
+  | { kind: "thought"; text: string }
+  /** Never stored: what it is thinking right now. */
+  | { kind: "thought-draft"; text: string }
   | { kind: "renamed"; title: string }
   /* Never stored: a message was changed, so the chat from it on went. */
   | { kind: "rewound"; seq: number }

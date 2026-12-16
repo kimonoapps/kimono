@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 /** The shapes /api/v1 answers with, as in @kimono/account on the web side. */
 @Serializable
-data class AccountProfile(val username: String, val name: String, val email: String, val role: String, val picture: String? = null)
+data class AccountProfile(val username: String, val name: String, val email: String, val role: String, val picture: String? = null, /** Developer mode is on (Settings): the technical side of every app shows. */ val developer: Boolean = false)
 
 @Serializable
 data class AccountSession(val id: String, val browser: String, val os: String, val device: String, val ip: String, val lastUsed: String? = null, val place: String? = null)

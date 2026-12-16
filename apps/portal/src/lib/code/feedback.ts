@@ -53,7 +53,8 @@ function withThinking(db: DatabaseSync, workspaceId: string, events: StoredEvent
     if (event.kind === "tool-result" && call.output !== null) return { ...event, output: call.output };
     return event;
   };
-  return events.flatMap((e): Timed[] => [{ event: full(e.event), at: e.at }, ...(thoughts.get(e.seq) ?? []).map((t) => ({ event: { kind: "thought", text: t.text } as Thought, at: t.at }))]);
+  /* The timeline keeps its thoughts too now; the bank's, placed the same way and there for older chats as well, stand for them. */
+  return events.flatMap((e): Timed[] => [...(e.event.kind === "thought" ? [] : [{ event: full(e.event), at: e.at }]), ...(thoughts.get(e.seq) ?? []).map((t) => ({ event: { kind: "thought", text: t.text } as Thought, at: t.at }))]);
 }
 
 /** A run of events as turns, each from an ask to the next ask after a done. */

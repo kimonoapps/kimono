@@ -265,6 +265,10 @@ sealed interface CodeEvent {
     data class Ask(val by: String, val text: String, val attachments: List<CodeAttachment>, val queued: Boolean, val dropped: Boolean = false) : CodeEvent
     data object Started : CodeEvent
     data class Say(val text: String) : CodeEvent
+    /** What it thought before what follows: its thought process. */
+    data class Thought(val text: String) : CodeEvent
+    /** Passing only (seq 0): what it is thinking right now. */
+    data class ThoughtDraft(val text: String) : CodeEvent
     /** [pro]: it ran on one of Composio's own accounts, a Pro Tool. */
     data class Tool(val id: String, val name: String, val label: String, val detail: String?, val change: String?, val app: String?, val space: String?, val pro: Boolean = false, val progress: ToolProgress? = null) : CodeEvent
     data class ToolResult(val id: String, val ok: Boolean, val output: String) : CodeEvent
@@ -397,6 +401,8 @@ private fun eventOf(o: JsonObject): CodeEvent = when (o.text("kind")) {
     "ask" -> CodeEvent.Ask(o.text("by") ?: "", o.text("text") ?: "", attachmentsOf(o["attachments"]), o.flag("queued") == true)
     "started" -> CodeEvent.Started
     "text" -> CodeEvent.Say(o.text("text") ?: "")
+    "thought" -> CodeEvent.Thought(o.text("text") ?: "")
+    "thought-draft" -> CodeEvent.ThoughtDraft(o.text("text") ?: "")
     "tool" -> CodeEvent.Tool(o.text("id") ?: "", o.text("name") ?: "", o.text("label") ?: "", o.text("detail"), o.text("change"), o.text("app"), o.text("space"), o.flag("pro") == true,
         (o["progress"] as? JsonObject)?.let { p -> p.long("at")?.let { at -> ToolProgress(p.text("label"), (p["about"] as? JsonPrimitive)?.doubleOrNull, p.flag("done") == true, at, p.text("status"), (p["percent"] as? JsonPrimitive)?.doubleOrNull, (p["left"] as? JsonPrimitive)?.doubleOrNull, p.flag("only") == true) } })
     "tool-result" -> CodeEvent.ToolResult(o.text("id") ?: "", o.flag("ok") ?: true, o.text("output") ?: "")

@@ -353,3 +353,13 @@ test('a profile is friends-only, public to anyone with its address, or private',
   assert.equal(friends.isInvisible(db, 'ana'), true);
   assert.equal(friends.seesProfile(db, '', 'ana'), false);
 });
+
+test('developer mode: off until turned on, per account', () => {
+  const db = fresh();
+  assert.equal(friends.developerOf(db, 'ana'), false);
+  friends.setDeveloper(db, 'ana', true);
+  assert.equal(friends.developerOf(db, 'ana'), true);
+  assert.equal(friends.developerOf(db, 'sami'), false);
+  friends.setDeveloper(db, 'ana', false);
+  assert.equal(friends.developerOf(db, 'ana'), false);
+});

@@ -30,7 +30,8 @@ export function migrateSocial(db: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS recommendations_to ON recommendations (to_user);
     CREATE INDEX IF NOT EXISTS recommendations_from ON recommendations (from_user);
     CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS profile_off (username TEXT NOT NULL, row TEXT NOT NULL, item_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (username, row, item_id));`);
+    CREATE TABLE IF NOT EXISTS profile_off (username TEXT NOT NULL, row TEXT NOT NULL, item_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (username, row, item_id));
+    CREATE TABLE IF NOT EXISTS account_prefs (username TEXT PRIMARY KEY, developer INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);`);
   /* Loved and Liked were rows of their own; a rating is now a mark on the title where it already is. What was taken off them stays off. */
   db.exec(`UPDATE OR IGNORE profile_off SET row = 'books:read' WHERE row IN ('books:loved', 'books:liked');
     UPDATE OR IGNORE profile_off SET row = 'watch:watched' WHERE row IN ('watch:loved', 'watch:liked');
@@ -651,4 +652,12 @@ export function dropRecommendation(db: DatabaseSync, me: string, id: string, now
   if (row.from_user === u) { db.prepare("DELETE FROM recommendations WHERE id = ?").run(id); return true; }
   if (row.to_user === u) { db.prepare("UPDATE recommendations SET dismissed_at = ? WHERE id = ?").run(now, id); return true; }
   return false;
+}
+
+/** Developer mode: the account's switch for the technical side of every app (lib/developer.ts). Off unless turned on. */
+export function developerOf(db: DatabaseSync, username: string): boolean {
+  return (db.prepare("SELECT developer FROM account_prefs WHERE username = ?").get(username) as { developer?: number } | undefined)?.developer === 1;
+}
+export function setDeveloper(db: DatabaseSync, username: string, on: boolean, now = Date.now()) {
+  db.prepare("INSERT INTO account_prefs (username, developer, at) VALUES (?, ?, ?) ON CONFLICT (username) DO UPDATE SET developer = excluded.developer, at = excluded.at").run(username, on ? 1 : 0, now);
 }
