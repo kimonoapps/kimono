@@ -771,7 +771,6 @@ function PublishedBy({ skill, uses = true }: { skill: SkillChoice; uses?: boolea
 
 /** The skills: the person's own (written here, opened to change), the ones they use, then the Marketplace of what others here published. */
 function SkillsList() {
-  const developer = useDeveloper();
   const [list, setList] = useState<SkillChoice[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => { code.skills().then(setList, (error) => setProblem(problemText(error))); }, []);
@@ -804,7 +803,7 @@ function SkillsList() {
         <button type="button" className="cd-quietbutton" onClick={() => goTo({ memory: "1", page: "skill:new" })}><Icon name="plus" />Add</button>
       </div>
       {mine.length ? <ul className="cd-pages">{mine.map(row)}</ul>
-        : <p className="cd-for-empty">{developer ? "Write your own here, or type /skill-builder in a chat and it makes one with you." : "Write your own here: what it should do, the way you\u2019d explain it to a friend."}</p>}
+        : <p className="cd-for-empty">Write your own here, or type /skill-builder in a chat and it makes one with you.</p>}
     </section> : null}
     <section className="cd-skills" aria-labelledby="cd-skills-title">
       <h2 id="cd-skills-title">Skills</h2>
@@ -812,12 +811,12 @@ function SkillsList() {
       {list === null && !problem ? <SkeletonRows rows={4} mark={false} /> : null}
       {list ? <ul className="cd-pages">{catalog.map(row)}</ul> : null}
     </section>
-    {list ? <Marketplace skills={market} flip={flip} developer={developer} /> : null}
+    {list ? <Marketplace skills={market} flip={flip} /> : null}
   </>;
 }
 
 /** What people here published: a grid like Pro Tools, six at first and the rest folded away, each added with a tap. */
-function Marketplace({ skills: market, flip, developer }: { skills: SkillChoice[]; flip: (id: string, on: boolean) => void; /** Only developers publish, so only they are told how. */ developer: boolean }) {
+function Marketplace({ skills: market, flip }: { skills: SkillChoice[]; flip: (id: string, on: boolean) => void }) {
   const [all, setAll] = useState(false);
   const fold = 6;
   const shown = all ? market : market.slice(0, fold);
@@ -839,7 +838,7 @@ function Marketplace({ skills: market, flip, developer }: { skills: SkillChoice[
         <Seal type="button" compact tone={s.enabled ? "quiet" : "primary"} aria-pressed={s.enabled} onClick={() => flip(s.id, !s.enabled)}>{s.enabled ? "Added" : "Add"}</Seal>
       </div>
     </li>)}</ul>
-      : <p className="cd-for-empty">{developer ? "Nothing here yet. Type /skill-builder in a chat to make the first one." : "Nothing here yet."}</p>}
+      : <p className="cd-for-empty">Nothing here yet. Type /skill-builder in a chat to make the first one.</p>}
     {market.length > fold ? <div className="cd-conn-more"><Seal type="button" tone="quiet" aria-expanded={all} aria-controls="cd-market-grid" onClick={() => setAll(!all)}>{all ? "Show fewer" : `See all ${market.length}`}</Seal></div> : null}
   </section>;
 }
@@ -852,7 +851,6 @@ const skillKinds = [
 /** A skill someone here wrote: its own, to change and publish; someone else's from the Marketplace, to read and add. */
 function SkillPage({ id }: { id: string }) {
   const creating = id === "new";
-  const developer = useDeveloper();
   const [catalog, setCatalog] = useState<SkillCatalog | null>(null);
   const [draft, setDraft] = useState<SkillDraft | null>(creating ? { name: "", description: "", kind: "on-demand", body: "", published: false } : null);
   const [busy, setBusy] = useState(false);
@@ -919,11 +917,10 @@ function SkillPage({ id }: { id: string }) {
           <Choice label="Used" aria-label="When it's used" className="cd-skill-kind" value={draft.kind} onChange={(next) => edit({ kind: next as SkillDraft["kind"] })} options={skillKinds} />
           <textarea ref={body} className="cd-page-text cd-skill-body" value={draft.body} maxLength={20_000} aria-label="Instructions"
             placeholder="What it should do, step by step, the way you'd explain it to a friend helping out." onChange={(event) => edit({ body: event.target.value })} />
-          {/* Publishing is for developer mode; one already published can still be taken back out. */}
-          {developer || skill?.custom?.published ? <div className="cd-skill-publish">
+          <div className="cd-skill-publish">
             <span className="cd-page-words"><b>In the Marketplace</b><small>{draft.published ? `Anyone here can add it${skill?.custom?.uses ? ` · ${usesWords(skill.custom.uses)}` : ""}` : "Only you have it"}</small></span>
-            <JointSwitch name="skill-published" defaultChecked={!!draft.published} label="In the Marketplace" disabled={!developer && !draft.published} onChange={(on) => edit({ published: on })} />
-          </div> : null}
+            <JointSwitch name="skill-published" defaultChecked={!!draft.published} label="In the Marketplace" onChange={(on) => edit({ published: on })} />
+          </div>
           <div className="cd-skill-actions"><Seal type="submit" busy={busy} disabled={!ready}>{creating ? "Add skill" : "Save"}</Seal></div>
         </form> : null}
     </div>

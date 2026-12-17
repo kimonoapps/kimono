@@ -46,15 +46,17 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
     <DiscordRows />
 
-    <div className="label">This browser</div>
-    <div className="k-list"><AppearanceRow /></div>
+    <div className="label">Personalization</div>
+    <div className="k-list">
+      <AppearanceRow />
+      <DeveloperRow on={developerMode(session.user.username)} />
+    </div>
 
     <div className="label">Your phone</div>
     <div className="k-list">{row("/get-app", "phone", TINT.quiet, "Get the Kimono app", "Android and iPhone")}</div>
 
     <div className="label">Kimono</div>
     <div className="k-list">
-      <DeveloperRow on={developerMode(session.user.username)} />
       {row("/account/settings/changelog", "clock", "#6f6a8a", "What’s new", runningVersion() ?? undefined)} {/* kata: identity */}
     </div>
 

@@ -1,5 +1,4 @@
 import "server-only";
-import { developerMode } from "../developer";
 
 import { mkdirSync } from "node:fs";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
@@ -700,7 +699,7 @@ async function run(config: CodeConfig, workspace: Workspace, user: ApiUser, turn
     /* An edited message in a chat from before turns kept their place: a new session, told the conversation so far. */
     const earlier = rewound && "before" in rewound && rewound.before ? `(The person went back and changed one of their messages, so this conversation starts again from it. What was said before it:)\n\n${rewound.before}\n\n(Their changed message:)\n\n` : "";
     told = second ? second.told : `${access ? `${access}\n\n` : ""}${news}${earlier}${from}${prompt}`;
-    const input = { prompt: plan && take ? withNote(told, plan.notes[take.n]) : told, ...(second?.session ? { fork: true } : {}), session, attachments: attachments.map((a) => a.path), effort, thinking: thought.thinking, model, context: [...(personal ? [aboutNow(who(user).name), contextFor(db(), workspace.owner), notes, history ? historyNote : "", hasBooks ? booksNote : "", hasBooks ? takeBookMisses(workspace.id) : "", await debridReady().then((key) => key ? debridNote : "", () => "")] : []), workspace.temp ? tempNote() : "", byOwner ? mediaNote(lastAllowance(workspace.owner)) : "", askNote, attachedNote(attachments), personal && isAdmin(user) && workspace.kind === "chat" && !projectMissing(config) ? projectNote : "", workspace.hosted ? hostedNote : "", noticeSeen(db(), user.username, "islam") ? "" : islamNoticeNote].filter(Boolean).join("\n\n"), resumeAt: second ? second.at : rewound && "at" in rewound ? rewound.at : null, links: tempLinkBase(portalOrigin(), workspace.id), linkKey: tempLinkKey(workspace.id), ...skillsForTurn(db(), { username: workspace.owner, admin: false, developer: developerMode(workspace.owner) }, personal) };
+    const input = { prompt: plan && take ? withNote(told, plan.notes[take.n]) : told, ...(second?.session ? { fork: true } : {}), session, attachments: attachments.map((a) => a.path), effort, thinking: thought.thinking, model, context: [...(personal ? [aboutNow(who(user).name), contextFor(db(), workspace.owner), notes, history ? historyNote : "", hasBooks ? booksNote : "", hasBooks ? takeBookMisses(workspace.id) : "", await debridReady().then((key) => key ? debridNote : "", () => "")] : []), workspace.temp ? tempNote() : "", byOwner ? mediaNote(lastAllowance(workspace.owner)) : "", askNote, attachedNote(attachments), personal && isAdmin(user) && workspace.kind === "chat" && !projectMissing(config) ? projectNote : "", workspace.hosted ? hostedNote : "", noticeSeen(db(), user.username, "islam") ? "" : islamNoticeNote].filter(Boolean).join("\n\n"), resumeAt: second ? second.at : rewound && "at" in rewound ? rewound.at : null, links: tempLinkBase(portalOrigin(), workspace.id), linkKey: tempLinkKey(workspace.id), ...skillsForTurn(db(), workspace.owner, personal) };
     const response = await sandbox.turn(config, workspace, input, controller.signal).catch(async (error) => {
       /* The sandbox lost the chat's session (its container was made again): a new
          one is told the conversation so far, so it never starts from nothing. */
@@ -996,7 +995,7 @@ async function takeSkill(config: CodeConfig, workspace: Workspace, turn: string,
     const path = `${madeSkillsDir}/${id}.json`;
     const response = await sandbox.file(config, workspace, path);
     if (!response.ok) return;
-    const made = saveMadeSkill(db(), { username: workspace.owner, admin: user.role === "owner" || user.role === "admin", developer: developerMode(workspace.owner), author: user.name || user.username }, await response.text());
+    const made = saveMadeSkill(db(), { username: workspace.owner, admin: user.role === "owner" || user.role === "admin", author: user.name || user.username }, await response.text());
     record(workspace.id, turn, { kind: "skill-made", ...made });
     await sandbox.removeFile(config, workspace, path).catch(() => {});
   } catch (error) { console.warn("Kimono AI couldn't save a skill:", error instanceof Error ? error.message : error); }

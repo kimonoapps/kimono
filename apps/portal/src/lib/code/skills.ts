@@ -72,10 +72,7 @@ export function seeNotice(db: DatabaseSync, username: string, notice: string, no
 
 type CustomRow = { id: string; owner: string; author: string; name: string; slug: string; description: string; kind: SkillKind; body: string; published: number; uses: number };
 const customColumns = "id, owner, author, name, slug, description, kind, body, published, (SELECT COUNT(*) FROM skill_choices c WHERE c.skill_id = custom_skills.id AND c.enabled = 1) AS uses";
-export type SkillViewer = { username: string; admin: boolean; /** Developer mode is on (lib/developer.ts): only then may they publish to the Marketplace, or make skills with /skill-builder. Unsaid counts as on. */ developer?: boolean };
-
-/** What publishing needs, said when it's refused. */
-const publishingNeedsDeveloper = "Publishing to the Marketplace is in Developer mode: turn it on in Settings.";
+export type SkillViewer = { username: string; admin: boolean };
 
 /** Custom skills this person can see: their own, and every published one. */
 function customRows(db: DatabaseSync, username: string): CustomRow[] {
@@ -100,8 +97,7 @@ export function skillsOf(db: DatabaseSync, viewer: string | SkillViewer): SkillC
   const who = typeof viewer === "string" ? { username: viewer, admin: false } : viewer;
   const rows = db.prepare("SELECT skill_id, enabled FROM skill_choices WHERE username = ?").all(who.username) as { skill_id: string; enabled: number }[];
   const chosen = new Map(rows.map((r) => [r.skill_id, r.enabled === 1]));
-  /* The Skill builder publishes what it makes: a developer's tool. */
-  const all = [...skills.filter((skill) => skill.id !== "skill-builder" || who.developer !== false), ...customRows(db, who.username).map((row) => asSkill(row, who))];
+  const all = [...skills, ...customRows(db, who.username).map((row) => asSkill(row, who))];
   return all.map((skill) => ({ ...skill, enabled: chosen.get(skill.id) ?? skill.defaultOn }));
 }
 
@@ -151,7 +147,6 @@ export function createSkill(db: DatabaseSync, viewer: SkillViewer & { author: st
   const description = text(input.description, "a description", customLimits.description);
   const body = text(input.body, "instructions", customLimits.body);
   const kind: SkillKind = input.kind === "always" ? "always" : "on-demand";
-  if (input.published === true && viewer.developer === false) throw new CodeProblem(publishingNeedsDeveloper, 403);
   const count = (db.prepare("SELECT COUNT(*) AS n FROM custom_skills WHERE owner = ?").get(viewer.username) as { n: number }).n;
   if (count >= customLimits.perPerson) throw new CodeProblem(`You can keep up to ${customLimits.perPerson} skills of your own.`);
   const id = `c-${randomBytes(6).toString("hex")}`;
@@ -167,7 +162,6 @@ export function updateSkill(db: DatabaseSync, viewer: SkillViewer, id: string, i
   if (current.owner !== viewer.username && !viewer.admin) throw new CodeProblem("That skill isn't yours to change.", 403);
   if (input.published !== undefined && typeof input.published !== "boolean") throw new CodeProblem("Say whether it's published.");
   if (input.published === true && current.published !== 1 && current.owner !== viewer.username) throw new CodeProblem("Only whoever wrote it can publish it.", 403);
-  if (input.published === true && current.published !== 1 && viewer.developer === false) throw new CodeProblem(publishingNeedsDeveloper, 403);
   const name = input.name === undefined ? current.name : text(input.name, "a name", customLimits.name);
   const description = input.description === undefined ? current.description : text(input.description, "a description", customLimits.description);
   const body = input.body === undefined ? current.body : text(input.body, "instructions", customLimits.body);
@@ -193,9 +187,9 @@ function skillFile(row: CustomRow): string {
 }
 
 /** What a turn hands the sandbox: the on-demand skills to link in, the always ones (only for the chat's owner's own turns), and the words of the custom ones among them. */
-export function skillsForTurn(db: DatabaseSync, owner: string | SkillViewer, byOwner: boolean): { skills: string[]; always: string[]; custom: { id: string; file: string }[] } {
+export function skillsForTurn(db: DatabaseSync, owner: string, byOwner: boolean): { skills: string[]; always: string[]; custom: { id: string; file: string }[] } {
   /* A custom skill's folder is its slug, so its / command is the name the agent knows it by. */
-  const rows = new Map(customRows(db, typeof owner === "string" ? owner : owner.username).map((r) => [r.id, r]));
+  const rows = new Map(customRows(db, owner).map((r) => [r.id, r]));
   const folder = (id: string) => rows.get(id)?.slug ?? id;
   const on = skillsOf(db, owner).filter((s) => s.enabled);
   const linked = on.filter((s) => s.kind === "on-demand").map((s) => s.id);

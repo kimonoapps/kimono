@@ -70,19 +70,3 @@ test("the Skill builder's skill is saved as the owner's, published, on, with the
   assert.match(saveMadeSkill(db, ana, JSON.stringify({ update: "nope", body: "x" })).problem, /no skill of yours/);
   assert.equal(saveMadeSkill(db, ana, JSON.stringify({ name: "Teach", description: "x", body: "y", command: "teach" })).command, "teach-2");
 });
-
-test("outside developer mode: no Skill builder, and nothing goes into the Marketplace, though private skills still can be written", () => {
-  const db = fresh();
-  const ana = { username: "ana", admin: false, developer: false, author: "Ana" };
-  assert.ok(!skillsOf(db, ana).some((s) => s.id === "skill-builder"));
-  assert.ok(skillsOf(db, { ...ana, developer: true }).some((s) => s.id === "skill-builder"));
-  assert.ok(!skillsForTurn(db, ana, true).skills.includes("skill-builder"));
-  const input = { name: "Meals", description: "Plans meals", body: "Plan the week." };
-  assert.throws(() => createSkill(db, ana, { ...input, published: true }), /Developer mode/);
-  const id = createSkill(db, ana, input);
-  assert.throws(() => updateSkill(db, ana, id, { published: true }), /Developer mode/);
-  updateSkill(db, { ...ana, developer: true }, id, { published: true });
-  /* Once published, it can still be taken back out without developer mode. */
-  updateSkill(db, ana, id, { published: false });
-  assert.equal(saveMadeSkill(db, ana, JSON.stringify({ ...input, name: "Other", publish: true })).problem?.includes("Developer mode"), true);
-});

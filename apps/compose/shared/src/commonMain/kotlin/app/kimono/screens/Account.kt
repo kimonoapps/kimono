@@ -199,11 +199,9 @@ fun SettingsScreen(session: Session, platform: Platform, me: AccountProfile?, op
                 GroupLabel("Kimono")
                 KimonoGroup(listOf(GroupItem("Manage apps", icon = "apps") { open("manage") }))
             }
-            GroupLabel("Opening")
+            GroupLabel("Personalization")
             OpenOnHomeRow(platform)
-            GroupLabel("Developer")
             DeveloperRow(session)
-            GroupLabel("Appearance")
             Row(Modifier.readable(app.kimono.ui.Readable.Form).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 lookPages.forEach { (key, page) ->
                     app.kimono.ui.InkPageChoice(page.first, page.second, chosen = look == key, modifier = Modifier.weight(1f), onChoose = {
@@ -367,7 +365,7 @@ private fun DeveloperRow(session: Session) {
         colors = segmentColors(),
         modifier = Modifier.readable(app.kimono.ui.Readable.Form).padding(horizontal = 16.dp),
         leadingContent = { InkBlot("developer") { Icon(kimonoIcon("code"), null, tint = Kata.plum, modifier = Modifier.size(20.dp)) } },
-        supportingContent = { Text(problem ?: if (on) "On: tool calls in full, Kimono Tools, publishing skills, debug info" else "Tool calls in full, Kimono Tools, publishing skills, debug info") },
+        supportingContent = { Text(problem ?: if (on) "On: tool calls in full, Kimono Tools, debug info" else "Tool calls in full, Kimono Tools, debug info") },
         trailingContent = {
             androidx.compose.material3.Switch(on, { next ->
                 problem = null
