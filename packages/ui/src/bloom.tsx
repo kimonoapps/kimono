@@ -78,13 +78,25 @@ export function KimonoBranch({ className = "", fine = false }: { className?: str
 }
 
 /**
- * The wordmark is etched with a text shadow (`.k-drawn` in app-identity.css):
- * light catching the lower edge of the cut, a little shade above it. A filter
- * built from offset copies of the letters drew them soft and misplaced at small
- * sizes, so nothing is drawn here any more; this stays so callers needn't change.
+ * The wordmark, inked: the letters stay exactly as the font draws them, and a
+ * thin rim of the same ink round them wavers and is chipped here and there, as
+ * a pen's outline would be. Only the rim is rough, so the word never bends.
+ * One filter, used by every "kimono" (`.k-drawn`); the letters stay text.
  */
 export function DrawnInk() {
-  return null;
+  return (
+    <svg className="k-drawn-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <filter id="k-drawn" x="-5%" y="-20%" width="110%" height="140%" colorInterpolationFilters="sRGB">
+        <feMorphology in="SourceGraphic" operator="dilate" radius=".45" result="fat" />
+        <feTurbulence type="fractalNoise" baseFrequency=".25" numOctaves={1} seed={4} result="waver" />
+        <feDisplacementMap in="fat" in2="waver" scale=".9" xChannelSelector="R" yChannelSelector="G" result="rough" />
+        <feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves={1} seed={11} result="chips" />
+        <feColorMatrix in="chips" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -40 21.5" result="keep" />
+        <feComposite in="rough" in2="keep" operator="in" result="rim" />
+        <feMerge><feMergeNode in="rim" /><feMergeNode in="SourceGraphic" /></feMerge>
+      </filter>
+    </svg>
+  );
 }
 
 /** The product lockup: the mark, and the name beside it. */

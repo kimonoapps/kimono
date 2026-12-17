@@ -42,6 +42,14 @@ imperfections", **not** "look at me, I'm inky".
   like a rendering bug.
 - Keep it flat. Logos and marks have to survive a 3D-printed engraving and a
   16px favicon. No texture is needed for them to read.
+- **Not everything needs to be inked.** Ink is what makes a mark feel
+  made by hand, and it only works if it's rare. A brushed icon beside a
+  brushed divider beside brushed text is noise, and the page reads as a
+  filter, not a hand. Ask whether a thing is a *mark* (something people
+  recognise Kimono by: the branch, an app's flower, the wordmark, a drawn
+  moment) or *furniture* (a control, a container, a line of text). Marks get
+  the hand; furniture stays plain, so the marks have something quiet to sit
+  on. When unsure, leave it plain.
 - **Controls, containers and body text are never brushed.** The brush is for
   marks: blots, rings, petals, portraits, a card that matters, art. Kata's M3
   roles stay underneath.
@@ -92,7 +100,7 @@ imperfections", **not** "look at me, I'm inky".
 | What | Where | Why it's right |
 | --- | --- | --- |
 | The Kimono branch (logo) | `KimonoBranch` in `packages/ui/src/bloom.tsx`; `apps/portal/public/brand/kimono-branch.svg`; how it was drawn: `design/branch/` (`original.svg`, `c.svg`, `c-bud.svg`, `comparison.png`, `gen.py`) | Redrawn on 2026-12-09 from the clean original: a full flower turned a little left so it isn't head-on, a longer top twig and a shorter bottom one, petals that each differ slightly in length, width and angle, a stem that swells and thins, and a flat brush-cut foot. Imperfect at strength B, still flat enough to engrave. Small sizes get a sturdier stem (`9c037875`). |
-| The wordmark | `.k-drawn` in `packages/ui/src/styles/app-identity.css`, `EtchedWord` on the phone | The letters stay real text in the brand font, etched: cut into the paper, not scribbled on it. Their shape is exact. A text shadow puts a lip of light under each stroke and a little shade above it. Same everywhere. An earlier wobble-and-grit version (`e4e07dc2`) was sent back because it looked scribbled. |
+| The wordmark | `DrawnInk` in `packages/ui/src/bloom.tsx` (`.k-drawn`), `EtchedWord` on the phone | The letters stay real text in the brand font, exactly as drawn. A thin rim of the same ink round them wavers and is chipped here and there, like a pen's outline. Only the rim is rough, so the word never bends. Same everywhere. |
 | Brush lines | `inkBrushD`, `ringPath`, `blotPath`, `petalPathInk` in `packages/ui/src/ink.ts` | Width presses and eases on slow waves, the line drifts, the ends taper, and the brush lifts now and then. Seeded, so the server and the browser draw the same mark. |
 | Ink marks | `InkBlot`, `InkPortraitFrame`, `InkPetal`, `InkCard`, `InkSadFace` in `packages/ui/src/ink-marks.tsx` | Wash plus an open brush ring (an ensō with a gap). `InkSadFace` (Books' shutdown note) is a washed disc, brows lifted at the middle, eyes cast down, a frown, and one petal fallen beside it. Use these before drawing anything new. |
 | Watercolour lettering | Steam's Kimono Watch logo (`b382daf9`) | The effect is in the letters, not a shape behind them. Pale letters with the pigment pooled at their edges, blooms and grain, so they read on dark and on paper alike. An outline, a paper slip, a soft shadow and a dark-black version were each rejected first. |
@@ -111,9 +119,9 @@ three.
 
 ![The branch: original and redrawn, at size, small, on dark and engraved](style-philosophy/branch-redraw.jpg)
 
-**The wordmark.** Real text in the brand font, etched: the letters keep their
-exact shape and look cut into the paper. How it got there is a worked example
-further down.
+**The wordmark.** Real text in the brand font. The letters keep their exact
+shape, and only a thin rim round them is chipped, as a pen's outline would be.
+How it got there is a worked example further down.
 
 ![The kimono wordmark beside the branch](style-philosophy/wordmark.png)
 
@@ -225,42 +233,47 @@ a second one.
 
 ### The wordmark
 
-![The scribbled wordmark beside the etched one](style-philosophy/wordmark-before-after.png)
+![The scribbled wordmark, the etched one, and the chipped-rim one that was kept](style-philosophy/wordmark-before-after.png)
 
-**What was sent back.** The first version (left) ran "kimono" through a filter
-that bent the letters with noise and roughened their edges, to make them look
-written. It looked scribbled instead.
+It took three tries. Left to right: scribbled, etched, and the one kept.
 
-**Why the etched one is better.**
+**Scribbled, sent back.** A filter bent the whole word with noise and
+roughened every edge, to make it look written. It looked scribbled instead:
+- **Noise isn't a hand.** Every letter moved by the same random field at the
+  same strength. A person writing changes pressure with intent; a noise field
+  doesn't, so the eye reads it as a glitch.
+- **It damaged the type.** The brand font's letters are carefully drawn.
+  Bending them made the word blurry when small and wobbly when large.
 
-- **Noise isn't a hand.** The filter moved every letter by the same random
-  field, at the same strength, everywhere. A person writing changes pressure
-  with intent; a noise field doesn't, so the eye reads it as a glitch or a
-  cheap effect.
-- **It damaged the type.** The letterforms in the brand font are carefully
-  drawn. Bending them made the word blurry at small sizes and wobbly at large
-  ones.
-- **The hand belongs in the marks.** The branch, the blots and the flowers are
-  the drawn parts of Kimono. The name is closer to a seal or a carved sign:
-  precise, made once and with care. Etching keeps the letters exact and gives
-  them depth, so they look made, not printed, without pretending to be
-  handwriting.
+**Etched, sent back.** A text shadow made the letters look pressed into the
+paper: light under each stroke, shade above. It was sharp, but it lost the
+hand-made feel entirely, and the first version of it (an SVG filter built from
+shifted copies of the letters) looked distorted at small sizes.
 
-**How it was made.** A text shadow, `.k-drawn` in
-`packages/ui/src/styles/app-identity.css`, on every wordmark. The text stays
-real text. On paper, a white line one pixel below each stroke is the lip of the
-cut catching the light, and a faint dark line one pixel above is the shade. At
-night the two swap roles: a dark line above, only a glint below. The phone
-draws the same thing in `EtchedWord`: two plain copies of the word, a pixel up
-and a pixel down, under the word itself.
+**Kept: a chipped rim.** The idea is to imagine the letters with a thin
+outline in the same ink, and to rough up only that outline. The letters
+themselves are untouched, so the word reads as cleanly as the font, while
+the edge wavers and has small bits missing, as an inked outline would. This
+is the "faint end" again: the hand shows close up, and from a distance it's
+just the wordmark.
 
-The first etched try was an SVG filter that built the bevel and lip from
-shifted copies of the letters' outlines. It was sent back as "distorted and not
-like a light effect": the browser draws a filter's result softly and slightly
-off at small sizes, so the letters looked smudged. A shadow is drawn as sharply
-as the text, so it reads as light, not as a smear.
+**How it was made.** On the web, one SVG filter, `DrawnInk` in
+`packages/ui/src/bloom.tsx`, used by every wordmark through `.k-drawn`. The
+text stays real text. The filter:
 
-Versions compared side by side on paper and on dark before choosing are in
+1. grows the letters by a hair (`feMorphology`, dilate .45px), in their own
+   colour, so there is a rim to work on;
+2. wavers that grown copy with slow noise (`feDisplacementMap`, .9px), so the
+   rim's edge isn't a clean curve;
+3. masks it with a second, coarse noise cut into hard on/off patches, so whole
+   bits of the rim are missing: the chips;
+4. lays the untouched letters on top.
+
+The phone has no SVG filters, so `EtchedWord` draws the same thing: the
+letters' outline as a thin stroke, drawn twice a hair apart so it wavers,
+with small chips bitten out of it, and the letters filled on top.
+
+The options compared before choosing are in
 `design/specimens/16-wordmark-etched.html`.
 
 ## Before you show it
