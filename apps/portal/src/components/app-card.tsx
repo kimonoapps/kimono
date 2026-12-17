@@ -8,7 +8,7 @@ import { detectMobileOS, type MobileOS } from "@/lib/mobile-app";
 import type { KimonoApp } from "@/lib/apps";
 import { noteUse, usePins } from "./pins";
 import type { RailApp } from "./rail";
-import { betaApps, newApps } from "@/lib/app-categories";
+import { betaApps, newApps, shutDownApps, shutDownNote } from "@/lib/app-categories";
 
 type TileApp = RailApp & { mobileApp?: KimonoApp["mobileApp"]; /** One live line ("9 spaces · 2 new files today") in place of the description. */ line?: string; };
 
@@ -55,7 +55,8 @@ export function AppTiles({ apps, mine = [], compact = false, onOpen, onReorder }
     <div className={cx("app-tiles", compact && "is-compact")}>
       {apps.map((app) => {
         const pinned = pins.includes(app.id);
-        return <div className={cx("app-tile", dragging === app.id && "is-dragging", dropBefore === app.id && "drop-before")} key={app.id}
+        const shut = shutDownApps.includes(app.id);
+        return <div title={shut ? shutDownNote : undefined} className={cx("app-tile", shut && "is-shut", dragging === app.id && "is-dragging", dropBefore === app.id && "drop-before")} key={app.id}
           onDragOver={onReorder && dragging ? (event) => {
             event.preventDefault();
             const box = event.currentTarget.getBoundingClientRect();
@@ -69,8 +70,8 @@ export function AppTiles({ apps, mine = [], compact = false, onOpen, onReorder }
             draggable
             onDragStart={(event) => { event.dataTransfer.setData("text/kimono-app", app.id); event.dataTransfer.effectAllowed = "copyMove"; if (onReorder) setDragging(app.id); }}
             onDragEnd={() => { setDragging(null); setDropBefore(null); }}
-            onClick={(event) => open(app, event)}
-            aria-label={`Open Kimono ${app.name}${app.external ? " in a new tab" : ""}: ${app.description}`}
+            onClick={(event) => shut ? onOpen?.() : open(app, event)}
+            aria-label={`Open Kimono ${app.name}${app.external ? " in a new tab" : ""}: ${shut ? shutDownNote : app.description}`}
           >
             <AppBloom identity={{ id: app.id, name: app.name, accent: app.accent, glyph: app.glyph }} glyphHref={app.iconUrl || undefined} className="app-tile-bloom" />
             <span className="app-tile-name"><b>{app.name}</b>{newApps.includes(app.id) ? <span className="k-chip k-wants">New</span> : null}{betaApps.includes(app.id) ? <span className="k-chip">Beta</span> : null}</span>

@@ -7,6 +7,7 @@ import { AppBloom, cx, KIMONO_BRANCH_SMALL, type GlyphName } from "@kimono/ui";
 import { noteUse, usePins } from "@/components/pins";
 import { AppTiles } from "@/components/app-card";
 import { LineIcon, type LineIconName } from "@/components/line-icon";
+import { shutDownApps, shutDownNote } from "@/lib/app-categories";
 
 export type RailApp = {
   id: string;
@@ -23,9 +24,9 @@ export type RailApp = {
  * takes two lines ("RateMy / Professors") instead of being cut; the CSS ends anything longer in an
  * ellipsis, and the whole name shows on hover.
  */
-function RailLabel({ text }: { text: string }) {
+function RailLabel({ text, title = text }: { text: string; title?: string }) {
   const parts = text.split(/(?<=[a-z])(?=[A-Z])/);
-  return <span className="rail-label" title={text}>{parts.map((part, index) => <span key={index}>{index ? <wbr /> : null}{part}</span>)}</span>;
+  return <span className="rail-label" title={title}>{parts.map((part, index) => <span key={index}>{index ? <wbr /> : null}{part}</span>)}</span>;
 }
 
 export type RailRoom = { href: string; label: string; here?: boolean; icon?: LineIconName };
@@ -130,7 +131,8 @@ export function Rail({ apps, current, rooms, active, admin, you, defaultPins, us
   function stop(id: string) {
     const app = byId.get(id)!;
     const open = id === current, isPinned = pinned.includes(id);
-    return <div key={id} className="rail-pin">
+    const shut = shutDownApps.includes(id);
+    return <div key={id} className={cx("rail-pin", shut && "is-shut")} title={shut ? shutDownNote : undefined}>
       <Crossing kind="kakejiku"
         className={cx("rail-dest", open && "is-open", !isPinned && "is-visiting", dropBefore === id && "drop-before", dragging === id && "is-dragging")}
         href={app.href}
@@ -142,7 +144,7 @@ export function Rail({ apps, current, rooms, active, admin, you, defaultPins, us
         onDragEnd={() => { setDragging(null); setDropBefore(null); }}
         onContextMenu={(event) => { event.preventDefault(); setMenu({ id, x: event.clientX, y: event.clientY }); }}
       >
-        <span className="rail-pill"><AppBloom identity={{ id: app.id, name: app.name, accent: app.accent, glyph: app.glyph }} glyphHref={app.iconUrl || undefined} size="mark" />{app.external ? <span className="rail-away" title="Opens another website"><LineIcon name="out" /></span> : null}</span><RailLabel text={app.name} />
+        <span className="rail-pill"><AppBloom identity={{ id: app.id, name: app.name, accent: app.accent, glyph: app.glyph }} glyphHref={app.iconUrl || undefined} size="mark" />{app.external ? <span className="rail-away" title="Opens another website"><LineIcon name="out" /></span> : null}</span><RailLabel text={app.name} title={shut ? shutDownNote : app.name} />
       </Crossing>
       {open && rooms?.length ? <div className="rail-rooms">
         {rooms.map((room) => <Crossing kind="kakejiku" key={room.href} className="rail-dest rail-room" href={room.href} aria-current={room.href === hereRoom ? "page" : undefined}><span className="rail-pill"><LineIcon name={room.icon ?? "book"} /></span><RailLabel text={room.label} /></Crossing>)}

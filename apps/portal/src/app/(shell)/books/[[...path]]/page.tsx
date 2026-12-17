@@ -6,7 +6,8 @@ import { homeFor } from "@/lib/books";
 import { booksConfig, booksIdentity } from "@/lib/books/config";
 import { picturePathFor } from "@/lib/pictures";
 import { getPlatformSettings } from "@/lib/settings";
-import { BooksEntry, BooksOff } from "../books-entry";
+import { BooksEntry, BooksOff, BooksShut } from "../books-entry";
+import { shutDownApps } from "@/lib/app-categories";
 import type { Home } from "../api";
 import "../books.css";
 
@@ -16,10 +17,15 @@ const inTime = <T,>(work: Promise<T>, ms: number) => Promise.race([work.catch(()
 export const metadata: Metadata = { title: { absolute: "Kimono Books" } };
 
 /** Kimono Books on the web: find books, keep your shelf, keep your place. */
-export default async function BooksPage() {
+export default async function BooksPage({ params }: { params: Promise<{ path?: string[] }> }) {
   const session = await auth();
   if (!session?.user) redirect("/login");
   const settings = await getPlatformSettings();
+  /* Shut down for now: any Books link comes here and says why. */
+  if (shutDownApps.includes("kimono-books")) {
+    if ((await params).path?.length) redirect("/books");
+    return <AppShell user={session.user} brandColors={settings.brand.colors} app={await booksIdentity(settings)}><BooksShut /></AppShell>;
+  }
   const admin = session.user.role === "owner" || session.user.role === "admin";
   const enabled = booksConfig(settings).enabled;
   if (!enabled && admin) redirect("/admin/apps/kimono-books");
