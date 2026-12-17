@@ -90,6 +90,49 @@ imperfections", **not** "look at me, I'm inky".
 | Sumi-e art | The Watch Steam art (Dec 2026) | Opaque petals with torn edges, uneven double-painted colour and no outlines. A sun that's a flat, uneven wash with a pooled rim, not a gradient. Ink ridges that fade to ragged mist. A carved red seal instead of a stamped icon. |
 | Dialogs | Phone appearance dialog, `2043f86` | The bar for every dialog, sheet and menu, on the web too. |
 
+### What they look like
+
+Pictures of the examples above, taken from the running app or the art itself.
+Look at them before you draw anything new.
+
+**The branch, redrawn.** The original on the left. On the right is the one that
+was kept: turned a little, petals that each differ, a stem that swells and
+thins. It is shown small, on dark and engraved, because it has to work at all
+three.
+
+![The branch: original and redrawn, at size, small, on dark and engraved](style-philosophy/branch-redraw.jpg)
+
+**The wordmark.** Real text in the brand font, with one filter that makes the
+strokes wobble a little. It reads as written, not set.
+
+![The kimono wordmark beside the branch](style-philosophy/wordmark.png)
+
+**Ink marks in the app.** On the left is the rail: the branch, a brushed home
+glyph, brush-stroke dividers, and each app's flower with uneven petals and a
+dark centre. The greyed Books flower shows how a shut app looks. On the right
+are an app card's flower and the settings rows' washed blots, each tinted and
+never a perfect circle.
+
+<p><img src="style-philosophy/rail.png" alt="The rail: branch, brushed home glyph, brush dividers, app flowers" height="420"> <img src="style-philosophy/app-card.png" alt="Kimono AI's card with its flower" width="300"> <img src="style-philosophy/ink-blots.png" alt="Settings rows with washed ink blots behind each icon" width="420"></p>
+
+**A drawn moment: the sad face.** Books' shutdown note. It is a washed disc
+inside an open brush ring, with brows lifted at the middle, eyes cast down and a
+frown. One petal has fallen beside it. It is quiet, not a cartoon.
+
+![The ink-and-wash sad face with a fallen petal, above the shutdown note](style-philosophy/sad-face.png)
+
+**Watercolour lettering.** The Steam logo for Kimono Watch. The effect is in the
+letters themselves: pale pigment pooled at their edges, with blooms and grain.
+There is no shape, outline or shadow behind them.
+
+![Kimono Watch's watercolour logo on dark](style-philosophy/watercolour-lettering.jpg)
+
+**Sumi-e art.** Watch's Steam art. The sun is a flat, uneven wash with a pooled
+rim. The petals are opaque, with torn edges and no outlines. The ink ridges fade
+to ragged mist.
+
+![Kimono Watch's Steam art: wash sun, blossom branch, misty ridges](style-philosophy/steam-art.jpg)
+
 ## Before you show it
 
 1. **Look at it rendered** on paper and at night, at its real size and at a
