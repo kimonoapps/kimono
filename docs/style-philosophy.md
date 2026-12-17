@@ -83,7 +83,7 @@ imperfections", **not** "look at me, I'm inky".
 | What | Where | Why it's right |
 | --- | --- | --- |
 | The Kimono branch (logo) | `KimonoBranch` in `packages/ui/src/bloom.tsx`; `apps/portal/public/brand/kimono-branch.svg`; how it was drawn: `design/branch/` (`original.svg`, `c.svg`, `c-bud.svg`, `comparison.png`, `gen.py`) | Redrawn on 2026-12-09 from the clean original: a full flower turned a little left so it isn't head-on, a longer top twig and a shorter bottom one, petals that each differ slightly in length, width and angle, a stem that swells and thins, and a flat brush-cut foot. Imperfect at strength B, still flat enough to engrave. Small sizes get a sturdier stem (`9c037875`). |
-| The wordmark | `DrawnInk` in `packages/ui/src/bloom.tsx`, `.k-drawn` in `styles/app-identity.css` (`e4e07dc2`) | The letters stay real text in the brand font. One small SVG filter gives the strokes a slow wobble and a little grit, so "kimono" looks written, not set. Same filter everywhere. |
+| The wordmark | `DrawnInk` in `packages/ui/src/bloom.tsx`, `.k-drawn` in `styles/app-identity.css` | The letters stay real text in the brand font, etched: cut into the paper, not scribbled on it. Their shape is exact. One small SVG filter puts a dark bevel inside each stroke's top edge and a lip of light under it. Same filter everywhere. An earlier wobble-and-grit version (`e4e07dc2`) was sent back because it looked scribbled. |
 | Brush lines | `inkBrushD`, `ringPath`, `blotPath`, `petalPathInk` in `packages/ui/src/ink.ts` | Width presses and eases on slow waves, the line drifts, the ends taper, and the brush lifts now and then. Seeded, so the server and the browser draw the same mark. |
 | Ink marks | `InkBlot`, `InkPortraitFrame`, `InkPetal`, `InkCard`, `InkSadFace` in `packages/ui/src/ink-marks.tsx` | Wash plus an open brush ring (an ensō with a gap). `InkSadFace` (Books' shutdown note) is a washed disc, brows lifted at the middle, eyes cast down, a frown, and one petal fallen beside it. Use these before drawing anything new. |
 | Watercolour lettering | Steam's Kimono Watch logo (`b382daf9`) | The effect is in the letters, not a shape behind them. Pale letters with the pigment pooled at their edges, blooms and grain, so they read on dark and on paper alike. An outline, a paper slip, a soft shadow and a dark-black version were each rejected first. |
@@ -102,8 +102,10 @@ three.
 
 ![The branch: original and redrawn, at size, small, on dark and engraved](style-philosophy/branch-redraw.jpg)
 
-**The wordmark.** Real text in the brand font, with one filter that makes the
-strokes wobble a little. It reads as written, not set.
+**The wordmark.** Real text in the brand font, etched. The letters keep their
+exact shape and look cut into the paper. A version where the strokes wobbled was
+sent back because it looked scribbled: the hand belongs in the marks, not the
+lettering.
 
 ![The kimono wordmark beside the branch](style-philosophy/wordmark.png)
 
@@ -127,7 +129,28 @@ There is no shape, outline or shadow behind them.
 
 ![Kimono Watch's watercolour logo on dark](style-philosophy/watercolour-lettering.jpg)
 
-**Sumi-e art.** Watch's Steam art. The sun is a flat, uneven wash with a pooled
+**The flowers, redrawn.** Watch's Steam art, the first try on the left and the
+one that was kept on the right. The first blossoms were sent back as AI-made.
+They were see-through, so the branch showed through them. Their petals were
+perfect circles with clean outlines and smooth gradients. The redrawn ones are
+opaque pigment. Their edges are torn and their colour is uneven and pooled, with
+no outline. Each flower is a little different.
+
+![Steam art blossoms: the see-through, outlined first try beside the opaque, torn-edged redraw](style-philosophy/steam-flowers-before-after.jpg)
+
+The same change across the whole sun. The flat gradient disc became an uneven
+wash with a pooled rim, the thin branch became a brushed one, and the bare
+ridges became ink that fades to mist.
+
+![The sun and branch before and after](style-philosophy/steam-sun-before-after.jpg)
+
+Watch's bloom got the same treatment. Its first petals were smooth and
+symmetrical with even outlines. In the redraw the petals are each cut
+differently, and the outline breaks and overlaps where a brush would.
+
+![Watch's bloom before and after](style-philosophy/steam-bloom-before-after.jpg)
+
+**Sumi-e art, finished.** Watch's Steam art. The sun is a flat, uneven wash with a pooled
 rim. The petals are opaque, with torn edges and no outlines. The ink ridges fade
 to ragged mist.
 
