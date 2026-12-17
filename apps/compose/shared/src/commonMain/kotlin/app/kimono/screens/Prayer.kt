@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -175,7 +176,7 @@ fun PrayerScreen(prayers: Prayers, platform: Platform) {
                     } }
                     item { Problem(problem?.takeIf { it != app.kimono.data.OFFLINE }) }
                     mine?.let { m -> if (m.better.isNotEmpty() && m.place != null) item(key = "better") { BetterTimes(prayers, platform, m.place, m.better) } }
-                    item { PrayerCard(view, h24, iqama) }
+                    item { PrayerCard(view, h24, iqama, mine?.place, platform) }
                     item { NightTiles(view, h24) }
                 }
                 mine == null && problem == null -> item { Box(Modifier.fillMaxWidth().padding(64.dp), contentAlignment = Alignment.Center) { InkLoader(size = 48.dp) } }
@@ -513,7 +514,7 @@ private fun Scene(view: ScheduleView, phase: SkyPhase, c: SkyColours, h24: Boole
 private val tints = mapOf("Fajr" to Color(0xFF7D74B3), "Dhuhr" to Color(0xFFD9A441), "Asr" to Color(0xFFDD8A45), "Maghrib" to Color(0xFFB8506B))
 
 @Composable
-private fun PrayerCard(view: ScheduleView, h24: Boolean, iqama: Boolean) {
+private fun PrayerCard(view: ScheduleView, h24: Boolean, iqama: Boolean, place: PrayerPlace?, platform: Platform) {
     val later = Presentation.nextSummary(view, h24)
     Column(Modifier.padding(horizontal = 12.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(8.dp)) {
         Presentation.displayPrayers(view).forEach { PrayerRow(it, view, h24, iqama) }
@@ -526,7 +527,37 @@ private fun PrayerCard(view: ScheduleView, h24: Boolean, iqama: Boolean) {
             }
         }
         if (later.isNotEmpty()) Text(later, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(10.dp))
+        if (place?.kind == "masjidbox") Attribution(place, platform)
     }
+}
+
+/** Masjidbox's terms, beside its masjid's times: who provides them, Report an error, and Claim this masjid while nobody manages it. */
+@Composable
+private fun Attribution(place: PrayerPlace, platform: Platform) {
+    val link = androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(color = MaterialTheme.colorScheme.onSurface, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))
+    fun androidx.compose.ui.text.AnnotatedString.Builder.linked(words: String, url: String) =
+        withLink(androidx.compose.ui.text.LinkAnnotation.Clickable(words, link) { platform.openUrl(url) }) { append(words) }
+    val line = androidx.compose.ui.text.buildAnnotatedString {
+        append("Prayer times provided by ")
+        linked("Masjidbox", "https://masjidbox.com")
+        place.links?.report?.let { append(" · "); linked("Report an error", it) }
+        place.links?.claim?.let { append(" · "); linked("Claim this masjid", it) }
+    }
+    Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp))
+}
+
+/** Masjidbox's page for adding a missing mosque, under every list of mosques and when a search finds nothing. */
+@Composable
+private fun AddMosque(prayers: Prayers, platform: Platform, onProblem: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    Seal("Add your mosque", compact = true, tone = SealTone.Quiet, busy = busy, onClick = {
+        busy = true
+        scope.launch {
+            try { platform.openUrl(prayers.addMosqueLink()) } catch (p: KimonoProblem) { onProblem(p.message ?: "Adding a mosque isn't available right now.") }
+            busy = false
+        }
+    })
 }
 
 /** A plate the countdown is stamped on: squared, inked in the accent. */
@@ -807,7 +838,7 @@ private fun PlaceSheet(prayers: Prayers, platform: Platform, mine: PrayerMine?, 
             if ((looking || locating) && problem == null) SlowNote()
             val list = found
             if (list != null) {
-                if (list.isEmpty() && !looking) Text("Not added here yet. Paste its Mawaqit or MasjidBox link.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (list.isEmpty() && !looking) Text("Not found. Paste its Mawaqit or Masjidbox link, or add it.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (fromHere) sourceKinds.forEach { kind ->
                     val these = list.filter { it.kind == kind }
                     if (these.isNotEmpty()) {
@@ -815,7 +846,8 @@ private fun PlaceSheet(prayers: Prayers, platform: Platform, mine: PrayerMine?, 
                         PlaceList(these, mine?.place?.id, picking, ::pick)
                     }
                 } else PlaceList(list, mine?.place?.id, picking, ::pick)
-                if (list.isNotEmpty()) Text("Mosques from © OpenStreetMap", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (list.isNotEmpty()) Credit(list)
+                if (!looking) AddMosque(prayers, platform) { problem = it }
             } else {
                 /* A mosque picked from the map, when one of the same name keeps its own times. */
                 val better = mine?.better.orEmpty()
@@ -832,11 +864,19 @@ private fun PlaceSheet(prayers: Prayers, platform: Platform, mine: PrayerMine?, 
                 if (nearby.isNotEmpty()) {
                     Text("Nearby", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp))
                     PlaceList(nearby, mine?.place?.id, picking, ::pick)
-                    Text("Mosques from © OpenStreetMap", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Credit(nearby)
                 }
+                AddMosque(prayers, platform) { problem = it }
             }
         }
     }
+}
+
+/** Where the list's mosques come from; Masjidbox asks to be named wherever its masjids show. */
+@Composable
+private fun Credit(places: List<PrayerPlace>) {
+    val masjidbox = places.any { it.kind == "masjidbox" }
+    Text("Mosques from © OpenStreetMap" + if (masjidbox) " · Masjid data provided by Masjidbox" else "", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** A search still going after a couple of seconds says so. */
