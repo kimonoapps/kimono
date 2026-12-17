@@ -1438,8 +1438,8 @@ private fun PlainStep(code: Code, marks: AiMarks, call: ToolCall) {
     val (words, what) = plainStep(code, call)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+            /* The head above spins while it runs; this step just shows what it is. */
             when {
-                state == "running" -> InkLoader(size = 15.dp)
                 e.app != null -> AppLogo(code, e.app, 15.dp, pro = e.pro)
                 e.space != null -> DriveMark(marks, 13.dp)
                 else -> Icon(kimonoIcon(toolIcons[e.label] ?: "gear"), null, modifier = Modifier.size(14.dp), tint = if (state == "failed") MaterialTheme.colorScheme.error else Kata.plum)

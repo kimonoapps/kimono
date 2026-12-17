@@ -9,7 +9,7 @@
  * as you speak, the time, and a seal to say you're done.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { cx, InkLoader, Seal } from "@kimono/ui";
+import { cx, Seal } from "@kimono/ui";
 import { code } from "./api";
 import { Icon } from "./icons";
 
@@ -159,7 +159,8 @@ export function Dictation({ disabled, onText, onProblem }: { disabled?: boolean;
     {live ? <div className={cx("cd-dictating", phase === "writing" && "is-writing")} role="group" aria-label={phase === "writing" ? "Writing down what you said" : "Listening"}>
       <button type="button" className="cd-iconbutton cd-dict-cancel" aria-label="Cancel" title="Cancel (Esc)" disabled={phase === "writing"} onClick={cancel}><Icon name="close" /></button>
       <VoiceInk levels={levels} still={phase === "writing"} />
-      <span className="cd-dict-time" aria-live="polite">{phase === "writing" ? <InkLoader tone="plain" label="Writing it down" className="cd-morph" /> : <><i aria-hidden="true" />{clock(elapsed)}</>}</span>
+      {/* Writing it down, the seal alone spins; the time stays where it stopped. */}
+      <span className="cd-dict-time" aria-live="polite">{phase === "writing" ? clock(elapsed) : <><i aria-hidden="true" />{clock(elapsed)}</>}</span>
       <Seal ref={done} compact className="cd-dict-done" busy={phase === "writing"} aria-label="Done" title="Done (↵)" onClick={finish}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5 10 17l8.5-9.5" /></svg>
       </Seal>

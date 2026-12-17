@@ -1168,6 +1168,10 @@ a.cd-spacechip:focus-visible, .cd-drivename:focus-visible { outline: 2px solid v
 .cd-thumbs .i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .cd-rate-warn { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border-radius: var(--k-r-m); background: var(--k-secondary-container); color: var(--k-on-secondary-container); font: var(--k-weight-caption) 14px/1.45 var(--k-face-caption); }
 .cd-rate-warn svg.i { margin-top: 1px; }
+.cd-rate-head { display: flex; align-items: center; gap: 8px; padding-right: 14px !important; }
+.cd-rate-head h2 { flex: 1; }
+.cd-rate-whole { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: var(--k-r-l); background: var(--k-container-low); cursor: pointer; }
+.cd-rate-whole .cd-page-words { flex: 1; }
 /* An administrator's thank-you for a thumb, under the answer it was on. */
 .cd-thanks { display: flex; align-items: flex-start; gap: 10px; margin: 2px 0 8px; padding: 10px 14px; border-radius: var(--k-r-m); background: var(--k-container); color: var(--k-on-surface); font: var(--k-weight-body) 14px/1.45 var(--k-face-body); max-width: 560px; }
 .cd-thanks svg.i { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--k-on-surface-variant); }
@@ -1682,6 +1686,10 @@ a.cd-spacechip:focus-visible, .cd-drivename:focus-visible { outline: 2px solid v
 /* An answer's footer: Done always; its facts (model, time taken, when), Copy and the thumbs show when the answer or the footer is hovered.
    A thumb it's asking for, or one given, stays. On a touch screen there's no hover: all of it shows. */
 .cd-done-acts { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
+/* A turn that broke: one line, its mark, words, time and thumbs on the same middle, the thumbs inside its padding. */
+.cd-note.cd-done.is-failed { align-items: center; padding: 6px 6px 6px 14px; min-height: 44px; box-sizing: border-box; }
+.cd-note.cd-done.is-failed > span:not([class]) { line-height: 1.4; }
+.cd-note.cd-done.is-failed .cd-done-facts { line-height: 1.4; }
 .cd-done-acts > .cd-iconbutton { width: 32px; height: 32px; color: var(--k-on-surface-variant); }
 .cd-done-acts > .cd-iconbutton svg.i { width: 17px; height: 17px; }
 @media (hover: hover) {

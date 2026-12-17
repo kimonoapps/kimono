@@ -447,6 +447,8 @@ test('a thumbs up keeps the chat up to the rated answer, not after it', async ()
   const rated = turn('second ask', 'second answer');
   turn('third ask', 'third answer');
   rate(db, w.id, rated.seq, 'akram', 1);
+  assert.deepEqual(bank(db)[0].before, [], 'only the rated answer, unless they send the whole chat');
+  rate(db, w.id, rated.seq, 'akram', 1, '', undefined, undefined, true);
   const [entry] = bank(db);
   assert.equal(entry.answer.asked, 'second ask');
   assert.deepEqual(entry.before.map((a) => a.asked), ['first ask']);

@@ -8,8 +8,8 @@ import { eventsAfter, thinkingUpTo, toolCallsOf, type StoredEvent } from "./mode
 /*
  * What people think of Kimono AI's answers, kept as a bank to read back later
  * (an admin exports it, an AI looks for patterns). A thumbs up or down rates
- * one answer and keeps the chat up to it: every earlier turn, then the rated
- * one (its ask, what it thought, what it said, the tools it used and what they
+ * one answer and keeps that answer; asked to (Send entire conversation), every
+ * earlier turn of the chat up to it too. The rated one keeps (its ask, what it thought, what it said, the tools it used and what they
  * gave back, and the model), as they were then, so the bank stands without the chat. A person's
  * name stays with their rating only so they can change it; the export leaves
  * names out. A report sends a whole chat with no name and no link to it.
@@ -135,7 +135,7 @@ export function forgetRatingFiles(db: DatabaseSync, workspaceId: string) {
 }
 
 /** Rates the answer that ended at [seq], or takes the rating back (rating null). */
-export function rate(db: DatabaseSync, workspaceId: string, seq: number, username: string, rating: Rating | null, note = "", now = Date.now(), versions: Versions = { kimono: kimonoVersion(), sandbox: null }) {
+export function rate(db: DatabaseSync, workspaceId: string, seq: number, username: string, rating: Rating | null, note = "", now = Date.now(), versions: Versions = { kimono: kimonoVersion(), sandbox: null }, /** The whole chat up to it, not the answer alone. */ whole = false) {
   const was = keptOf(storedRating(db, workspaceId, seq, username));
   if (rating === null) {
     forgetKept(was);
@@ -144,9 +144,10 @@ export function rate(db: DatabaseSync, workspaceId: string, seq: number, usernam
   }
   const rated = answerAt(db, workspaceId, seq);
   if (!rated) throw new Error("no answer there");
-  /* The rated answer with the chat before it alongside; ratings kept before this hold the answer alone. */
-  keepFiles(workspaceId, withPages(db, workspaceId, [...rated.before, rated.answer]));
-  const kept: StoredAnswer = { ...rated.answer, before: rated.before, filesKept: true };
+  /* The rated answer, with the chat before it alongside only when they chose to send it all. */
+  const before = whole ? rated.before : [];
+  keepFiles(workspaceId, withPages(db, workspaceId, [...before, rated.answer]));
+  const kept: StoredAnswer = { ...rated.answer, before, filesKept: true };
   db.prepare(`INSERT INTO ai_ratings (workspace_id, seq, username, rating, note, answer, at, version, sandbox_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (workspace_id, seq, username) DO UPDATE SET rating = excluded.rating, note = excluded.note, answer = excluded.answer, at = excluded.at, version = excluded.version, sandbox_version = excluded.sandbox_version`)
     .run(workspaceId, seq, username, rating, clip(note.trim(), 2000), JSON.stringify(kept), now, versions.kimono, versions.sandbox);
