@@ -1,0 +1,104 @@
+# The Kimono hand — how things should look
+
+Read this before you draw, style or review anything in Kimono: a page, a
+widget, an icon, a logo, store art, a print. `docs/design-system.md` (Kata) is
+the contract for tokens and components. This page is the taste behind it, in
+the owner's words where possible, with the examples that got it right and the
+ones that got sent back.
+
+## The one idea
+
+**Kimono looks drawn by a person, not generated.** It should feel like ink and
+watercolour on paper, made by someone with a brush who was being careful, not
+by a program placing shapes.
+
+Every time something was sent back as "too AI", it was for the same reasons:
+
+- **Perfect geometry.** Identical petals, true circles, even spacing, shapes
+  mirrored or copied around a centre. A person drawing freehand never gets
+  these exactly right. In the owner's words, a human "would never make this
+  mistake, because it's not drawing with shapes but rather freehanded".
+- **Perfect gradients and see-through layers.** Smooth gradients, soft glows,
+  semi-transparent flowers with neat outlines. Real watercolour is a flat,
+  uneven wash that pools darker at its edge, blooms where the water crept back,
+  and shows paper grain.
+- **Outlines on everything.** Clean, even strokes around every shape. Ink
+  lines swell and thin, run dry, and lift off the paper now and then.
+- **Faded, empty backgrounds.** A plain fade behind something "doesn't have
+  the ink effect, that's lame". Give it paper, a wash or a sakura, something
+  painted.
+
+## But don't shout about it
+
+Imperfection is a seasoning. The goal is "feels like the original with
+imperfections", **not** "look at me, I'm inky".
+
+- Pick the faint end. When we redrew the branch with three strengths of
+  imperfection, the middle one won (B): the petals are visibly not identical,
+  but it still reads as the same clean logo. The strongest one (C) was "too
+  imperfect", and an earlier wobbly-outline version was "too cartoony".
+- Keep edges crisp. Vary the *shapes* (a petal a little shorter, a stem that
+  swells, a tip that goes its own way), not the edge into a wobble that looks
+  like a rendering bug.
+- Keep it flat. Logos and marks have to survive a 3D-printed engraving and a
+  16px favicon. No texture is needed for them to read.
+- **Controls, containers and body text are never brushed.** The brush is for
+  marks: blots, rings, petals, portraits, a card that matters, art. Kata's M3
+  roles stay underneath.
+
+## Consistency beats a nice idea
+
+- **One brand everywhere.** The same wordmark, fonts and colours on the web,
+  the phone, the TV, Steam and in print. Swapping the font or texturing the
+  type on one surface was called "unacceptable". If a surface's type looks
+  wrong, fix it with layout, or change the type for everything at once (a
+  katagami sheet, then an ADR).
+- **Two faces, one weight per role.** Shippori Mincho names things. Zen Maru
+  Gothic does the work. No third font, and no weight ramps: nothing is bolder
+  than its role ("you're overbolding everything"). Section headings under a
+  title are the reading face in bold.
+- **Apps use Kata's components.** An app "avoids creating components as much
+  as possible but maintains its general feel". If two apps need something, it
+  goes in `packages/ui`. An app's own CSS is for its colour, its art and its
+  real objects, not its controls.
+- **Colours come from the theme**, which follows day and night by itself
+  (`--k-*` roles, `TINT` for marks drawn in JS). Never a copied hex.
+
+## Personality, not costume
+
+- **Playful, not functional.** A purely functional page is "lame". Each app
+  is your space: put in at least one drawn object you can touch, like the 3D
+  book or the spinning vinyl.
+- **Draw the real object, plainly.** A 3D book next to plain words "does its
+  purpose exactly". A cinema marquee with bulbs or a film strip on a blur is
+  "trying too hard". No themed sets (neon, sprockets, REC dots, stamps).
+- **Buttons are hanko seals and joinery**, never generic round pills or
+  outlines. No gradient backgrounds, except in authored art.
+- **Dialogs, sheets and menus** are held to the phone's ink-and-wash
+  appearance dialog (commit `2043f86`), "the epitome of Kimono design".
+- **Words are few** and never name the plumbing.
+
+## Examples to copy
+
+| What | Where | Why it's right |
+| --- | --- | --- |
+| The Kimono branch (logo) | `KimonoBranch` in `packages/ui/src/bloom.tsx`; `apps/portal/public/brand/kimono-branch.svg`; how it was drawn: `design/branch/` (`original.svg`, `c.svg`, `c-bud.svg`, `comparison.png`, `gen.py`) | Redrawn on 2026-12-09 from the clean original: a full flower turned a little left so it isn't head-on, a longer top twig and a shorter bottom one, petals that each differ slightly in length, width and angle, a stem that swells and thins, and a flat brush-cut foot. Imperfect at strength B, still flat enough to engrave. Small sizes get a sturdier stem (`9c037875`). |
+| The wordmark | `DrawnInk` in `packages/ui/src/bloom.tsx`, `.k-drawn` in `styles/app-identity.css` (`e4e07dc2`) | The letters stay real text in the brand font. One small SVG filter gives the strokes a slow wobble and a little grit, so "kimono" looks written, not set. Same filter everywhere. |
+| Brush lines | `inkBrushD`, `ringPath`, `blotPath`, `petalPathInk` in `packages/ui/src/ink.ts` | Width presses and eases on slow waves, the line drifts, the ends taper, and the brush lifts now and then. Seeded, so the server and the browser draw the same mark. |
+| Ink marks | `InkBlot`, `InkPortraitFrame`, `InkPetal`, `InkCard`, `InkSadFace` in `packages/ui/src/ink-marks.tsx` | Wash plus an open brush ring (an ensō with a gap). `InkSadFace` (Books' shutdown note) is a washed disc, brows lifted at the middle, eyes cast down, a frown, and one petal fallen beside it. Use these before drawing anything new. |
+| Watercolour lettering | Steam's Kimono Watch logo (`b382daf9`) | The effect is in the letters, not a shape behind them. Pale letters with the pigment pooled at their edges, blooms and grain, so they read on dark and on paper alike. An outline, a paper slip, a soft shadow and a dark-black version were each rejected first. |
+| Sumi-e art | The Watch Steam art (Dec 2026) | Opaque petals with torn edges, uneven double-painted colour and no outlines. A sun that's a flat, uneven wash with a pooled rim, not a gradient. Ink ridges that fade to ragged mist. A carved red seal instead of a stamped icon. |
+| Dialogs | Phone appearance dialog, `2043f86` | The bar for every dialog, sheet and menu, on the web too. |
+
+## Before you show it
+
+1. **Look at it rendered** on paper and at night, at its real size and at a
+   small one. Don't judge from code.
+2. **Ask: would a person drawing this by hand have made it this perfect?** If
+   the answer is no, break the symmetry a little: vary one petal, tip one line,
+   let a wash pool. If you're adding wobble to make it look inky, stop.
+3. **Ask: is it the same brand as everywhere else?** Same fonts, same marks,
+   colours from the theme, a Kata component where one exists.
+4. **Show options side by side with the current one**, faint to strong, and say
+   which you'd pick and why. Taste here is settled by comparison, not by
+   argument.

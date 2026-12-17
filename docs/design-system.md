@@ -6,6 +6,9 @@ corner scale and spring are the phone app's (`apps/compose`, `Kata.kt`), so
 the website and the app are one product. The hues, the hanko seal, the joint,
 the door, blooms, petals and the ink-and-wash hand are Kimono's own.
 
+The taste behind it (why things look hand-drawn, what reads as AI, and the
+examples to copy) is in `docs/style-philosophy.md`. Read both before styling.
+
 This document is the contract. `packages/ui/src/kata.css` enforces it, and
 `packages/ui/src/styles/tokens.css` is the only file that names a hex. The
 phone reads the same file through `apps/compose/scripts/tokens.mjs`, which
