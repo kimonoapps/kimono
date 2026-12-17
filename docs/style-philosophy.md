@@ -92,7 +92,7 @@ imperfections", **not** "look at me, I'm inky".
 | What | Where | Why it's right |
 | --- | --- | --- |
 | The Kimono branch (logo) | `KimonoBranch` in `packages/ui/src/bloom.tsx`; `apps/portal/public/brand/kimono-branch.svg`; how it was drawn: `design/branch/` (`original.svg`, `c.svg`, `c-bud.svg`, `comparison.png`, `gen.py`) | Redrawn on 2026-12-09 from the clean original: a full flower turned a little left so it isn't head-on, a longer top twig and a shorter bottom one, petals that each differ slightly in length, width and angle, a stem that swells and thins, and a flat brush-cut foot. Imperfect at strength B, still flat enough to engrave. Small sizes get a sturdier stem (`9c037875`). |
-| The wordmark | `DrawnInk` in `packages/ui/src/bloom.tsx`, `.k-drawn` in `styles/app-identity.css` | The letters stay real text in the brand font, etched: cut into the paper, not scribbled on it. Their shape is exact. One small SVG filter puts a dark bevel inside each stroke's top edge and a lip of light under it. Same filter everywhere. An earlier wobble-and-grit version (`e4e07dc2`) was sent back because it looked scribbled. |
+| The wordmark | `.k-drawn` in `packages/ui/src/styles/app-identity.css`, `EtchedWord` on the phone | The letters stay real text in the brand font, etched: cut into the paper, not scribbled on it. Their shape is exact. A text shadow puts a lip of light under each stroke and a little shade above it. Same everywhere. An earlier wobble-and-grit version (`e4e07dc2`) was sent back because it looked scribbled. |
 | Brush lines | `inkBrushD`, `ringPath`, `blotPath`, `petalPathInk` in `packages/ui/src/ink.ts` | Width presses and eases on slow waves, the line drifts, the ends taper, and the brush lifts now and then. Seeded, so the server and the browser draw the same mark. |
 | Ink marks | `InkBlot`, `InkPortraitFrame`, `InkPetal`, `InkCard`, `InkSadFace` in `packages/ui/src/ink-marks.tsx` | Wash plus an open brush ring (an ensō with a gap). `InkSadFace` (Books' shutdown note) is a washed disc, brows lifted at the middle, eyes cast down, a frown, and one petal fallen beside it. Use these before drawing anything new. |
 | Watercolour lettering | Steam's Kimono Watch logo (`b382daf9`) | The effect is in the letters, not a shape behind them. Pale letters with the pigment pooled at their edges, blooms and grain, so they read on dark and on paper alike. An outline, a paper slip, a soft shadow and a dark-black version were each rejected first. |
@@ -246,24 +246,22 @@ written. It looked scribbled instead.
   them depth, so they look made, not printed, without pretending to be
   handwriting.
 
-**How it was made.** One SVG filter, `DrawnInk` in `packages/ui/src/bloom.tsx`,
-applied to every wordmark through `.k-drawn`. The text stays real text. The
-filter:
+**How it was made.** A text shadow, `.k-drawn` in
+`packages/ui/src/styles/app-identity.css`, on every wordmark. The text stays
+real text. On paper, a white line one pixel below each stroke is the lip of the
+cut catching the light, and a faint dark line one pixel above is the shade. At
+night the two swap roles: a dark line above, only a glint below. The phone
+draws the same thing in `EtchedWord`: two plain copies of the word, a pixel up
+and a pixel down, under the word itself.
 
-1. lightens the letters a shade (a colour matrix adding a little to red, green
-   and blue), so a shadow inside them can show;
-2. finds each stroke's top edge (the letter, minus itself moved down 1.2 px),
-   softens it slightly and darkens it, clipped inside the letter: the bevel,
-   where the cut catches shadow;
-3. finds the strip just below each stroke (the letter moved down 1.1 px, minus
-   itself) and fills it with light: the lip, where the paper's edge catches the
-   light;
-4. stacks lip, letter and bevel.
+The first etched try was an SVG filter that built the bevel and lip from
+shifted copies of the letters' outlines. It was sent back as "distorted and not
+like a light effect": the browser draws a filter's result softly and slightly
+off at small sizes, so the letters looked smudged. A shadow is drawn as sharply
+as the text, so it reads as light, not as a smear.
 
-Four versions were compared side by side on paper and on dark before choosing
-(`design/specimens/16-wordmark-etched.html`): the scribbled one, plain text,
-etched, and etched with a fine acid bite on the edges. Plain was too flat,
-and the fine bite didn't read at normal sizes.
+Versions compared side by side on paper and on dark before choosing are in
+`design/specimens/16-wordmark-etched.html`.
 
 ## Before you show it
 

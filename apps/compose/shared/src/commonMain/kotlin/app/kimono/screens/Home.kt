@@ -157,7 +157,7 @@ fun HomeScreen(
             item(key = "head") {
                 Column {
                     TopAppBar(
-                        title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { KimonoBranch(30.dp); Text("kimono", style = MaterialTheme.typography.titleLarge) } },
+                        title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { KimonoBranch(30.dp); app.kimono.ui.EtchedWord("kimono", MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface)) } },
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
                     )
                     Text(buildAnnotatedString {

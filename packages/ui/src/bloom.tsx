@@ -78,30 +78,13 @@ export function KimonoBranch({ className = "", fine = false }: { className?: str
 }
 
 /**
- * The wordmark, etched: cut into the paper, not scribbled on it. The letters
- * keep their exact shape and sit a shade lighter than the ink, with a dark
- * bevel inside each stroke's top edge and a lip of light under it. One filter,
- * used by every "kimono" (`.k-drawn`); the letters stay text.
+ * The wordmark is etched with a text shadow (`.k-drawn` in app-identity.css):
+ * light catching the lower edge of the cut, a little shade above it. A filter
+ * built from offset copies of the letters drew them soft and misplaced at small
+ * sizes, so nothing is drawn here any more; this stays so callers needn't change.
  */
 export function DrawnInk() {
-  return (
-    <svg className="k-drawn-defs" width="0" height="0" aria-hidden="true" focusable="false">
-      <filter id="k-drawn" x="-5%" y="-20%" width="110%" height="140%" colorInterpolationFilters="sRGB">
-        <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 .07  0 1 0 0 .05  0 0 1 0 .05  0 0 0 1 0" result="fill" />
-        <feOffset in="SourceAlpha" dy="1.2" result="down" />
-        <feComposite in="SourceAlpha" in2="down" operator="out" result="top" />
-        <feGaussianBlur in="top" stdDeviation=".45" result="topSoft" />
-        <feFlood floodColor="#12070b" floodOpacity=".85" />
-        <feComposite in2="topSoft" operator="in" />
-        <feComposite in2="SourceAlpha" operator="in" result="bevel" />
-        <feOffset in="SourceAlpha" dy="1.1" result="under" />
-        <feComposite in="under" in2="SourceAlpha" operator="out" result="lipShape" />
-        <feFlood floodColor="#ffffff" floodOpacity=".95" />
-        <feComposite in2="lipShape" operator="in" result="lip" />
-        <feMerge><feMergeNode in="lip" /><feMergeNode in="fill" /><feMergeNode in="bevel" /></feMerge>
-      </filter>
-    </svg>
-  );
+  return null;
 }
 
 /** The product lockup: the mark, and the name beside it. */
