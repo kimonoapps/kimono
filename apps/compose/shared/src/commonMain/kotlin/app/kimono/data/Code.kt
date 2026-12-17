@@ -676,8 +676,9 @@ class Code(private val session: Session, private val platform: Platform? = null)
         }.toMap()
 
     /** Thumbs up (1) or down (-1) on the answer ending at [seq], with what went wrong; null takes it back. */
-    suspend fun rate(id: String, seq: Long, rating: Int?, note: String? = null): Map<Long, Int> =
-        ratingsOf(session.call("${ws(id)}/feedback", HttpMethod.Post, jsonBody(buildJsonObject { put("seq", seq); if (rating == null) put("rating", JsonNull) else put("rating", rating); if (!note.isNullOrBlank()) put("note", note) })))
+    /** [whole] sends the chat up to it too, not the answer alone. */
+    suspend fun rate(id: String, seq: Long, rating: Int?, note: String? = null, whole: Boolean = false): Map<Long, Int> =
+        ratingsOf(session.call("${ws(id)}/feedback", HttpMethod.Post, jsonBody(buildJsonObject { put("seq", seq); if (rating == null) put("rating", JsonNull) else put("rating", rating); if (!note.isNullOrBlank()) put("note", note); if (whole) put("whole", true) })))
 
     /** Reports the whole chat; it goes with no name on it. */
     suspend fun report(id: String, reason: String) { session.call("${ws(id)}/report", HttpMethod.Post, jsonBody(JsonObject.of("reason" to reason))) }

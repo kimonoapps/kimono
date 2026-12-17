@@ -625,10 +625,10 @@ private fun ChatBody(code: Code, drive: Drive, platform: Platform, marks: AiMark
             /* Let out once: scrolled away and back, or already out, it just shows. */
             is Item.Say -> if (item.key > liveFrom && (revealed[item.key] ?: -1) < item.text.length) RevealWords(item.text, from = revealed[item.key]) { revealed[item.key] = it } else Markdown(item.text)
             is Item.Tools -> Process(code, marks, item, live = w.running && item === lastTools, open)
-            is Item.Done -> DoneNote(item.event, item.answer, ratings[item.key], asking = asking == item.key, reply = if (ratings[item.key] != null) replies[item.key] else null, kept = !w.temp) { rating, note ->
+            is Item.Done -> DoneNote(item.event, item.answer, ratings[item.key], asking = asking == item.key, reply = if (ratings[item.key] != null) replies[item.key] else null, kept = !w.temp) { rating, note, whole ->
                 ratings = if (rating == null) ratings - item.key else ratings + (item.key to rating)
                 /* Not saved: show what the server has, not what was hoped. */
-                scope.launch { runCatching { code.rate(w.id, item.key, rating, note) }.onSuccess { ratings = it }.onFailure { runCatching { code.ratings(w.id) }.onSuccess { ratings = it } } }
+                scope.launch { runCatching { code.rate(w.id, item.key, rating, note, whole) }.onSuccess { ratings = it }.onFailure { runCatching { code.ratings(w.id) }.onSuccess { ratings = it } } }
             }
             is Item.Shots -> ShotGallery(code, w, item.shots) { at -> viewing = item.shots.toList() to at }
             is Item.Access -> AccessCard(code, drive, marks, people, w, item.event, item.answer, open)
@@ -1618,13 +1618,13 @@ private fun askingFor(items: List<Item>, ratings: Map<Long, Int>): Long? {
 }
 
 @Composable
-private fun DoneNote(e: CodeEvent.Done, answer: String, rating: Int?, asking: Boolean, reply: String? = null, /** False in a temporary chat: nothing of it is kept, so no thumbs. */ kept: Boolean = true, rate: (Int?, String?) -> Unit) {
+private fun DoneNote(e: CodeEvent.Done, answer: String, rating: Int?, asking: Boolean, reply: String? = null, /** False in a temporary chat: nothing of it is kept, so no thumbs. */ kept: Boolean = true, rate: (Int?, String?, Boolean) -> Unit) {
     @Suppress("DEPRECATION") val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) { if (copied) { kotlinx.coroutines.delay(1500); copied = false } }
     /* A thumb holds as soon as it's given; then there's room to say why, and who sees it. */
     var confirming by remember { mutableStateOf<Int?>(null) }
-    val give = { next: Int -> if (rating == next) rate(null, null) else { rate(next, null); confirming = next } }
+    val give = { next: Int -> if (rating == next) rate(null, null, false) else { rate(next, null, false); confirming = next } }
     val thumbs: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
             /* An answer worth a thumb (they sound put out or pleased, or it took long): the thumbs come forward and ask. */
@@ -1668,18 +1668,24 @@ private fun DoneNote(e: CodeEvent.Done, answer: String, rating: Int?, asking: Bo
     }
     confirming?.let { next ->
         var note by remember(next) { mutableStateOf("") }
+        /* Only this message unless they say otherwise. */
+        var whole by remember(next) { mutableStateOf(false) }
         InkDialog(
             title = if (next == 1) "Good answer" else "Bad answer",
             icon = if (next == 1) "thumb-up" else "thumb-down",
             onDismiss = { confirming = null },
+            closable = true,
             actions = {
-                Seal("Skip", compact = true, tone = SealTone.Quiet, onClick = { confirming = null })
-                Seal("Send", compact = true, onClick = { rate(next, note.trim().ifBlank { null }); confirming = null })
+                Seal("Send", compact = true, onClick = { rate(next, note.trim().ifBlank { null }, whole); confirming = null })
             },
         ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Admins can see this answer and your feedback. Your name isn’t attached.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text((if (whole) "Admins can see this chat up to here and your feedback." else "Admins can see only this message and your feedback.") + " Your name isn’t attached.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedTextField(note, { note = it.take(2000) }, placeholder = { Text(if (next == 1) "What was good? (optional)" else "What went wrong? (optional)") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable { whole = !whole }.padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Send entire conversation", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        androidx.compose.material3.Switch(whole, { whole = it })
+                    }
                 }
         }
     }

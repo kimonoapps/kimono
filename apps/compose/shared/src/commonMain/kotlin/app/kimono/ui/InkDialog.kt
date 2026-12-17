@@ -58,6 +58,8 @@ fun InkDialog(
     icon: String? = null,
     tint: Color = LocalInkTint.current ?: Kata.suo,
     actions: @Composable RowScope.() -> Unit = {},
+    /** Puts an X at the top right that closes it. */
+    closable: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -69,7 +71,10 @@ fun InkDialog(
         ) {
             /* A tap on the paper puts the keyboard away (a tap off it would close the dialog and lose what's typed); a tall one scrolls above the keyboard, its seals kept in sight. */
             Column(Modifier.keyboardAwayOnTap().inkBleed("dialog:$title", tint).padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 20.dp)) {
-                InkTitle(title, icon, tint)
+                if (closable) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    InkTitle(title, icon, tint, Modifier.weight(1f))
+                    IconButton(onClick = onDismiss) { Icon(inkIcon("close"), "Close", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                } else InkTitle(title, icon, tint)
                 Column(Modifier.padding(top = 20.dp).weight(1f, fill = false).verticalScroll(rememberScrollState())) { content() }
                 Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically, content = actions)
             }
