@@ -2064,6 +2064,9 @@ details.cd-process > summary::-webkit-details-marker { display: none; }
 .cd-process-head .chev { width: 6px; height: 6px; margin: -3px 2px 0 4px; flex: none; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform var(--k-t-fold) var(--k-spring); }
 .cd-process-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cd-process-title.is-live { background: linear-gradient(90deg, var(--k-on-surface-variant) 30%, var(--k-faint) 50%, var(--k-on-surface-variant) 70%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: cd-process-shine 2.4s linear infinite; }
+/* Haiku's title lands once, in place of Thinking: it fades in rather than jumping. */
+.cd-process-title.is-titled { animation: cd-process-titled var(--k-t-state) ease-out both; }
+@keyframes cd-process-titled { from { opacity: 0; filter: blur(2px); } to { opacity: 1; filter: none; } }
 @keyframes cd-process-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .cd-process-facts { flex: none; color: var(--k-faint); white-space: nowrap; }
 .cd-process-steps { display: grid; gap: 10px; margin: 6px 0 4px 7px; padding: 4px 0 4px 18px; border-left: 1.5px solid var(--k-outline-variant); animation: cd-now-in var(--k-t-state) ease-out both; }
@@ -2078,4 +2081,4 @@ details.cd-process > summary::-webkit-details-marker { display: none; }
 .cd-process-call .call { background: var(--k-container-low); border-radius: var(--k-r-l); }
 .cd-process-end { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--k-faint); }
 .cd-process-end svg.i { width: 15px; height: 15px; }
-@media (prefers-reduced-motion: reduce) { .cd-process-title.is-live { animation: none; color: var(--k-on-surface-variant); background: none; } }
+@media (prefers-reduced-motion: reduce) { .cd-process-title.is-titled { animation: none; } .cd-process-title.is-live { animation: none; color: var(--k-on-surface-variant); background: none; } }

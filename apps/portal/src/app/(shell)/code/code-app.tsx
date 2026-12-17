@@ -3372,11 +3372,26 @@ function Process({ item, live }: { item: Extract<Item, { type: "tools" }>; live:
   /* Nothing thought aloud: a developer sees the calls as before. */
   if (!thoughts.length && (developer || card)) return <ToolGroup tools={item.tools} live={live} />;
   const steps = card ? thoughts : item.steps;
-  const block = <ThoughtProcess steps={steps} tools={card ? [] : item.tools} live={live} took={item.start !== undefined && item.end !== undefined ? item.end - item.start : undefined} developer={developer} titled={item.title} />;
+  const block = <ThoughtProcess steps={steps} tools={card ? [] : item.tools} live={live} took={item.start !== undefined && item.end !== undefined ? item.end - item.start : undefined} ended={item.end} developer={developer} titled={item.title} />;
   return card ? <>{block}<ToolGroup tools={item.tools} live={live} /></> : block;
 }
 
-function ThoughtProcess({ steps, tools, live, took, developer, titled }: { steps: Step[]; tools: Tool[]; live: boolean; took?: number; developer: boolean; titled?: string }) {
+/** How long a finished stretch waits on its title from Haiku (a second or two) before it settles for words of its own. */
+const titleWait = 12_000;
+
+function ThoughtProcess({ steps, tools, live, took, ended, developer, titled }: { steps: Step[]; tools: Tool[]; live: boolean; took?: number; ended?: number; developer: boolean; titled?: string }) {
+  /* Just ended and not titled yet: it keeps saying Thinking until the title lands, so the line changes once. */
+  /* Only a stretch that thought, or took more than one step, is titled (lib/code/index.ts). One that ended long before
+     this page opened never will be now; one that ends while you watch waits for its title, then gives up. */
+  const gets = steps.some((s) => s.kind === "thought") || tools.length > 1;
+  const [stale] = useState(() => !live && (ended === undefined || Date.now() - ended >= titleWait));
+  const [gaveUp, setGaveUp] = useState(false);
+  const awaiting = gets && !titled && !stale && !gaveUp;
+  useEffect(() => {
+    if (!awaiting || live || ended === undefined) return;
+    const timer = setTimeout(() => setGaveUp(true), Math.max(0, titleWait - (Date.now() - ended)));
+    return () => clearTimeout(timer);
+  }, [awaiting, live, ended]);
   const [open, setOpen] = useState(false);
   const thoughts = steps.filter((s): s is Extract<Step, { kind: "thought" }> => s.kind === "thought");
   const pending = live && (tools.some((t) => !t.result) || !steps.length);
@@ -3384,14 +3399,15 @@ function ThoughtProcess({ steps, tools, live, took, developer, titled }: { steps
   /* Live, one line for what it's doing right now: the step under way, or what it's thinking. Done, the line Haiku gave the
      stretch, until then what it first set out to think about, or the one step it took. Never a pile of tools. */
   const now = steps.at(-1);
+  const waiting = !live && !titled && awaiting;
   const title = live
-    ? now?.kind === "tool" ? stepLine(now.tool, false) : now ? thoughtTitle(now.text) : "Thinking"
-    : titled ?? (thoughts.length ? thoughtTitle(thoughts[0].text) : tools.length === 1 ? stepLine(tools[0], true) : `Took ${tools.length} steps`);
+    ? now?.kind === "tool" ? stepLine(now.tool, false) : "Thinking"
+    : titled ?? (waiting ? "Thinking" : thoughts.length ? thoughtTitle(thoughts[0].text) : tools.length === 1 ? stepLine(tools[0], true) : `Took ${tools.length} steps`);
   const facts = [!live && took !== undefined && took >= 1000 ? tookWords(took) : null].filter(Boolean);
   return <details className={cx("cd-process", live && "is-live")} open={open} onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}>
     <summary className="cd-process-head">
-      {pending || live ? <InkLoader tone="plain" label="Thinking" className="cd-morph" /> : <Icon name="spark" />}
-      <span className={cx("cd-process-title", live && "is-live")}>{title || "Thought process"}</span>
+      {pending || live || waiting ? <InkLoader tone="plain" label="Thinking" className="cd-morph" /> : <Icon name="spark" />}
+      <span key={title} className={cx("cd-process-title", (live || waiting) && "is-live", titled && !stale && "is-titled")}>{title || "Thought process"}</span>
       {facts.length ? <span className="cd-process-facts">{facts.join(" · ")}</span> : null}
       <ProPrice usd={priceOf(tools)} />
       {failed ? <span className="cd-word">{failed} failed</span> : null}
@@ -3425,7 +3441,7 @@ function ThinkingNow({ text }: { text: string }) {
   return <details className="cd-process is-live" open={open} onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}>
     <summary className="cd-process-head">
       <InkLoader tone="plain" label="Thinking" className="cd-morph" />
-      <span className="cd-process-title is-live">{thoughtTitle(text) || "Thinking"}</span>
+      <span className="cd-process-title is-live">Thinking</span>
       <span className="chev" aria-hidden="true" />
     </summary>
     {open ? <div className="cd-process-steps"><div className="cd-process-thought"><Markdown text={text} streaming /></div></div> : null}
