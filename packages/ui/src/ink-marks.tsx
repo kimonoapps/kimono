@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { blotPath, brushAttributes, inkFilters, inkRandom, inkMix, petalSvg, ringPath, washGradient, paint, INK_PAPER } from "./ink";
+import { blotPath, brushAttributes, inkBrushD, inkFilters, inkRandom, inkMix, petalPathInk, petalSvg, ringPath, washGradient, paint, INK_PAPER, type InkPoint } from "./ink";
 import { cx } from "./cx";
 
 /* Seeds from a string, so the same thing is drawn the same way on the server and in the browser. */
@@ -52,6 +52,39 @@ export function InkPortraitFrame({ seed, tint = "var(--k-suo)", weight = 3, chil
       + `<circle cx="50" cy="50" r="46" fill="url(#pw-${unique})" filter="url(#ink-wash-${unique})"></circle>`
       + `<path d="${ring}" fill="none" ${paint("stroke", "var(--k-plum)")} stroke-width="${weight}" stroke-linecap="round" opacity=".85" filter="url(#ink-brush-${unique})"></path>` }}/>
     {children}
+  </span>;
+}
+
+/** Points along an arc round (cx, cy), from angle a0 to a1 (radians, y down). */
+function arcPoints(cx: number, cy: number, r: number, a0: number, a1: number, n = 14): InkPoint[] {
+  return Array.from({ length: n + 1 }, (_, k) => { const t = a0 + (a1 - a0) * k / n; return [cx + r * Math.cos(t), cy + r * Math.sin(t)] as InkPoint; });
+}
+
+/**
+ * A sad face in ink and wash, for something that's gone or can't open: a
+ * washed disc in an open brush ring, brows lifted at the middle, eyes cast
+ * down, a frown, and one petal fallen beside it.
+ */
+export function InkSadFace({ seed = "sad", tint = "var(--k-suo)", className }: { seed?: string; tint?: string; className?: string }) {
+  const unique = useId().replaceAll(":", "");
+  const random = inkRandom(seedOf(seed));
+  const ring = ringPath(random, 44, .3 + random() * .25);
+  const ink = (points: InkPoint[], width: number) => `<path d="${inkBrushD(points, random, width, { lift: null, swell: .3, tip: .25 })}" ${paint("fill", "var(--k-plum)")} opacity=".88" filter="url(#ink-fine-${unique})"></path>`;
+  const petal = petalPathInk(random);
+  return <span className={cx("k-ink-sad", className)} role="img" aria-label="Sad face">
+    <svg viewBox="0 0 120 120" aria-hidden="true" dangerouslySetInnerHTML={{ __html: `<defs>${inkFilters(unique, 13)}${washGradient(`sw-${unique}`, inkMix(tint, INK_PAPER, .84), inkMix(tint, INK_PAPER, .6), inkMix(tint, INK_PAPER, .34), "62%", INK_PAPER)}${washGradient(`sp-${unique}`, inkMix("#c75f78", "#ffffff", .78), inkMix("#c75f78", "#ffffff", .5), inkMix("#c75f78", "#ffffff", .15), "80%")}</defs>`
+      + `<g transform="translate(6 4)">`
+      + `<circle cx="50" cy="50" r="42" fill="url(#sw-${unique})" filter="url(#ink-wash-${unique})"></circle>`
+      + `<path d="${ring}" fill="none" ${paint("stroke", "var(--k-plum)")} stroke-width="3.2" stroke-linecap="round" opacity=".85" filter="url(#ink-brush-${unique})"></path>`
+      /* Brows: lifted where they meet. */
+      + ink([[27, 36], [33, 34.5], [40, 31]], 2.6) + ink([[60, 31], [67, 34.5], [73, 36]], 2.6)
+      /* Eyes cast down: two small closed arcs. */
+      + ink(arcPoints(35, 42, 5.5, Math.PI * .15, Math.PI * .85, 8), 2.4) + ink(arcPoints(65, 42, 5.5, Math.PI * .15, Math.PI * .85, 8), 2.4)
+      /* The frown. */
+      + ink(arcPoints(50, 76, 13, Math.PI * 1.2, Math.PI * 1.8), 3)
+      + `</g>`
+      /* One petal, fallen. */
+      + `<g transform="translate(104 108) rotate(112) scale(.24) translate(-50 -50)"><path d="${petal}" fill="url(#sp-${unique})" filter="url(#ink-wash-${unique})"></path><path d="${petal}" ${brushAttributes(random, unique, 2.6, "#c75f78")}></path></g>` }}/>
   </span>;
 }
 

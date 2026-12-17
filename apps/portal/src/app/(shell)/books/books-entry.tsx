@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { AppIdentity } from "@kimono/ui";
+import { InkSadFace, type AppIdentity } from "@kimono/ui";
 import type { Home } from "./api";
 import { BooksApp } from "./books-app";
 import { shutDownNote } from "@/lib/app-categories";
@@ -15,7 +15,7 @@ export function BooksEntry(props: { app: AppIdentity; you: { username: string; n
 }
 
 export function BooksShut() {
-  return <div className="kb"><div className="kb-empty" style={{ minHeight: "100vh", alignContent: "center" }}><p>{shutDownNote}</p></div></div>;
+  return <div className="kb"><div className="kb-empty" style={{ minHeight: "100vh", alignContent: "center" }}><InkSadFace seed="books" /><p style={{ maxWidth: "34ch" }}>{shutDownNote}</p></div></div>;
 }
 
 export function BooksOff() {

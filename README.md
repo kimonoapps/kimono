@@ -13,6 +13,11 @@ where the application supports it.
 - `packages/app-sdk` — the platform contract used by Kimono applications
 - `docs/decisions` — architectural decisions and their tradeoffs
 - `infra/compose` — local infrastructure as it is introduced
+- `apps/compose` — the phone, TV and desktop apps (Compose Multiplatform)
+
+The Windows tray app (backups, Kimono Drive in Explorer, big uploads) is its own
+repository, [kimonoapps/windows](https://github.com/kimonoapps/windows); its README
+says how to build it.
 
 ## Local development
 
