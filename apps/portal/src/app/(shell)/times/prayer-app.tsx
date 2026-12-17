@@ -19,7 +19,7 @@ const readPrefs = (): Prefs => { try { return { ...defaults, ...JSON.parse(local
 const savePrefs = (p: Prefs) => { try { localStorage.setItem("kimono-prayer", JSON.stringify(p)); } catch { /* private window */ } };
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
-const kindLabel = { mawaqit: "Mawaqit", masjidbox: "MasjidBox", calculated: "Calculated" } as const;
+const kindLabel = { mawaqit: "Mawaqit", masjidbox: "Masjidbox", calculated: "Calculated" } as const;
 const kinds = ["mawaqit", "masjidbox", "calculated"] as const;
 /** Where a place's times come from, said plainly beside its name. */
 const Source = ({ kind }: { kind: Place["kind"] }) => <Chip className="kp-source">{kindLabel[kind]}</Chip>;
@@ -92,6 +92,7 @@ export function PrayerApp({ app, mine: arrived }: { app: AppIdentity; mine: Mine
               <span className="kp-jumua-times">{view.jumua.map((t) => <span key={t} className="kp-time">{fmt(t, prefs.hour12)}</span>)}</span>
             </div> : null}
             {later ? <p className="kp-later">{prefs.hour12 ? twelve(later) : later}</p> : null}
+            {mine.place.kind === "masjidbox" ? <Attribution place={mine.place} /> : null}
           </section>
           <Night view={view} hour12={prefs.hour12} />
           {mine.better?.length ? <Better key={mine.place.id} place={mine.place} better={mine.better} accent={app.accent} onChosen={chosen} /> : null}
@@ -414,6 +415,32 @@ function Settings({ prefs, change, accent, onClose }: { prefs: Prefs; change: (p
   </Sheet>;
 }
 
+/* ───── Masjidbox's terms: where the times come from, and the ways to fix them ───── */
+
+/** Beside a Masjidbox masjid's times: who provides them, Report an error, and Claim this masjid when it isn't managed yet. */
+function Attribution({ place }: { place: Place }) {
+  const report = place.links?.report, claim = place.links?.claim;
+  return <p className="kp-attribution">
+    Prayer times provided by <a href="https://masjidbox.com" target="_blank" rel="noopener">Masjidbox</a>
+    {report ? <> · <a href={report} target="_blank" rel="noopener">Report an error</a></> : null}
+    {claim ? <> · <a href={claim} target="_blank" rel="noopener">Claim this masjid</a></> : null}
+  </p>;
+}
+
+/** Masjidbox's page for adding a missing mosque. Its link is short-lived, so it's asked for on the tap; the tab opens first, so no popup blocker stops it. */
+function AddMosque({ onProblem }: { onProblem: (message: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const add = () => {
+    const tab = window.open("", "_blank");
+    setBusy(true);
+    call<{ url: string }>("/add-mosque")
+      .then(({ url }) => { if (tab) tab.location.href = url; else window.location.href = url; })
+      .catch((e: Error) => { tab?.close(); onProblem(e.message); })
+      .finally(() => setBusy(false));
+  };
+  return <Seal compact tone="quiet" busy={busy} onClick={add}>Add your mosque</Seal>;
+}
+
 /* ───── choosing a place ───── */
 
 function Picker({ mine, accent, onClose, onChosen }: { mine: Mine; accent: string; onClose: () => void; onChosen: (m: Mine) => void }) {
@@ -472,7 +499,10 @@ function Picker({ mine, accent, onClose, onChosen }: { mine: Mine; accent: strin
     </div>
     {problem ? <p className="kp-note">{problem}</p> : null}
     {slow && !problem ? <p className="kp-note">Sorry, this can take some time…</p> : null}
-    {found && !found.length ? <p className="kp-note">Not added here yet. Paste its Mawaqit or MasjidBox link.</p> : null}
+    {found && !found.length ? <div className="kp-none">
+      <p className="kp-note">Not found. Paste its Mawaqit or Masjidbox link, or add it.</p>
+      <AddMosque onProblem={setProblem} />
+    </div> : null}
     {!found && mine.better?.length ? <>
       <h3 className="kp-h">With iqama</h3>
       <ul className="kp-results">{mine.better.map(row)}</ul>
@@ -491,7 +521,10 @@ function Picker({ mine, accent, onClose, onChosen }: { mine: Mine; accent: strin
       <h3 className="kp-h">Nearby</h3>
       <ul className="kp-results">{around.filter((p) => !mine.recent.some((r) => r.id === p.id)).map(row)}</ul>
     </> : null}
-    {found?.length || (!found && around?.length) ? <p className="kp-credit">Mosques from © OpenStreetMap</p> : null}
+    {found && !found.length ? null : <div className="kp-foot">
+      {found?.length || (!found && around?.length) ? <p className="kp-credit">Mosques from © OpenStreetMap{[...(found ?? around ?? [])].some((p) => p.kind === "masjidbox") ? " · Masjid data provided by Masjidbox" : ""}</p> : null}
+      <AddMosque onProblem={setProblem} />
+    </div>}
   </Sheet>;
 }
 

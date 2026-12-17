@@ -848,7 +848,7 @@ private fun SlowNote() {
 }
 
 private val sourceKinds = listOf("mawaqit", "masjidbox", "calculated")
-private fun sourceName(kind: String) = when (kind) { "mawaqit" -> "Mawaqit"; "masjidbox" -> "MasjidBox"; else -> "Calculated" }
+private fun sourceName(kind: String) = when (kind) { "mawaqit" -> "Mawaqit"; "masjidbox" -> "Masjidbox"; else -> "Calculated" }
 
 /** Where a place's times come from, said plainly beside its name: Kata's chip, a word on the highest container. */
 @Composable

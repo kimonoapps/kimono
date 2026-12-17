@@ -208,3 +208,7 @@
 .kp .kp-spin{flex:none;width:22px;height:22px}
 .kp .kp-spin-page{width:44px;height:44px}
 .kp .kp-credit{font-size:12px;color:var(--k-on-surface-variant);opacity:.8;padding:4px 8px 0}
+/* Masjidbox's line by its times, and the way to add a mosque under every list. */
+.kp .kp-attribution{font-size:13px;line-height:1.5;color:var(--k-on-surface-variant);padding:12px 8px 0}
+.kp .kp-attribution a{color:var(--k-on-surface);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent)}
+.kp .kp-foot,.kp .kp-none{display:grid;gap:10px;justify-items:start}
