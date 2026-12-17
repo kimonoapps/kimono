@@ -26,7 +26,7 @@
 .kw button:focus-visible,.kw a:focus-visible,.kw input:focus-visible,.kw select:focus-visible{outline:2px solid var(--k-suo-deep);outline-offset:2px;border-radius:var(--k-r-s)}
 .kw a{color:inherit;text-decoration:none}
 .kw svg{display:block}
-.kw .kw-ic{width:24px;height:24px;fill:currentColor;flex:none}
+.kw .kw-ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .kw img{display:block;max-width:none}
 .kw .kw-mincho{font-family:var(--k-face-headline)}
 
