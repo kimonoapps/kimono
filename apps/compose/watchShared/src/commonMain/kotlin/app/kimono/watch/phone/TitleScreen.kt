@@ -124,7 +124,7 @@ fun TitleScreen(vm: TitleViewModel, go: Go, top: Int?, onClose: () -> Unit, down
             }
             if (page == null) {
                 item { Column(Modifier.padding(horizontal = gutter)) { Skeleton(Modifier.fillMaxWidth(0.4f).height(14.dp)); repeat(4) { Spacer(Modifier.height(10.dp)); Skeleton(Modifier.fillMaxWidth().height(96.dp)) } } }
-                state.problem?.let { item { Text(it, style = ui(15, color = Night.fg3), modifier = Modifier.padding(gutter)) } }
+                state.problem?.let { item { Column(Modifier.padding(gutter), verticalArrangement = Arrangement.spacedBy(14.dp)) { Text(it, style = ui(15, color = Night.fg3)); app.kimono.watch.ui.SendDebugInfo("title") } } }
             } else {
                 item("head") { Head(page, vm, go, top, dl, downloads, wide, gutter, playFocus) }
                 item("tabs") {

@@ -1006,14 +1006,16 @@ private fun Loading(state: app.kimono.watch.ui.PlayerState, vm: PlayerViewModel,
     /* Over the play button row and everything else on the player (zIndex 3–4), never under it. */
     Box(Modifier.fillMaxSize().zIndex(4.5f).background(Color.Black)) {
         Img(ep?.still ?: page?.title?.backdropLarge ?: page?.title?.backdrop, Modifier.fillMaxSize().blur(24.dp).alpha(.35f))
-        if (state.problem == null) {
-            Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (state.problem == null) BoxWithConstraints(Modifier.fillMaxSize()) {
+            /* A phone held sideways is short: a smaller title and ring, and what's left scrolls rather than falls off. */
+            val short = maxHeight < 480.dp
+            Column(Modifier.align(Alignment.Center).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 24.dp, vertical = if (short) 12.dp else 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (short) 8.dp else 12.dp)) {
                 if (page != null) {
-                    Logo(page.title.name, page.title.logo, 34, Modifier.widthIn(max = 420.dp), center = true, maxHeight = 84.dp)
+                    Logo(page.title.name, page.title.logo, if (short) 24 else 34, Modifier.widthIn(max = 420.dp), center = true, maxHeight = if (short) 48.dp else 84.dp)
                     if (!state.isFilm) Text(state.label + (ep?.let { " · ${it.name}" } ?: ""), style = ui(15, color = Night.fg2))
                 }
-                Spacer(Modifier.size(8.dp))
-                InkRing(ring, size = 96.dp)
+                if (!short) Spacer(Modifier.size(8.dp))
+                InkRing(ring, size = if (short) 64.dp else 96.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     listOf("Find", "Choose", "Buffer").forEachIndexed { i, word ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
