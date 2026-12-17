@@ -131,6 +131,8 @@ fun ProfilesScreen(accounts: Accounts, tv: Boolean, onChosen: (Profile) -> Unit,
                 }
             }
             problem?.let { Text(it, style = ui(14, color = Night.blush), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 24.dp)) }
+            /* Kimono not answering, not a refusal: a way to tell the admins. */
+            if (problem?.contains("isn't answering") == true) SendDebugInfo("profiles", Modifier.padding(top = 14.dp))
         }
         confirm?.let { p ->
             Dialog(onDismiss = { confirm = null }) {
@@ -229,6 +231,7 @@ fun SignInScreen(accounts: Accounts, tv: Boolean, server: String?, qr: (String) 
                 Field(password, { password = it }, "Password", KeyboardType.Password, secret = true, done = ::go)
             }
             problem?.let { Text(it, style = ui(14, color = Night.blush), textAlign = TextAlign.Center) }
+            if (problem?.contains("isn't answering") == true) SendDebugInfo("sign-in", server = if (custom) address.takeIf { it.isNotBlank() }?.let { if (it.contains("://")) it else "https://$it" } else DEFAULT_SERVER)
             Box(contentAlignment = Alignment.Center) {
                 PaperButton(if (working) "" else "Continue", null, ::go, Modifier.fillMaxWidth(), height = 52.dp)
                 if (working) InkLoader(size = 28.dp, color = Night.ink)

@@ -189,7 +189,7 @@ fun FriendsPage(go: Go) {
         }
         val p = m.page
         when {
-            p == null && m.problem != null -> item { Text(m.problem!!, style = ui(15, color = Night.fg3), modifier = Modifier.padding(vertical = 24.dp)) }
+            p == null && m.problem != null -> item { Column(Modifier.padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { Text(m.problem!!, style = ui(15, color = Night.fg3)); app.kimono.watch.ui.SendDebugInfo("friends") } }
             p == null -> items(3) { Skeleton(Modifier.fillMaxWidth().size(Dp.Unspecified, 96.dp), RoundedCornerShape(14.dp)) }
             else -> {
                 if (p.asked.isNotEmpty()) {
