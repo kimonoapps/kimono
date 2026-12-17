@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AppLockup, InkBlot, InkCard, Joint, MorphLoader, Seal, blotPath, inkBrushD, inkFilters, inkRandom, ringPath, type AppIdentity, type InkPoint } from "@kimono/ui";
+import { AppLockup, Chip, InkBlot, InkCard, Joint, MorphLoader, Seal, blotPath, inkBrushD, inkFilters, inkRandom, ringPath, type AppIdentity, type InkPoint } from "@kimono/ui";
 import { useTabTitle } from "@/components/tab-title";
 import { build, clock, detail, nextSummary, remaining, rows, stateOf, title, type Mine, type Place, type Prayer, type TitleMode, type View } from "./schedule";
 
@@ -20,6 +20,9 @@ const savePrefs = (p: Prefs) => { try { localStorage.setItem("kimono-prayer", JS
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 const kindLabel = { mawaqit: "Mawaqit", masjidbox: "MasjidBox", calculated: "Calculated" } as const;
+const kinds = ["mawaqit", "masjidbox", "calculated"] as const;
+/** Where a place's times come from, said plainly beside its name. */
+const Source = ({ kind }: { kind: Place["kind"] }) => <Chip className="kp-source">{kindLabel[kind]}</Chip>;
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api/v1/prayer${path}`, { ...init, headers: { "content-type": "application/json", ...init?.headers }, cache: "no-store" });
@@ -174,7 +177,7 @@ function Sky({ view, place, mode, hour12, onPlace }: { view: View; place: Place;
   const islamic = hijri(view);
   return <section className={cx("kp-sky", `kp-${skyPhase(view)}`)} aria-label={line}>
     <div className="kp-hero">
-      <button type="button" className="kp-place" onClick={onPlace}><span>{place.name}</span><Line d="m7 10 5 5 5-5" /></button>
+      <button type="button" className="kp-place" onClick={onPlace} aria-label={`${place.name}, times from ${kindLabel[place.kind]}. Change mosque`}><span>{place.name}</span><small className="kp-place-source">{kindLabel[place.kind]}</small><Line d="m7 10 5 5 5-5" /></button>
       <p className="kp-date">
         <span>{new Intl.DateTimeFormat("en-GB", { timeZone: view.timezone, weekday: "long", day: "numeric", month: "long" }).format(new Date(view.now))}</span>
         {islamic ? <span>{islamic}</span> : null}
@@ -416,6 +419,8 @@ function Settings({ prefs, change, accent, onClose }: { prefs: Prefs; change: (p
 function Picker({ mine, accent, onClose, onChosen }: { mine: Mine; accent: string; onClose: () => void; onChosen: (m: Mine) => void }) {
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Place[] | null>(null);
+  /* Found from where you are: shown by where the times come from, calculated last. */
+  const [fromHere, setFromHere] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   /* A search still going after a couple of seconds says so. */
   const [slowFor, setSlowFor] = useState<string | null>(null);
@@ -425,8 +430,8 @@ function Picker({ mine, accent, onClose, onChosen }: { mine: Mine; accent: strin
   const [problem, setProblem] = useState<string | null>(null);
 
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const look = (params: string) => {
-    setBusy("search"); setProblem(null); setSlowFor(null);
+  const look = (params: string, here = false) => {
+    setBusy("search"); setFromHere(here); setProblem(null); setSlowFor(null);
     call<{ places: Place[] }>(`/search?${params}`).then((r) => setFound(r.places)).catch((e: Error) => setProblem(e.message)).finally(() => setBusy(null));
   };
   const submit = (e: React.FormEvent) => { e.preventDefault(); if (q.trim()) look(`q=${encodeURIComponent(q.trim())}&tz=${encodeURIComponent(tz)}`); };
@@ -434,7 +439,7 @@ function Picker({ mine, accent, onClose, onChosen }: { mine: Mine; accent: strin
     if (!navigator.geolocation) { setProblem("This browser can't tell where you are."); return; }
     setBusy("here"); setProblem(null); setSlowFor(null);
     navigator.geolocation.getCurrentPosition(
-      (pos) => look(`lat=${pos.coords.latitude.toFixed(4)}&lon=${pos.coords.longitude.toFixed(4)}&tz=${encodeURIComponent(tz)}`),
+      (pos) => look(`lat=${pos.coords.latitude.toFixed(4)}&lon=${pos.coords.longitude.toFixed(4)}&tz=${encodeURIComponent(tz)}`, true),
       () => { setBusy(null); setProblem("Location is off for this site."); },
       { maximumAge: 10 * 60_000, timeout: 15_000 },
     );
@@ -452,7 +457,7 @@ function Picker({ mine, accent, onClose, onChosen }: { mine: Mine; accent: strin
   const row = (p: Place) => { const on = mine.place?.id === p.id; return <li key={p.id}>
     <button type="button" className={cx("kp-result", on && "kp-on")} onClick={() => pick(p)} disabled={busy !== null}>
       <InkBlot seed={p.id} tint={p.kind === "calculated" ? "#d9a441" : accent} className="kp-blot"><Line d={p.kind === "calculated" ? glyphs.pin : glyphs.dome} /></InkBlot> {/* kata: art */}
-      <span className="kp-result-text"><b>{p.name}</b><small>{[km(p), p.detail, kindLabel[p.kind]].filter(Boolean).join(" · ")}</small></span>
+      <span className="kp-result-text"><span className="kp-result-name"><b>{p.name}</b><Source kind={p.kind} /></span><small>{[km(p), p.detail].filter(Boolean).join(" · ")}</small></span>
       {busy === p.id ? <MorphLoader tone="plain" label="Choosing" className="kp-spin" /> : on ? <Line d={glyphs.check} /> : null}
     </button>
   </li>; };
@@ -472,7 +477,13 @@ function Picker({ mine, accent, onClose, onChosen }: { mine: Mine; accent: strin
       <h3 className="kp-h">With iqama</h3>
       <ul className="kp-results">{mine.better.map(row)}</ul>
     </> : null}
-    {list.length ? <>
+    {found && fromHere ? kinds.map((kind) => {
+      const these = found.filter((p) => p.kind === kind);
+      return these.length ? <section key={kind} className="kp-by-source" aria-label={`Times from ${kindLabel[kind]}`}>
+        <h3 className="kp-h">{kind === "calculated" ? "Calculated" : `From ${kindLabel[kind]}`}</h3>
+        <ul className="kp-results">{these.map(row)}</ul>
+      </section> : null;
+    }) : list.length ? <>
       {!found ? <h3 className="kp-h">Recent</h3> : null}
       <ul className="kp-results">{(found ? list : list.filter((r) => !mine.better?.some((b) => b.id === r.id))).map(row)}</ul>
     </> : null}
@@ -505,7 +516,7 @@ function Better({ place, better, accent, onChosen }: { place: Place; better: Pla
     <ul className="kp-results">{better.map((p) => <li key={p.id}>
       <button type="button" className="kp-result" onClick={() => pick(p)} disabled={busy !== null}>
         <InkBlot seed={p.id} tint={accent} className="kp-blot"><Line d={glyphs.dome} /></InkBlot>
-        <span className="kp-result-text"><b>{p.name}</b><small>{[p.detail, kindLabel[p.kind]].filter(Boolean).join(" · ")}</small></span>
+        <span className="kp-result-text"><span className="kp-result-name"><b>{p.name}</b><Source kind={p.kind} /></span><small>{p.detail ?? ""}</small></span>
         {busy === p.id ? <MorphLoader tone="plain" label="Choosing" className="kp-spin" /> : null}
       </button>
     </li>)}</ul>

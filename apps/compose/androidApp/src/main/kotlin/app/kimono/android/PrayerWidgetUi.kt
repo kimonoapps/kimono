@@ -96,6 +96,17 @@ data class WidgetOptions(
 ) {
     val scale get() = when (text) { "s" -> .86f; "l" -> 1.18f; else -> 1f }
 
+    /** Into a widget's own state, where [of] reads them back. */
+    fun writeTo(prefs: androidx.datastore.preferences.core.MutablePreferences) {
+        prefs[WidgetKeys.mode] = if (mode == TitleMode.TimeLeft) "left" else "next"
+        prefs[WidgetKeys.iqama] = iqama
+        prefs[WidgetKeys.night] = night
+        prefs[WidgetKeys.theme] = theme
+        prefs[WidgetKeys.accent] = accent
+        prefs[WidgetKeys.opacity] = opacity
+        prefs[WidgetKeys.text] = text
+    }
+
     companion object {
         fun of(prefs: Preferences) = WidgetOptions(
             mode = if (prefs[WidgetKeys.mode] == "left") TitleMode.TimeLeft else TitleMode.NextPrayer,

@@ -359,6 +359,7 @@ private fun SkyCard(view: ScheduleView, place: PrayerPlace?, mode: TitleMode, h2
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(place.name, style = MaterialTheme.typography.titleSmall, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(sourceName(place.kind), style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = .6f), maxLines = 1, modifier = Modifier.padding(start = 2.dp))
                 Glyph(Glyphs.down, ink, 20.dp, 2f)
             }
             Text(dateLine(view), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ink.copy(alpha = .72f), modifier = Modifier.padding(top = 14.dp))
@@ -752,6 +753,8 @@ private fun PlaceSheet(prayers: Prayers, platform: Platform, mine: PrayerMine?, 
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     var found by remember { mutableStateOf<List<PrayerPlace>?>(null) }
+    /* Found from where you are: shown by where the times come from, calculated last. */
+    var fromHere by remember { mutableStateOf(false) }
     var looking by remember { mutableStateOf(false) }
     var locating by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
@@ -764,7 +767,7 @@ private fun PlaceSheet(prayers: Prayers, platform: Platform, mine: PrayerMine?, 
         if (q.length < 2) { if (!locating) found = null; return@LaunchedEffect }
         delay(400)
         looking = true
-        try { found = prayers.search(q); problem = null } catch (p: KimonoProblem) { problem = p.message }
+        try { found = prayers.search(q); fromHere = false; problem = null } catch (p: KimonoProblem) { problem = p.message }
         looking = false
     }
     fun pick(place: PrayerPlace) {
@@ -795,7 +798,7 @@ private fun PlaceSheet(prayers: Prayers, platform: Platform, mine: PrayerMine?, 
                     try {
                         val at = platform.whereAmI()
                         if (at == null) problem = "Your phone didn't say where you are."
-                        else { query = ""; found = prayers.near(at.lat, at.lon, TimeZone.currentSystemDefault().id) }
+                        else { query = ""; found = prayers.near(at.lat, at.lon, TimeZone.currentSystemDefault().id); fromHere = true }
                     } catch (p: KimonoProblem) { problem = p.message }
                     locating = false
                 }
@@ -805,7 +808,13 @@ private fun PlaceSheet(prayers: Prayers, platform: Platform, mine: PrayerMine?, 
             val list = found
             if (list != null) {
                 if (list.isEmpty() && !looking) Text("Not added here yet. Paste its Mawaqit or MasjidBox link.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                PlaceList(list, mine?.place?.id, picking, ::pick)
+                if (fromHere) sourceKinds.forEach { kind ->
+                    val these = list.filter { it.kind == kind }
+                    if (these.isNotEmpty()) {
+                        Text(if (kind == "calculated") "Calculated" else "From ${sourceName(kind)}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp))
+                        PlaceList(these, mine?.place?.id, picking, ::pick)
+                    }
+                } else PlaceList(list, mine?.place?.id, picking, ::pick)
                 if (list.isNotEmpty()) Text("Mosques from © OpenStreetMap", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 /* A mosque picked from the map, when one of the same name keeps its own times. */
@@ -838,6 +847,16 @@ private fun SlowNote() {
     if (shown) Text("Sorry, this can take some time…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
+private val sourceKinds = listOf("mawaqit", "masjidbox", "calculated")
+private fun sourceName(kind: String) = when (kind) { "mawaqit" -> "Mawaqit"; "masjidbox" -> "MasjidBox"; else -> "Calculated" }
+
+/** Where a place's times come from, said plainly beside its name: Kata's chip, a word on the highest container. */
+@Composable
+private fun SourceTag(kind: String) {
+    Text(sourceName(kind), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(horizontal = 8.dp, vertical = 3.dp))
+}
+
 private fun distanceLabel(km: Double): String =
     if (km < 1) "${(kotlin.math.round(km * 1000 / 50) * 50).toInt()} m"
     else if (km < 10) "${kotlin.math.round(km * 10) / 10} km" else "${kotlin.math.round(km).toInt()} km"
@@ -853,7 +872,10 @@ private fun PlaceList(places: List<PrayerPlace>, chosen: String?, picking: Strin
                         Icon(kimonoIcon(if (place.kind == "calculated") "globe" else "lk-pin"), null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(18.dp))
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(place.name, style = MaterialTheme.typography.bodyLarge, fontWeight = if (place.id == chosen) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(place.name, style = MaterialTheme.typography.bodyLarge, fontWeight = if (place.id == chosen) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            SourceTag(place.kind)
+                        }
                         listOfNotNull(place.away?.let(::distanceLabel), place.detail).joinToString(" · ").takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                     when {
