@@ -15,6 +15,10 @@ export const newApps = ["kimono-music"];
 /** Apps still in beta: their tiles say so. */
 export const betaApps = ["kimono-books", "kimono-music", "kimono-prayer"];
 
+/** Apps shut down for now: their tiles and rail stops are greyed out, and opening one shows why. */
+export const shutDownApps = ["kimono-books"];
+export const shutDownNote = "The tools this app uses have been shut down, so it's no longer accessible until a fix is provided.";
+
 export type AppCategory = { id: string; label: string; apps: string[] };
 
 export const appCategories: AppCategory[] = [
