@@ -19,7 +19,9 @@ export type CodeEvent =
   | { kind: "text"; text: string }
   /** What it thought before what follows: the summary of its thinking, shown as its thought process. */
   | { kind: "thought"; text: string }
-  | { kind: "tool"; id: string; name: string; label: string; detail?: string; change?: string; /** A person's own app it used through Composio, by toolkit slug ("gmail"). */ app?: string; /** The Drive space it worked in, when it touched /files/<space>. */ space?: string; /** It ran on one of Composio's own accounts: a Pro Tool, charged to the person's allowance. */ pro?: boolean; /** The Composio tools it ran ("HIGGSFIELD_GENERATE_VIDEO"), to find what each cost. */ tools?: string[]; /** A kimono-progress call: the steps of a long piece of work show as one card with a bar. */ progress?: ToolProgress }
+  /** A short line for a stretch of its thought process (what it thought and the tools it used between two things it said), from Haiku once the stretch ends. [seq] is the stretch's first event. */
+  | { kind: "process-title"; seq: number; title: string }
+  | { kind: "tool"; id: string; name: string; label: string; detail?: string; /** What it said this step does, in its own words (a command's description): how the step reads to the person. */ said?: string; change?: string; /** A person's own app it used through Composio, by toolkit slug ("gmail"). */ app?: string; /** The Drive space it worked in, when it touched /files/<space>. */ space?: string; /** It ran on one of Composio's own accounts: a Pro Tool, charged to the person's allowance. */ pro?: boolean; /** The Composio tools it ran ("HIGGSFIELD_GENERATE_VIDEO"), to find what each cost. */ tools?: string[]; /** A kimono-progress call: the steps of a long piece of work show as one card with a bar. */ progress?: ToolProgress }
   | { kind: "tool-result"; id: string; ok: boolean; output: string }
   /**
    * How a long piece of work stands, as Kimono read it from the sandbox (ProgressCard) while it ran: [id] is
@@ -207,12 +209,14 @@ function quoted(text: string): { text: string; after: string } | undefined {
   return undefined;
 }
 
-function toolLabel(name: string, input: Record<string, unknown>): { label: string; detail?: string; change?: string; app?: string; space?: string; tools?: string[] } {
+function toolLabel(name: string, input: Record<string, unknown>): { label: string; detail?: string; said?: string; change?: string; app?: string; space?: string; tools?: string[] } {
   if (name.startsWith("mcp__composio__")) return composioLabel(name.slice("mcp__composio__".length), input);
   const change = toolChange(name, input);
   const named = toolName(name, input);
   const space = spaceOf(JSON.stringify(input));
-  return { ...named, ...(change ? { change } : {}), ...(space ? { space } : {}) };
+  /* Claude Code asks the agent to say what each command (and each helper) is for, in a few words: the step reads as that. */
+  const said = (name === "Bash" || name === "Task" || name === "Agent") && typeof input.description === "string" ? input.description.trim().replace(/\.$/, "").slice(0, 100) : "";
+  return { ...named, ...(said ? { said } : {}), ...(change ? { change } : {}), ...(space ? { space } : {}) };
 }
 
 /** What a tool call is about, for the status while it runs: the app, the Drive space, or what sort of step. */

@@ -2471,7 +2471,7 @@ type Item =
   | { type: "ask"; seq: number; at: number; event: Extract<CodeEvent, { kind: "ask" }>; /** sent while it worked and never read: it was stopped first */ dropped?: boolean }
   | { type: "text"; seq: number; text: string }
   /** Its thought process: what it thought and the tools it used between two things it said, in order; [start] to [end] is how long it took. */
-  | { type: "tools"; seq: number; tools: Tool[]; steps: Step[]; open: boolean; start?: number; end?: number }
+  | { type: "tools"; seq: number; tools: Tool[]; steps: Step[]; open: boolean; start?: number; end?: number; /** Its line once the stretch ended, from Haiku ("Counting primes that end in 3"). */ title?: string }
   | { type: "done"; seq: number; at: number; event: Extract<CodeEvent, { kind: "done" }>; /** what it said this turn, to copy */ answer: string }
   | { type: "published"; seq: number; event: Extract<CodeEvent, { kind: "published" }> }
   | { type: "shots"; seq: number; shots: { name: string; caption?: string }[] }
@@ -2511,11 +2511,13 @@ function itemsOf(events: StoredEvent[]): Item[] {
   const replied = new Map<string, Extract<CodeEvent, { kind: "question-answer" }>>();
   const projectAnswers = new Map<string, Extract<CodeEvent, { kind: "project-answer" }>>();
   const offered = new Set<string>();
+  const titled = new Map<number, string>();
   const lastDeployed = events.findLast((e) => e.event.kind === "deployed")?.seq ?? 0;
   for (const { event } of events) {
     if (event.kind === "access-answer") answers.set(event.id, event);
     if (event.kind === "project-answer") projectAnswers.set(event.id, event);
     if (event.kind === "question-answer") replied.set(event.id, event);
+    if (event.kind === "process-title") titled.set(event.seq, event.title);
   }
   /* Where items go: the timeline, or the take under way. */
   let into: Item[] = items;
@@ -2525,7 +2527,7 @@ function itemsOf(events: StoredEvent[]): Item[] {
   for (const { seq, at, event } of events) {
     const last = into.at(-1);
     /* Something it said or showed after its thought process: that's where the process ended. */
-    if (last?.type === "tools" && last.end === undefined && !/^(thought|tool|tool-result|tool-cost|progress|steered|dropped|connect|access-answer|question-answer)$/.test(event.kind)) last.end = at;
+    if (last?.type === "tools" && last.end === undefined && !/^(thought|tool|tool-result|tool-cost|progress|process-title|steered|dropped|connect|access-answer|question-answer)$/.test(event.kind)) last.end = at;
     const was = before;
     before = at;
     switch (event.kind) {
@@ -2549,13 +2551,13 @@ function itemsOf(events: StoredEvent[]): Item[] {
         const tool: Tool = { ...event };
         tools.set(event.id, tool);
         if (last?.type === "tools" && last.end === undefined) { last.tools.push(tool); last.steps.push({ kind: "tool", tool }); }
-        else into.push({ type: "tools", seq, tools: [tool], steps: [{ kind: "tool", tool }], open: false, start: was });
+        else into.push({ type: "tools", seq, tools: [tool], steps: [{ kind: "tool", tool }], open: false, start: was, title: titled.get(seq) });
         break;
       }
       case "thought": {
         const step: Step = { kind: "thought", seq, text: event.text };
         if (last?.type === "tools" && last.end === undefined) last.steps.push(step);
-        else into.push({ type: "tools", seq, tools: [], steps: [step], open: false, start: was });
+        else into.push({ type: "tools", seq, tools: [], steps: [step], open: false, start: was, title: titled.get(seq) });
         break;
       }
       case "tool-result": { const tool = tools.get(event.id); if (tool) tool.result = event; break; }
@@ -3311,24 +3313,56 @@ function thoughtTitle(text: string): string {
   return sentence.length > 90 ? `${sentence.slice(0, 88).trimEnd()}…` : sentence;
 }
 
-/** What a group of tools did, in plain words, when it thought nothing aloud first. */
-function toolsTitle(tools: Tool[]): string {
-  if (tools.length === 1) return plainStep(tools[0]).words;
-  return `Used ${tools.length} tools`;
+/* A step's words, as it's under way ("Writing primes.txt") and once done ("Wrote primes.txt"): from what the agent
+   said the step is for when it said (a command's description), else from the tool and what it touched. */
+const irregular: Record<string, [string, string]> = {
+  write: ["writing", "wrote"], run: ["running", "ran"], make: ["making", "made"], read: ["reading", "read"], find: ["finding", "found"],
+  get: ["getting", "got"], build: ["building", "built"], set: ["setting", "set"], put: ["putting", "put"], send: ["sending", "sent"],
+  take: ["taking", "took"], give: ["giving", "gave"], begin: ["beginning", "began"], draw: ["drawing", "drew"], fetch: ["fetching", "fetched"],
+  split: ["splitting", "split"], cut: ["cutting", "cut"], stop: ["stopping", "stopped"], see: ["seeing", "saw"], do: ["doing", "did"],
+  use: ["using", "used"], save: ["saving", "saved"], create: ["creating", "created"], move: ["moving", "moved"], remove: ["removing", "removed"],
+  compute: ["computing", "computed"], compile: ["compiling", "compiled"], update: ["updating", "updated"], generate: ["generating", "generated"],
+};
+/** "Write the primes to a file" → "Writing the primes to a file" (under way) or "Wrote the primes to a file" (done). */
+function sayAs(sentence: string, done: boolean): string {
+  const [first, ...rest] = sentence.trim().split(/\s+/);
+  if (!first) return sentence;
+  const word = first.toLowerCase();
+  const tail = rest.length ? ` ${rest.join(" ")}` : "";
+  /* Already said as it is going or went ("Counting…", "Checked…"): kept. */
+  if (/(ing|ed)$/.test(word) && !irregular[word]) return `${first[0].toUpperCase()}${first.slice(1)}${tail}`;
+  const known = irregular[word];
+  let form: string;
+  if (known) form = known[done ? 1 : 0];
+  else if (done) form = word.endsWith("e") ? `${word}d` : /[^aeiou]y$/.test(word) ? `${word.slice(0, -1)}ied` : `${word}ed`;
+  else form = /[^e]e$/.test(word) ? `${word.slice(0, -1)}ing` : `${word}ing`;
+  /* "…and send both files": a second verb we know goes the same way. */
+  const rest2 = tail.replace(/\band (\w+)/g, (all, verb: string) => irregular[verb.toLowerCase()] ? `and ${irregular[verb.toLowerCase()][done ? 1 : 0]}` : all);
+  return `${form[0].toUpperCase()}${form.slice(1)}${rest2}`;
 }
 
 /** A tool, in plain words: what it did and to what, without commands, paths or output. */
-function plainStep(given: Tool): { words: string; what?: string } {
+function plainStep(given: Tool, done = Boolean(given.result)): { words: string; what?: string } {
+  if (given.said) return { words: sayAs(given.said, done) };
   const said = given.label === "Ran" ? kimonoCommand(given.detail?.replace(/\n…$/, "")) : undefined;
   if (said) return { words: said.label, what: said.detail?.split("\n")[0] };
   const first = given.detail?.split("\n")[0]?.trim();
   const short = first && /^\/?[\w.~-]+(\/[^/\s]+)+$/.test(first) ? first.split("/").pop() : first;
+  const go = (doing: string, did: string) => done ? did : doing;
   switch (given.label) {
-    case "Ran": return { words: "Ran a command" };
-    case "Read": case "Wrote": case "Edited": return { words: given.label, what: short };
+    case "Ran": return { words: go("Running a command", "Ran a command") };
+    case "Read": return { words: go("Reading", "Read"), what: short };
+    case "Wrote": return { words: go("Writing", "Wrote"), what: short };
+    case "Edited": return { words: go("Editing", "Edited"), what: short };
+    case "Searched for": return { words: go("Searching for", "Searched for"), what: short };
+    case "Searched the web for": return { words: go("Searching the web for", "Searched the web for"), what: short };
+    case "Fetched": return { words: go("Opening", "Opened"), what: short };
     default: return { words: given.label, what: given.app ? undefined : short };
   }
 }
+
+/** A step said in one line, for the head: "Writing primes.txt". */
+const stepLine = (tool: Tool, done?: boolean) => { const { words, what } = plainStep(tool, done); return what ? `${words} ${what}` : words; };
 
 function Process({ item, live }: { item: Extract<Item, { type: "tools" }>; live: boolean }) {
   const developer = useDeveloper();
@@ -3338,21 +3372,25 @@ function Process({ item, live }: { item: Extract<Item, { type: "tools" }>; live:
   /* Nothing thought aloud: a developer sees the calls as before. */
   if (!thoughts.length && (developer || card)) return <ToolGroup tools={item.tools} live={live} />;
   const steps = card ? thoughts : item.steps;
-  const block = <ThoughtProcess steps={steps} tools={card ? [] : item.tools} live={live} took={item.start !== undefined && item.end !== undefined ? item.end - item.start : undefined} developer={developer} />;
+  const block = <ThoughtProcess steps={steps} tools={card ? [] : item.tools} live={live} took={item.start !== undefined && item.end !== undefined ? item.end - item.start : undefined} developer={developer} titled={item.title} />;
   return card ? <>{block}<ToolGroup tools={item.tools} live={live} /></> : block;
 }
 
-function ThoughtProcess({ steps, tools, live, took, developer }: { steps: Step[]; tools: Tool[]; live: boolean; took?: number; developer: boolean }) {
+function ThoughtProcess({ steps, tools, live, took, developer, titled }: { steps: Step[]; tools: Tool[]; live: boolean; took?: number; developer: boolean; titled?: string }) {
   const [open, setOpen] = useState(false);
   const thoughts = steps.filter((s): s is Extract<Step, { kind: "thought" }> => s.kind === "thought");
   const pending = live && (tools.some((t) => !t.result) || !steps.length);
   const failed = tools.filter((t) => t.result && !t.result.ok).length;
-  /* Live, it says what it's on now; done, what it set out to think about. */
-  const title = thoughts.length ? thoughtTitle((live ? thoughts.at(-1)! : thoughts[0]).text) : toolsTitle(tools);
-  const facts = [!live && took !== undefined && took >= 1000 ? tookWords(took) : null, tools.length && thoughts.length ? `${tools.length} ${tools.length === 1 ? "tool" : "tools"}` : null].filter(Boolean);
+  /* Live, one line for what it's doing right now: the step under way, or what it's thinking. Done, the line Haiku gave the
+     stretch, until then what it first set out to think about, or the one step it took. Never a pile of tools. */
+  const now = steps.at(-1);
+  const title = live
+    ? now?.kind === "tool" ? stepLine(now.tool, false) : now ? thoughtTitle(now.text) : "Thinking"
+    : titled ?? (thoughts.length ? thoughtTitle(thoughts[0].text) : tools.length === 1 ? stepLine(tools[0], true) : `Took ${tools.length} steps`);
+  const facts = [!live && took !== undefined && took >= 1000 ? tookWords(took) : null].filter(Boolean);
   return <details className={cx("cd-process", live && "is-live")} open={open} onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}>
     <summary className="cd-process-head">
-      {pending ? <InkLoader tone="plain" label="Thinking" className="cd-morph" /> : thoughts.length ? <Icon name="spark" /> : <GroupMarks tools={tools} />}
+      {pending || live ? <InkLoader tone="plain" label="Thinking" className="cd-morph" /> : <Icon name="spark" />}
       <span className={cx("cd-process-title", live && "is-live")}>{title || "Thought process"}</span>
       {facts.length ? <span className="cd-process-facts">{facts.join(" · ")}</span> : null}
       <ProPrice usd={priceOf(tools)} />

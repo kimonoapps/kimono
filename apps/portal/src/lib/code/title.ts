@@ -29,3 +29,19 @@ export function cleanTitle(raw: string): string | null {
   if (!line) return null;
   return line.length > 60 ? `${line.slice(0, 59).trimEnd()}…` : line;
 }
+
+/**
+ * A line for a stretch of its thought process, as Claude titles its reasoning: what it was doing, in a few
+ * words ("Counting primes that end in 3"), from what it thought and the steps it took. Haiku writes it on
+ * the node, like a chat's name. Nothing comes back when it can't: the line keeps the words it had.
+ */
+export async function titleProcess(config: CodeConfig, workspace: Workspace, thoughts: string[], steps: string[]): Promise<string | null> {
+  const told = [thoughts.length ? `Thoughts:\n${thoughts.join("\n\n").slice(0, 3000)}` : "", steps.length ? `Steps:\n${steps.map((s) => `- ${s}`).join("\n").slice(0, 900)}` : ""].filter(Boolean).join("\n\n");
+  if (!told) return null;
+  try {
+    return cleanTitle((await sandbox.name(config, workspace, told, "process")).title);
+  } catch (error) {
+    console.warn("Kimono AI couldn't title its thought process:", error instanceof Error ? error.message : error);
+    return null;
+  }
+}
