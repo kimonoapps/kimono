@@ -102,10 +102,9 @@ three.
 
 ![The branch: original and redrawn, at size, small, on dark and engraved](style-philosophy/branch-redraw.jpg)
 
-**The wordmark.** Real text in the brand font, etched. The letters keep their
-exact shape and look cut into the paper. A version where the strokes wobbled was
-sent back because it looked scribbled: the hand belongs in the marks, not the
-lettering.
+**The wordmark.** Real text in the brand font, etched: the letters keep their
+exact shape and look cut into the paper. How it got there is a worked example
+further down.
 
 ![The kimono wordmark beside the branch](style-philosophy/wordmark.png)
 
@@ -129,32 +128,123 @@ There is no shape, outline or shadow behind them.
 
 ![Kimono Watch's watercolour logo on dark](style-philosophy/watercolour-lettering.jpg)
 
-**The flowers, redrawn.** Watch's Steam art, the first try on the left and the
-one that was kept on the right. The first blossoms were sent back as AI-made.
-They were see-through, so the branch showed through them. Their petals were
-perfect circles with clean outlines and smooth gradients. The redrawn ones are
-opaque pigment. Their edges are torn and their colour is uneven and pooled, with
-no outline. Each flower is a little different.
-
-![Steam art blossoms: the see-through, outlined first try beside the opaque, torn-edged redraw](style-philosophy/steam-flowers-before-after.jpg)
-
-The same change across the whole sun. The flat gradient disc became an uneven
-wash with a pooled rim, the thin branch became a brushed one, and the bare
-ridges became ink that fades to mist.
-
-![The sun and branch before and after](style-philosophy/steam-sun-before-after.jpg)
-
-Watch's bloom got the same treatment. Its first petals were smooth and
-symmetrical with even outlines. In the redraw the petals are each cut
-differently, and the outline breaks and overlaps where a brush would.
-
-![Watch's bloom before and after](style-philosophy/steam-bloom-before-after.jpg)
-
 **Sumi-e art, finished.** Watch's Steam art. The sun is a flat, uneven wash with a pooled
 rim. The petals are opaque, with torn edges and no outlines. The ink ridges fade
 to ragged mist.
 
 ![Kimono Watch's Steam art: wash sun, blossom branch, misty ridges](style-philosophy/steam-art.jpg)
+
+## Two redraws, worked through
+
+Each of these was sent back once. Here is what was wrong, why the new one is
+better, and how it was made, so the same mistake isn't made twice.
+
+### Watch's Steam flowers
+
+![Steam art blossoms: the see-through, outlined first try beside the opaque, torn-edged redraw](style-philosophy/steam-flowers-before-after.jpg)
+
+**What was sent back.** The first blossoms (left) were called AI-made: "the
+transparency and perfect shape and outlines", "not inked enough", and the same
+for the smooth gradients. Each of those is a sign of a program, not a painter:
+
+- **See-through petals.** The branch shows through every flower. That's a
+  layer at 60% opacity, which is how software stacks shapes. Pigment on paper
+  covers what's under it, or pools darker where it overlaps.
+- **Perfect shapes.** Five equal round petals at exactly 72° apart, the same
+  flower stamped again and again at different sizes. Nobody paints the same
+  flower twice.
+- **Clean outlines.** An even line round every petal. A brush painting a petal
+  doesn't trace it first; the edge is where the paint stopped.
+- **Smooth gradients.** The sun fades evenly from rim to middle. Watercolour
+  never does: it dries unevenly, darkest at its edge, with grain from the
+  paper.
+
+**Why the redraw is better.** Every one of those tells is gone, and nothing
+loud was added in its place. The petals are opaque, so the flowers sit in front
+of the branch as real ones would. Every petal is slightly different in size,
+angle and tint. There are no outlines: each edge is where the pigment dried,
+darker at the rim. Some flowers are buds. The art still reads as calm and
+simple from across a room; the hand only shows up close, which is "strength B".
+
+![The sun and branch before and after](style-philosophy/steam-sun-before-after.jpg)
+
+**How it was made.** The art is painted in code, in
+`apps/compose/watchDesktop/src/main/kotlin/app/kimono/watch/desktop/SteamArt.kt`,
+seeded so it comes out the same every time. Three small tools do almost all of
+the work, and they're the ones to reach for in anything painted:
+
+- `ragged(path)` traces a shape the way a hand would. It walks the outline and
+  pushes each point in or out by two slow waves and a little noise, so no edge
+  is a clean curve and no two are alike.
+- `pigment(shape)` lays opaque watercolour into a shape in five passes: a flat
+  base coat; five uneven second coats in the deeper colour, where it went on
+  twice; usually a back-run, a pale patch with a hard edge where water crept
+  back; granulation, specks of dark and light pigment settled in the paper's
+  tooth; and last, a pooled rim, a darker band along the edge where the wash
+  dried.
+- `blossom()` paints a flower petal by petal. Five petals, each turned 72° give
+  or take 9°, scaled ±10%, tinted a little lighter or darker, each its own
+  `ragged` shape filled with `pigment`. Then a dark centre, seven stamens drawn
+  as tapering brush strokes with a blot at each tip, and about one in five
+  comes out as a bud instead.
+
+The sun is the same idea at a larger size. Four faint, slightly bigger passes
+bleed out past the edge, then one `ragged` disc is filled with `pigment` with
+an extra-strong pooled rim. That replaces the gradient.
+
+![Watch's bloom before and after](style-philosophy/steam-bloom-before-after.jpg)
+
+Watch's bloom in the logo changed for two reasons. The first one (left) was the
+phone app's copy of the bloom, which leaves out the website's brush texture, so
+its petals were smooth and matching and its outline even. A version repainted
+just for Steam was tried and dropped, because Watch would then look different on
+Steam than in Kimono. The one kept (right) is the website's own bloom, made by
+the same code (`bloomSvg` in `packages/ui`) and rendered to `watch-bloom.png`.
+It has the wobbly plum outline, the washed petals and the hand-drawn play mark.
+The lesson: when the real mark already has the hand in it, use it; don't paint
+a second one.
+
+### The wordmark
+
+![The scribbled wordmark beside the etched one](style-philosophy/wordmark-before-after.png)
+
+**What was sent back.** The first version (left) ran "kimono" through a filter
+that bent the letters with noise and roughened their edges, to make them look
+written. It looked scribbled instead.
+
+**Why the etched one is better.**
+
+- **Noise isn't a hand.** The filter moved every letter by the same random
+  field, at the same strength, everywhere. A person writing changes pressure
+  with intent; a noise field doesn't, so the eye reads it as a glitch or a
+  cheap effect.
+- **It damaged the type.** The letterforms in the brand font are carefully
+  drawn. Bending them made the word blurry at small sizes and wobbly at large
+  ones.
+- **The hand belongs in the marks.** The branch, the blots and the flowers are
+  the drawn parts of Kimono. The name is closer to a seal or a carved sign:
+  precise, made once and with care. Etching keeps the letters exact and gives
+  them depth, so they look made, not printed, without pretending to be
+  handwriting.
+
+**How it was made.** One SVG filter, `DrawnInk` in `packages/ui/src/bloom.tsx`,
+applied to every wordmark through `.k-drawn`. The text stays real text. The
+filter:
+
+1. lightens the letters a shade (a colour matrix adding a little to red, green
+   and blue), so a shadow inside them can show;
+2. finds each stroke's top edge (the letter, minus itself moved down 1.2 px),
+   softens it slightly and darkens it, clipped inside the letter: the bevel,
+   where the cut catches shadow;
+3. finds the strip just below each stroke (the letter moved down 1.1 px, minus
+   itself) and fills it with light: the lip, where the paper's edge catches the
+   light;
+4. stacks lip, letter and bevel.
+
+Four versions were compared side by side on paper and on dark before choosing
+(`design/specimens/16-wordmark-etched.html`): the scribbled one, plain text,
+etched, and etched with a fine acid bite on the edges. Plain was too flat,
+and the fine bite didn't read at normal sizes.
 
 ## Before you show it
 
