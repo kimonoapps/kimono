@@ -61,6 +61,15 @@ imperfections", **not** "look at me, I'm inky".
   as possible but maintains its general feel". If two apps need something, it
   goes in `packages/ui`. An app's own CSS is for its colour, its art and its
   real objects, not its controls.
+- **A style forgives what's missing, not what doesn't belong.** Once a piece
+  has a style, everything in it is judged by that style. Leaving detail out is
+  fine when the style itself leaves it out: nobody expects anatomically exact
+  petals in sumi-e, so a petal of three brush marks reads as right. What isn't
+  forgiven is anything the style would never make. A sumi-e painting has no
+  perfectly round shapes, no perfect gradients, no clean vector outlines, so
+  one of those stands out at once as "made by a computer", however small it
+  is. Ask of every part: would someone painting in this style have made it
+  this way? Simple is fine; foreign isn't.
 - **Colours come from the theme**, which follows day and night by itself
   (`--k-*` roles, `TINT` for marks drawn in JS). Never a copied hex.
 
@@ -159,9 +168,19 @@ for the smooth gradients. Each of those is a sign of a program, not a painter:
   never does: it dries unevenly, darkest at its edge, with grain from the
   paper.
 
-**Why the redraw is better.** Every one of those tells is gone, and nothing
-loud was added in its place. The petals are opaque, so the flowers sit in front
-of the branch as real ones would. Every petal is slightly different in size,
+**Why the redraw is better.** It isn't that it has more detail. It's that
+everything in it now belongs to the same style. The first try mixed two styles:
+a sumi-e landscape with vector clip-art flowers and a gradient sun on top. The
+painting around them made their perfect circles, clean outlines and smooth
+fades stand out more, not less. The redraw paints the flowers and the sun the
+way the mountains and branch are painted, so nothing breaks the style, and the
+flowers can stay simple. They also look more like real sakura, which grow in
+clusters of uneven, notched petals on short stems, with buds among them,
+rather than as identical rosettes.
+
+In detail: every one of those tells is gone, and nothing loud was added in its
+place. The petals are opaque, so the flowers sit in front of the branch as real
+ones would. Every petal is slightly different in size,
 angle and tint. There are no outlines: each edge is where the pigment dried,
 darker at the rim. Some flowers are buds. The art still reads as calm and
 simple from across a room; the hand only shows up close, which is "strength B".
