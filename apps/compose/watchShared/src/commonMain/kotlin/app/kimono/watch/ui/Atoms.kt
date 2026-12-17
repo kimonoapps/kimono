@@ -103,7 +103,7 @@ fun WatchBloom(size: Dp, modifier: Modifier = Modifier) =
 fun Brand(size: Int = 20, bloom: Dp = 30.dp) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (bloom > 0.dp) WatchBloom(bloom)
-        Text("kimono", style = display(size, FontWeight.SemiBold).copy(letterSpacing = 0.1.sp), modifier = Modifier.offset(y = (-1).dp))
+        EtchedWord("kimono", display(size, FontWeight.SemiBold).copy(letterSpacing = 0.1.sp), Modifier.offset(y = (-1).dp))
         Text("watch", style = display(size, FontWeight.SemiBold, Night.blush).copy(letterSpacing = 0.1.sp), modifier = Modifier.offset(y = (-1).dp))
     }
 }

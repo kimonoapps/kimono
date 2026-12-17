@@ -78,18 +78,22 @@ export function KimonoBranch({ className = "", fine = false }: { className?: str
 }
 
 /**
- * The hand in the wordmark: a slow wobble along the strokes and a little grit
- * at their edges, so the word looks written rather than set. One filter, used
- * by every "kimono" (`.k-drawn`); the letters stay text.
+ * The wordmark, inked: the letters stay exactly as the font draws them, and a
+ * thin rim of the same ink round them wavers and is chipped here and there, as
+ * a pen's outline would be. Only the rim is rough, so the word never bends.
+ * One filter, used by every "kimono" (`.k-drawn`); the letters stay text.
  */
 export function DrawnInk() {
   return (
     <svg className="k-drawn-defs" width="0" height="0" aria-hidden="true" focusable="false">
-      <filter id="k-drawn" x="-5%" y="-15%" width="110%" height="130%" colorInterpolationFilters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency="0.035 0.06" numOctaves="2" seed="7" result="wobble" />
-        <feDisplacementMap in="SourceGraphic" in2="wobble" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="bent" />
-        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="3" result="grit" />
-        <feDisplacementMap in="bent" in2="grit" scale="0.8" xChannelSelector="G" yChannelSelector="R" />
+      <filter id="k-drawn" x="-5%" y="-20%" width="110%" height="140%" colorInterpolationFilters="sRGB">
+        <feMorphology in="SourceGraphic" operator="dilate" radius=".45" result="fat" />
+        <feTurbulence type="fractalNoise" baseFrequency=".25" numOctaves={1} seed={4} result="waver" />
+        <feDisplacementMap in="fat" in2="waver" scale=".9" xChannelSelector="R" yChannelSelector="G" result="rough" />
+        <feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves={1} seed={11} result="chips" />
+        <feColorMatrix in="chips" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -40 21.5" result="keep" />
+        <feComposite in="rough" in2="keep" operator="in" result="rim" />
+        <feMerge><feMergeNode in="rim" /><feMergeNode in="SourceGraphic" /></feMerge>
       </filter>
     </svg>
   );

@@ -67,7 +67,7 @@
 .sakura-mon-collar { fill: var(--k-lift); stroke: var(--k-lift); stroke-width: 1.5; stroke-linejoin: round; }
 .sakura-mon-dot { fill: var(--k-suo); }
 
-/* The wordmark is drawn: bloom.tsx's DrawnInk bends its strokes. */
+/* The wordmark is inked: bloom.tsx's DrawnInk chips a thin rim round the letters. */
 .k-drawn { filter: url(#k-drawn); }
 .k-drawn-defs { position: absolute; width: 0; height: 0; pointer-events: none; }
 
