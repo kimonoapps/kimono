@@ -72,15 +72,13 @@ export function Releases({ first, area }: { first: LoadedChangelog; area?: strin
 }
 
 function Release({ release, areas, tab, latest }: { release: Shown; areas: LoadedChangelog["areas"]; tab?: string; latest: boolean }) {
-  /* One person wrote it all: said once, under the number. Several: each line says who. */
-  const writers = [...new Set(release.groups.flatMap((group) => group.changes.map((change) => change.by)))];
+  /* Each line says who wrote it, whether one person wrote them all or several did. */
   const amount = [release.count ? `${release.count} ${release.count === 1 ? "change" : "changes"}` : "", release.fixes ? `${release.fixes} ${release.fixes === 1 ? "fix" : "fixes"}` : ""].filter(Boolean).join(", ");
   const apps = [release.phone ? "phone app" : "", release.watchApp ? "Kimono Watch" : ""].filter(Boolean);
   return <section className="wn-release">
     <h2>{release.version}{release.title ? <span className="wn-title">{release.title}</span> : null}</h2>
     <p className="wn-about">
       {[release.date, amount].filter(Boolean).join(" · ")}
-      {writers.length === 1 ? <> · <By author={release.authors[writers[0]]} /></> : null}
     </p>
     {apps.length ? latest
       ? <Crossing kind="kakejiku" className="wn-get" href="/get-app"><LineIcon name="phone" /><span>Comes with a new {apps.join(" and a new ")}</span><i aria-hidden="true" /></Crossing>
@@ -89,7 +87,7 @@ function Release({ release, areas, tab, latest }: { release: Shown; areas: Loade
       const groups = release.groups.filter((group) => group.kind === kind);
       return groups.length ? <div key={kind} className="wn-kind">
         <h3>{kind === "new" ? "New" : "Fixes"}</h3>
-        {groups.map((group) => <Group key={group.area} area={group.area} face={tab ? undefined : areas[group.area]} changes={group.changes} authors={writers.length > 1 ? release.authors : undefined} />)}
+        {groups.map((group) => <Group key={group.area} area={group.area} face={tab ? undefined : areas[group.area]} changes={group.changes} authors={release.authors} />)}
       </div> : null;
     })}
   </section>;
