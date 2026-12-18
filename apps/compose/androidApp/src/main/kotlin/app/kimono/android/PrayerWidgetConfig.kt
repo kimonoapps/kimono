@@ -8,7 +8,24 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import android.widget.FrameLayout
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.datastore.preferences.core.mutablePreferencesOf
+import androidx.glance.appwidget.compose
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -69,6 +86,7 @@ class PrayerWidgetConfig : ComponentActivity() {
             else -> NextPrayerWidget()
         }
         val platform = (application as KimonoApplication).platform
+        val size = placedSize(widgetId)
         lifecycleScope.launch {
             platform.readKept(app.kimono.theme.Appearance.KEY)?.let { app.kimono.theme.Appearance.choice.value = it }
             val glanceId = runCatching { GlanceAppWidgetManager(this@PrayerWidgetConfig).getGlanceIdBy(widgetId) }.getOrNull()
@@ -79,7 +97,7 @@ class PrayerWidgetConfig : ComponentActivity() {
                 app.kimono.screens.PrayerTheme(platform, Prayers.ACCENT) {
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
                         options.value?.let { current ->
-                            Settings(current, today = widget is TodayPrayerWidget, change = { options.value = it }) { save(widget, it) }
+                            Settings(current, today = widget is TodayPrayerWidget, preview = { Preview(widget, current, size) }, change = { options.value = it }) { save(widget, it) }
                         }
                     }
                 }
@@ -93,15 +111,7 @@ class PrayerWidgetConfig : ComponentActivity() {
             runCatching {
                 val glanceId = manager.getGlanceIdBy(widgetId)
                 updateAppWidgetState(this@PrayerWidgetConfig, PreferencesGlanceStateDefinition, glanceId) { prefs ->
-                    prefs.toMutablePreferences().apply {
-                        this[WidgetKeys.mode] = if (chosen.mode == TitleMode.TimeLeft) "left" else "next"
-                        this[WidgetKeys.iqama] = chosen.iqama
-                        this[WidgetKeys.night] = chosen.night
-                        this[WidgetKeys.theme] = chosen.theme
-                        this[WidgetKeys.accent] = chosen.accent
-                        this[WidgetKeys.opacity] = chosen.opacity
-                        this[WidgetKeys.text] = chosen.text
-                    }
+                    prefs.toMutablePreferences().apply { chosen.writeTo(this) }
                 }
                 widget.update(this@PrayerWidgetConfig, glanceId)
             }
@@ -110,15 +120,51 @@ class PrayerWidgetConfig : ComponentActivity() {
             finish()
         }
     }
+
+    /** The widget's size on the home screen, in dp; when it's only just placed, the size it's placed at. */
+    private fun placedSize(id: Int): DpSize {
+        val manager = AppWidgetManager.getInstance(this)
+        val given = manager.getAppWidgetOptions(id)
+        val w = given.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+        val h = given.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+        if (w > 0 && h > 0) return DpSize(w.dp, h.dp)
+        val info = manager.getAppWidgetInfo(id)
+        val density = resources.displayMetrics.density
+        return if (info != null && info.minWidth > 0 && info.minHeight > 0) DpSize((info.minWidth / density).dp, (info.minHeight / density).dp) else DpSize(180.dp, 180.dp)
+    }
+}
+
+/** The widget itself, drawn by its own code with the settings chosen so far, as it will look once done. */
+@Composable
+private fun Preview(widget: GlanceAppWidget, options: WidgetOptions, size: DpSize) {
+    val context = LocalContext.current
+    val frame = remember { FrameLayout(context) }
+    LaunchedEffect(options, size) {
+        /* A slider being dragged draws once it rests for a moment, not at every step. */
+        delay(60)
+        val views = runCatching { widget.compose(context, size = size, state = mutablePreferencesOf().apply { options.writeTo(this) }) }.getOrNull() ?: return@LaunchedEffect
+        runCatching { val drawn = views.apply(context, frame); frame.removeAllViews(); frame.addView(drawn) }
+    }
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(20.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        /* A wide widget is shown smaller, whole, rather than cut off. */
+        val scale = minOf(1f, maxWidth / size.width)
+        Box(Modifier.size(size.width * scale, size.height * scale), contentAlignment = Alignment.Center) {
+            AndroidView({ frame }, Modifier.requiredSize(size).graphicsLayer { scaleX = scale; scaleY = scale })
+        }
+    }
 }
 
 @Composable
-private fun Settings(o: WidgetOptions, today: Boolean, change: (WidgetOptions) -> Unit, done: (WidgetOptions) -> Unit) {
+private fun Settings(o: WidgetOptions, today: Boolean, preview: @Composable () -> Unit, change: (WidgetOptions) -> Unit, done: (WidgetOptions) -> Unit) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         InkTitle("Times widget", "moon")
+        preview()
         Choice("Counts", listOf("next" to "Next prayer", "left" to "Time left"), if (o.mode == TitleMode.TimeLeft) "left" else "next") {
             change(o.copy(mode = if (it == "left") TitleMode.TimeLeft else TitleMode.NextPrayer))
         }

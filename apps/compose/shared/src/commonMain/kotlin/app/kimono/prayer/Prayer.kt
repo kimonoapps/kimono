@@ -19,7 +19,13 @@ import kotlinx.serialization.json.put
 
 /** A mosque, or a position worked out by calculation. */
 @Serializable
-data class PrayerPlace(val id: String, val kind: String, val name: String, val detail: String? = null, val url: String? = null, val away: Double? = null)
+data class PrayerPlace(val id: String, val kind: String, val name: String, val detail: String? = null, val url: String? = null, val away: Double? = null, val links: PlaceLinks? = null)
+
+/** Masjidbox's links for a masjid, credited to Kimono Times: report an error (always), claim it (only while nobody manages it). */
+@Serializable
+data class PlaceLinks(val report: String? = null, val claim: String? = null)
+
+@Serializable private data class Link(val url: String)
 
 /** One day: `times` is Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha; `iqama` the congregations of the five. */
 @Serializable
@@ -66,6 +72,10 @@ class Prayers(private val session: Session, private val platform: Platform) {
 
     suspend fun near(lat: Double, lon: Double, tz: String): List<PrayerPlace> =
         json.decodeFromString<Found>(session.call("$PATH/search?lat=$lat&lon=$lon&tz=${tz.encodeURLQueryComponent()}")).places
+
+    /** Masjidbox's Add your mosque page. Its link is short-lived, so it's asked for on each tap. */
+    suspend fun addMosqueLink(): String =
+        runCatching { json.decodeFromString<Link>(session.call("$PATH/add-mosque")).url }.getOrElse { throw it as? KimonoProblem ?: KimonoProblem("Adding a mosque isn't available right now.") }
 
     private suspend fun settle(text: String): PrayerMine {
         val got = runCatching { json.decodeFromString<PrayerMine>(text) }.getOrElse { throw KimonoProblem("Prayer times couldn't be read.") }

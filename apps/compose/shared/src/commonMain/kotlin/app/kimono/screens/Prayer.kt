@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -175,7 +176,7 @@ fun PrayerScreen(prayers: Prayers, platform: Platform) {
                     } }
                     item { Problem(problem?.takeIf { it != app.kimono.data.OFFLINE }) }
                     mine?.let { m -> if (m.better.isNotEmpty() && m.place != null) item(key = "better") { BetterTimes(prayers, platform, m.place, m.better) } }
-                    item { PrayerCard(view, h24, iqama) }
+                    item { PrayerCard(view, h24, iqama, mine?.place, platform) }
                     item { NightTiles(view, h24) }
                 }
                 mine == null && problem == null -> item { Box(Modifier.fillMaxWidth().padding(64.dp), contentAlignment = Alignment.Center) { InkLoader(size = 48.dp) } }
@@ -359,6 +360,7 @@ private fun SkyCard(view: ScheduleView, place: PrayerPlace?, mode: TitleMode, h2
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(place.name, style = MaterialTheme.typography.titleSmall, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(sourceName(place.kind), style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = .6f), maxLines = 1, modifier = Modifier.padding(start = 2.dp))
                 Glyph(Glyphs.down, ink, 20.dp, 2f)
             }
             Text(dateLine(view), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ink.copy(alpha = .72f), modifier = Modifier.padding(top = 14.dp))
@@ -512,7 +514,7 @@ private fun Scene(view: ScheduleView, phase: SkyPhase, c: SkyColours, h24: Boole
 private val tints = mapOf("Fajr" to Color(0xFF7D74B3), "Dhuhr" to Color(0xFFD9A441), "Asr" to Color(0xFFDD8A45), "Maghrib" to Color(0xFFB8506B))
 
 @Composable
-private fun PrayerCard(view: ScheduleView, h24: Boolean, iqama: Boolean) {
+private fun PrayerCard(view: ScheduleView, h24: Boolean, iqama: Boolean, place: PrayerPlace?, platform: Platform) {
     val later = Presentation.nextSummary(view, h24)
     Column(Modifier.padding(horizontal = 12.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(8.dp)) {
         Presentation.displayPrayers(view).forEach { PrayerRow(it, view, h24, iqama) }
@@ -525,7 +527,37 @@ private fun PrayerCard(view: ScheduleView, h24: Boolean, iqama: Boolean) {
             }
         }
         if (later.isNotEmpty()) Text(later, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(10.dp))
+        if (place?.kind == "masjidbox") Attribution(place, platform)
     }
+}
+
+/** Masjidbox's terms, beside its masjid's times: who provides them, Report an error, and Claim this masjid while nobody manages it. */
+@Composable
+private fun Attribution(place: PrayerPlace, platform: Platform) {
+    val link = androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(color = MaterialTheme.colorScheme.onSurface, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))
+    fun androidx.compose.ui.text.AnnotatedString.Builder.linked(words: String, url: String) =
+        withLink(androidx.compose.ui.text.LinkAnnotation.Clickable(words, link) { platform.openUrl(url) }) { append(words) }
+    val line = androidx.compose.ui.text.buildAnnotatedString {
+        append("Prayer times provided by ")
+        linked("Masjidbox", "https://masjidbox.com")
+        place.links?.report?.let { append(" · "); linked("Report an error", it) }
+        place.links?.claim?.let { append(" · "); linked("Claim this masjid", it) }
+    }
+    Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp))
+}
+
+/** Masjidbox's page for adding a missing mosque, under every list of mosques and when a search finds nothing. */
+@Composable
+private fun AddMosque(prayers: Prayers, platform: Platform, onProblem: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    Seal("Add your mosque", compact = true, tone = SealTone.Quiet, busy = busy, onClick = {
+        busy = true
+        scope.launch {
+            try { platform.openUrl(prayers.addMosqueLink()) } catch (p: KimonoProblem) { onProblem(p.message ?: "Adding a mosque isn't available right now.") }
+            busy = false
+        }
+    })
 }
 
 /** A plate the countdown is stamped on: squared, inked in the accent. */
@@ -752,6 +784,8 @@ private fun PlaceSheet(prayers: Prayers, platform: Platform, mine: PrayerMine?, 
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     var found by remember { mutableStateOf<List<PrayerPlace>?>(null) }
+    /* Found from where you are: shown by where the times come from, calculated last. */
+    var fromHere by remember { mutableStateOf(false) }
     var looking by remember { mutableStateOf(false) }
     var locating by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
@@ -764,7 +798,7 @@ private fun PlaceSheet(prayers: Prayers, platform: Platform, mine: PrayerMine?, 
         if (q.length < 2) { if (!locating) found = null; return@LaunchedEffect }
         delay(400)
         looking = true
-        try { found = prayers.search(q); problem = null } catch (p: KimonoProblem) { problem = p.message }
+        try { found = prayers.search(q); fromHere = false; problem = null } catch (p: KimonoProblem) { problem = p.message }
         looking = false
     }
     fun pick(place: PrayerPlace) {
@@ -795,7 +829,7 @@ private fun PlaceSheet(prayers: Prayers, platform: Platform, mine: PrayerMine?, 
                     try {
                         val at = platform.whereAmI()
                         if (at == null) problem = "Your phone didn't say where you are."
-                        else { query = ""; found = prayers.near(at.lat, at.lon, TimeZone.currentSystemDefault().id) }
+                        else { query = ""; found = prayers.near(at.lat, at.lon, TimeZone.currentSystemDefault().id); fromHere = true }
                     } catch (p: KimonoProblem) { problem = p.message }
                     locating = false
                 }
@@ -804,9 +838,16 @@ private fun PlaceSheet(prayers: Prayers, platform: Platform, mine: PrayerMine?, 
             if ((looking || locating) && problem == null) SlowNote()
             val list = found
             if (list != null) {
-                if (list.isEmpty() && !looking) Text("Not added here yet. Paste its Mawaqit or MasjidBox link.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                PlaceList(list, mine?.place?.id, picking, ::pick)
-                if (list.isNotEmpty()) Text("Mosques from © OpenStreetMap", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (list.isEmpty() && !looking) Text("Not found. Paste its Mawaqit or Masjidbox link, or add it.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (fromHere) sourceKinds.forEach { kind ->
+                    val these = list.filter { it.kind == kind }
+                    if (these.isNotEmpty()) {
+                        Text(if (kind == "calculated") "Calculated" else "From ${sourceName(kind)}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp))
+                        PlaceList(these, mine?.place?.id, picking, ::pick)
+                    }
+                } else PlaceList(list, mine?.place?.id, picking, ::pick)
+                if (list.isNotEmpty()) Credit(list)
+                if (!looking) AddMosque(prayers, platform) { problem = it }
             } else {
                 /* A mosque picked from the map, when one of the same name keeps its own times. */
                 val better = mine?.better.orEmpty()
@@ -823,11 +864,19 @@ private fun PlaceSheet(prayers: Prayers, platform: Platform, mine: PrayerMine?, 
                 if (nearby.isNotEmpty()) {
                     Text("Nearby", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp))
                     PlaceList(nearby, mine?.place?.id, picking, ::pick)
-                    Text("Mosques from © OpenStreetMap", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Credit(nearby)
                 }
+                AddMosque(prayers, platform) { problem = it }
             }
         }
     }
+}
+
+/** Where the list's mosques come from; Masjidbox asks to be named wherever its masjids show. */
+@Composable
+private fun Credit(places: List<PrayerPlace>) {
+    val masjidbox = places.any { it.kind == "masjidbox" }
+    Text("Mosques from © OpenStreetMap" + if (masjidbox) " · Masjid data provided by Masjidbox" else "", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** A search still going after a couple of seconds says so. */
@@ -836,6 +885,16 @@ private fun SlowNote() {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(2000); shown = true }
     if (shown) Text("Sorry, this can take some time…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+private val sourceKinds = listOf("mawaqit", "masjidbox", "calculated")
+private fun sourceName(kind: String) = when (kind) { "mawaqit" -> "Mawaqit"; "masjidbox" -> "Masjidbox"; else -> "Calculated" }
+
+/** Where a place's times come from, said plainly beside its name: Kata's chip, a word on the highest container. */
+@Composable
+private fun SourceTag(kind: String) {
+    Text(sourceName(kind), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(horizontal = 8.dp, vertical = 3.dp))
 }
 
 private fun distanceLabel(km: Double): String =
@@ -853,7 +912,10 @@ private fun PlaceList(places: List<PrayerPlace>, chosen: String?, picking: Strin
                         Icon(kimonoIcon(if (place.kind == "calculated") "globe" else "lk-pin"), null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(18.dp))
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(place.name, style = MaterialTheme.typography.bodyLarge, fontWeight = if (place.id == chosen) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(place.name, style = MaterialTheme.typography.bodyLarge, fontWeight = if (place.id == chosen) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            SourceTag(place.kind)
+                        }
                         listOfNotNull(place.away?.let(::distanceLabel), place.detail).joinToString(" · ").takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                     when {

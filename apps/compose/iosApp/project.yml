@@ -24,6 +24,7 @@ targets:
     dependencies:
       - target: KimonoFiles
       - target: KimonoShare
+      - target: KimonoWidgets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.kimono.compose
@@ -150,3 +151,25 @@ targets:
               NSExtensionActivationSupportsFileWithMaxCount: 50
               NSExtensionActivationSupportsImageWithMaxCount: 50
               NSExtensionActivationSupportsMovieWithMaxCount: 50
+  # Times on the Home Screen and the Lock Screen: reads the timetable the app keeps in the shared keychain group.
+  KimonoWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - KimonoWidgets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.kimono.compose.widgets
+        PRODUCT_NAME: KimonoWidgets
+        CODE_SIGN_ENTITLEMENTS: KimonoWidgets/KimonoWidgets.entitlements
+        # An extension must support every device its app does.
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: KimonoWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Kimono
+        # The release's numbers (MARKETING_VERSION, CURRENT_PROJECT_VERSION), never a fixed 1.
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

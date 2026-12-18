@@ -52,7 +52,11 @@ final class Host: NSObject, IosHost, @unchecked Sendable {
     }
 
     func keep(key: String, value: String?) {
-        defer { if key == "kimono.refresh" { Host.showInFiles(value != nil) } }
+        defer {
+            if key == "kimono.refresh" { Host.showInFiles(value != nil) }
+            /* Times kept a new place or timetable (Prayers.KEY): its widgets read it again. */
+            if key == "kimono.prayer" { TimesWidgets.reload() }
+        }
         for grouped in [true, false] {
             let q = query(key, grouped: grouped)
             let deleted = SecItemDelete(q as CFDictionary)
