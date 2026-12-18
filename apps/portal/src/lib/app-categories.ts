@@ -10,10 +10,10 @@ export const myAppsDefault = ["kimono-code", "kimono-drive", "immich"];
  * Apps just added: Home lists the ones not pinned right under Your apps, and
  * every tile of one says New. Take an app off once it has settled.
  */
-export const newApps = ["kimono-music"];
+export const newApps: string[] = [];
 
 /** Apps still in beta: their tiles say so. */
-export const betaApps = ["kimono-books", "kimono-music", "kimono-prayer"];
+export const betaApps = ["kimono-books", "kimono-prayer"];
 
 /** Apps shut down for now: their tiles and rail stops are greyed out, and opening one shows why. */
 export const shutDownApps = ["kimono-books"];
@@ -23,7 +23,7 @@ export type AppCategory = { id: string; label: string; apps: string[] };
 
 export const appCategories: AppCategory[] = [
   { id: "productivity", label: "Productivity", apps: ["kimono-drive", "kimono-notes"] },
-  { id: "for-you", label: "For you", apps: ["kimono-code", "immich", "kimono-watch"] },
+  { id: "for-you", label: "For you", apps: ["kimono-code", "immich", "kimono-watch", "kimono-music"] },
   { id: "technical", label: "Technical", apps: ["pelican", "forgejo", "kimono-vpn", "kimono-tools"] },
 ];
 
