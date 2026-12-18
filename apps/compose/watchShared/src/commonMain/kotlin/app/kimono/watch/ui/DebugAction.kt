@@ -13,7 +13,7 @@ import app.kimono.watch.data.sendDebugReport
 import kotlinx.coroutines.launch
 
 /**
- * "Send debug info": one tap sends what Watch knows about why it won't load
+ * "Send debug info", in developer mode only: one tap sends what Watch knows about why it won't load
  * to the server's admins. [where] names the screen it was sent from; [path]
  * is the request that screen waits on, reported as the failure when it failed.
  */
@@ -21,7 +21,11 @@ import kotlinx.coroutines.launch
 fun SendDebugInfo(where: String, modifier: Modifier = Modifier, server: String? = null, path: String? = null, copy: String? = null) {
     val watch = LocalWatch.current
     val scope = rememberCoroutineScope()
+    /* Only in developer mode (Settings on Kimono): for everyone else it's machinery. */
+    var developer by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(watch.accounts) { developer = watch.api.developer() }
     var state by remember { mutableStateOf(0) } /* 0 ready, 1 sending, 2 sent */
+    if (!developer) return
     PaperButton(when (state) { 1 -> "Sending…"; 2 -> "Sent"; else -> "Send debug info" }, null, onClick = {
         if (state != 0) return@PaperButton
         state = 1

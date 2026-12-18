@@ -447,6 +447,8 @@ test('a thumbs up keeps the chat up to the rated answer, not after it', async ()
   const rated = turn('second ask', 'second answer');
   turn('third ask', 'third answer');
   rate(db, w.id, rated.seq, 'akram', 1);
+  assert.deepEqual(bank(db)[0].before, [], 'only the rated answer, unless they send the whole chat');
+  rate(db, w.id, rated.seq, 'akram', 1, '', undefined, undefined, true);
   const [entry] = bank(db);
   assert.equal(entry.answer.asked, 'second ask');
   assert.deepEqual(entry.before.map((a) => a.asked), ['first ask']);
@@ -632,4 +634,14 @@ test('temporary chats left alone for a day are the ones to delete', () => {
   /* something said in it since keeps it */
   model.startTurn(db, old.id, 2_000 + day);
   assert.deepEqual(model.staleTempWorkspaces(db, 1_500 + day).map((w) => w.id), [recent.id]);
+});
+
+test('thinking lands in the timeline as a thought, in its place, and is still kept apart for feedback', () => {
+  const { events, thinking } = translate({ type: 'assistant', message: { content: [
+    { type: 'thinking', thinking: '  **Planning the fix**\nThe loop comes from the cookie.  ' },
+    { type: 'text', text: 'Found it.' },
+    { type: 'thinking', thinking: '   ' },
+  ] } });
+  assert.deepEqual(events, [{ kind: 'thought', text: '**Planning the fix**\nThe loop comes from the cookie.' }, { kind: 'text', text: 'Found it.' }]);
+  assert.deepEqual(thinking, ['**Planning the fix**\nThe loop comes from the cookie.']);
 });

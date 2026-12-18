@@ -76,6 +76,7 @@ class Session(private val platform: Platform, private val http: HttpClient) {
         answers.server = server
         /* Who you were last time opens the app at once; the Portal is asked underneath. */
         answers.peek(ME)?.let { text -> runCatching { json.decodeFromString<AccountProfile>(text) }.getOrNull() }?.let { known ->
+            DeveloperMode.on.value = known.developer
             _state.value = SessionState.SignedIn(server, known)
             try { refreshMe() } catch (_: KimonoProblem) { /* Refused: already signed out. Offline: what's known stands. */ }
             return
@@ -292,7 +293,7 @@ class Session(private val platform: Platform, private val http: HttpClient) {
 
     suspend fun problemOf(response: HttpResponse, fallback: String): KimonoProblem = KimonoProblem(failureOf(response, fallback))
 
-    suspend fun me(): AccountProfile = json.decodeFromString(fetch(ME))
+    suspend fun me(): AccountProfile = json.decodeFromString<AccountProfile>(fetch(ME)).also { DeveloperMode.on.value = it.developer }
 
     suspend fun refreshMe() {
         val current = _state.value

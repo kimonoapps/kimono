@@ -11,6 +11,7 @@ import {
   updateIdentityProfile,
   verifyIdentityPassword,
 } from "./directory";
+import { developerMode } from "./developer";
 import { parsePasswordChange, parseProfileInput, type AccountProfile } from "@kimono/account";
 import { picturePathFor, removePicture, storePicture } from "./pictures";
 import { clearGuesses, takeGuess } from "./attempts";
@@ -45,10 +46,10 @@ export async function readAccount(user: SessionUser): Promise<AccountProfile> {
   const picture = absolute(await picturePathFor(user.username));
   try {
     const identity = await readIdentityProfile(user.username);
-    return { username: identity.username, name: identity.name || user.username, email: identity.email, role: user.role, picture };
+    return { username: identity.username, name: identity.name || user.username, email: identity.email, role: user.role, picture, developer: developerMode(user.username) };
   } catch {
     /* The directory being unreachable should not blank the account page. */
-    return { username: user.username, name: user.name?.trim() || user.username, email: user.email?.trim() || "", role: user.role, picture };
+    return { username: user.username, name: user.name?.trim() || user.username, email: user.email?.trim() || "", role: user.role, picture, developer: developerMode(user.username) };
   }
 }
 

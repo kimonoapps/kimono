@@ -48,7 +48,7 @@ export type CodeEvent =
   | { kind: "ask"; by: string; text: string; attachments: Attachment[]; queued?: boolean }
   | { kind: "started" }
   | { kind: "text"; text: string }
-  | { kind: "tool"; id: string; name: string; label: string; detail?: string; change?: string; app?: string; space?: string; pro?: boolean; tools?: string[]; /** A kimono-progress call: a start (label, about seconds), a wait, what the tool said (status, percent, seconds left), or done; at is when Kimono heard it. */ progress?: { label?: string; about?: number; wait?: number; done?: boolean; status?: string; percent?: number; left?: number; /** only kimono-progress steps: not shown under the card */ only?: boolean; at: number } }
+  | { kind: "tool"; id: string; name: string; label: string; detail?: string; /** What it said the step does, in its own words. */ said?: string; change?: string; app?: string; space?: string; pro?: boolean; tools?: string[]; /** A kimono-progress call: a start (label, about seconds), a wait, what the tool said (status, percent, seconds left), or done; at is when Kimono heard it. */ progress?: { label?: string; about?: number; wait?: number; done?: boolean; status?: string; percent?: number; left?: number; /** only kimono-progress steps: not shown under the card */ only?: boolean; at: number } }
   | { kind: "tool-result"; id: string; ok: boolean; output: string }
   /** How a long job stands, as Kimono read it from the sandbox; id is the call that started its card. watched: the sandbox follows it after the turn too. */
   | { kind: "progress"; id: string; state: "running" | "done" | "failed"; status?: string; percent?: number; left?: number; watched?: boolean }
@@ -79,6 +79,12 @@ export type CodeEvent =
   | { kind: "artifact"; id: string; name: string; action: "wrote" | "edited" | "shown" }
   | { kind: "artifact-saved"; name: string; version: number; title: string }
   | { kind: "draft"; text: string }
+  /** What it thought before what follows: its thought process. */
+  | { kind: "thought"; text: string }
+  /** The line for a stretch of its thought process, from Haiku once the stretch ended; [seq] is the stretch's first event. */
+  | { kind: "process-title"; seq: number; title: string }
+  /** Never stored: what it is thinking right now. */
+  | { kind: "thought-draft"; text: string }
   | { kind: "renamed"; title: string }
   /* Never stored: a message was changed, so the chat from it on went. */
   | { kind: "rewound"; seq: number }
@@ -221,7 +227,7 @@ export const code = {
   ratings: (id: string) => call<{ ratings: Record<number, 1 | -1> }>(`${ws(id)}/feedback`).then((r) => r.ratings),
   /** An administrator's thank-you for your thumbs, by the seq of the answer each was on. */
   replies: (id: string) => call<{ replies?: Record<number, { note: string; at: number }> }>(`${ws(id)}/feedback`).then((r) => r.replies ?? {}),
-  rate: (id: string, seq: number, rating: 1 | -1 | null, note?: string) => call<{ ratings: Record<number, 1 | -1> }>(`${ws(id)}/feedback`, json("POST", { seq, rating, ...(note ? { note } : {}) })).then((r) => r.ratings),
+  rate: (id: string, seq: number, rating: 1 | -1 | null, note?: string, whole?: boolean) => call<{ ratings: Record<number, 1 | -1> }>(`${ws(id)}/feedback`, json("POST", { seq, rating, ...(note ? { note } : {}), ...(whole ? { whole } : {}) })).then((r) => r.ratings),
   /** Reports the whole chat, with no name on it. */
   report: (id: string, reason: string) => call<void>(`${ws(id)}/report`, json("POST", { reason })),
   answerAccess: (id: string, request: string, choice: "file" | "chat" | "always" | "deny", file?: string) => call<StoredEvent>(`${ws(id)}/access/${encodeURIComponent(request)}`, json("POST", { choice, ...(file ? { file } : {}) })),

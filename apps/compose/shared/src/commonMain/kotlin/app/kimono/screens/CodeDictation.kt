@@ -178,11 +178,11 @@ internal fun BoxScope.DictationStrip(dictation: Dictation?) {
             val fade by animateFloatAsState(if (writing) .35f else 1f, tween(300), label = "ink-fade")
             VoiceInk(d, Modifier.weight(1f).height(30.dp).graphicsLayer { alpha = fade })
             Box(Modifier.widthIn(min = 52.dp), contentAlignment = Alignment.CenterEnd) {
-                if (writing) InkLoader(size = 20.dp)
-                else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                /* Writing it down, Done alone spins; the time stays where it stopped. */
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     /* the red of a seal's ink: recording */
                     val beat by rememberInfiniteTransition(label = "rec").animateFloat(1f, .35f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "rec-beat")
-                    Box(Modifier.size(8.dp).graphicsLayer { rotationZ = 45f; alpha = beat }.background(scheme.error, RoundedCornerShape(2.5.dp)))
+                    if (!writing) Box(Modifier.size(8.dp).graphicsLayer { rotationZ = 45f; alpha = beat }.background(scheme.error, RoundedCornerShape(2.5.dp)))
                     val s = d.elapsed / 1000
                     Text("${s / 60}:${(s % 60).toString().padStart(2, '0')}", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium, fontSize = 13.5.sp, color = scheme.onSurfaceVariant)
                 }

@@ -11,6 +11,10 @@ import (
 // namePrompt is all Claude is told when it names a chat.
 const namePrompt = "You name chats. Reply with only a short title for the conversation you are given: 2 to 6 words, sentence case, no quotes, no trailing period, no emoji. A noun phrase naming what it is about, like a file name (\"This week's schedule\", \"Birthday dinner for eight\"), not a sentence or what the assistant did. Use the language the person wrote in."
 
+// processPrompt is all Claude is told when it titles a stretch of the agent's work: what it
+// thought and the tools it used between two things it said, shown as one quiet line.
+const processPrompt = "You title a stretch of an AI assistant's work for the person it is helping. You are given what it thought and the steps it took. Reply with only one short line saying what it was doing: 3 to 7 words, sentence case, starting with a verb ending in -ing (\"Counting primes that end in 3\", \"Checking the invoice totals\", \"Planning the new layout\"). No quotes, no trailing period, no emoji, nothing about tools, commands, files or code unless that is the point. Use the language of the thoughts."
+
 // nameAgent asks Haiku for a chat's name, once, with no tools, no MCP and no
 // session left behind: Claude Code itself, so the plan's credential is used
 // the way it is meant to be. Everyone's chats are named in this one container, so
@@ -38,6 +42,8 @@ func (s *Server) handleName(w http.ResponseWriter, r *http.Request, id string) e
 	var request struct {
 		Conversation string    `json:"conversation"`
 		Model        ModelAuth `json:"model"`
+		// Purpose is "chat" (the default) to name a chat, or "process" to title a stretch of its work.
+		Purpose string `json:"purpose"`
 	}
 	if err := readJSON(r, 16<<10, &request); err != nil {
 		return err
@@ -75,6 +81,10 @@ func (s *Server) handleName(w http.ResponseWriter, r *http.Request, id string) e
 		delete(s.naming, key)
 		s.mu.Unlock()
 	}()
+	system := namePrompt
+	if request.Purpose == "process" {
+		system = processPrompt
+	}
 	args := []string{"exec", "-u", "agent", "-w", "/home/agent"}
 	for _, value := range []string{
 		"HOME=/home/agent",
@@ -83,7 +93,7 @@ func (s *Server) handleName(w http.ResponseWriter, r *http.Request, id string) e
 		"DISABLE_AUTOUPDATER=1",
 		"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1",
 		"KIMONO_PROMPT=" + truncate(conversation, 4000),
-		"KIMONO_SYSTEM=" + namePrompt,
+		"KIMONO_SYSTEM=" + system,
 		"KIMONO_MODEL=" + Models["haiku"],
 	} {
 		args = append(args, "-e", value)

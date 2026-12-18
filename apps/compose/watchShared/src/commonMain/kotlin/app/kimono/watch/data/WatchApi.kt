@@ -49,6 +49,19 @@ class WatchApi(
     }
     private val base = "/api/v1/watch"
 
+    /* Developer mode, as the account has it (Settings on Kimono), asked at most every few minutes: off until it says. */
+    private var developerKnown: Triple<String?, Long, Boolean>? = null
+    /** Whether developer mode is on for whoever's watching: it shows the technical side, such as Send debug info. */
+    @OptIn(kotlin.time.ExperimentalTime::class)
+    suspend fun developer(): Boolean {
+        val now = kotlin.time.Clock.System.now().toEpochMilliseconds()
+        val who = accounts.active.value?.key
+        developerKnown?.let { (whose, at, on) -> if (whose == who && now - at < 5 * 60_000) return on }
+        val on = runCatching { json.parseToJsonElement(accounts.call("/api/v1/me/developer")).let { (it as? kotlinx.serialization.json.JsonObject)?.get("on")?.toString() == "true" } }.getOrDefault(false)
+        developerKnown = Triple(who, now, on)
+        return on
+    }
+
     private suspend fun get(path: String): String = accounts.call("$base$path")
     private suspend fun send(method: HttpMethod, path: String, body: JsonElement): String = accounts.call("$base$path", method) {
         contentType(ContentType.Application.Json)

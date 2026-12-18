@@ -18,6 +18,7 @@ import { swap } from "@/components/motion";
 import { Portrait } from "@/components/portrait";
 import { JointSwitch } from "@/components/joint-switch";
 import { LoadingIndicator } from "@/components/loading-indicator";
+import { useDeveloper } from "@/components/developer";
 import {
   code, drive, efforts, largestAttachment, modelChoices, modelKey, modelNow, smallAttachment, type ModelChoice, elapsed, gigabytes, isPicture, readableSize, when, type DriveItem, type DriveSpace,
   artifactLinkUrl, chatLinkUrl, chatTitle, setShareLink, type Access, type ArtifactSharing, type ChatSharing, type Person, type SharedArtifact,
@@ -98,7 +99,7 @@ function useNow(running: boolean) {
 
 /** What it is writing right now: never kept, only sent while it writes (lib/code/artifacts.ts, Drafts). */
 type Now = Extract<CodeEvent, { kind: "phase" }>;
-type Drafts = { text: string | null; artifacts: Record<string, { id: string; content: string }>; now: Now | null; /** Its answer is done, though the chat may not say it has stopped yet. */ ended?: boolean; /** Its words just landed as a reply, and it hasn't started anything since. */ said?: boolean };
+type Drafts = { text: string | null; /** What it is thinking right now, as it comes in. */ thought?: string | null; artifacts: Record<string, { id: string; content: string }>; now: Now | null; /** Its answer is done, though the chat may not say it has stopped yet. */ ended?: boolean; /** Its words just landed as a reply, and it hasn't started anything since. */ said?: boolean };
 const noDrafts: Drafts = { text: null, artifacts: {}, now: null };
 
 function useTimeline(id: string | null, onDone: () => void) {
@@ -143,13 +144,15 @@ function useTimeline(id: string | null, onDone: () => void) {
             changed = true;
             continue;
           }
-          if (event.kind === "draft") drafts.push((d) => ({ ...d, text: event.text }));
+          if (event.kind === "draft") drafts.push((d) => ({ ...d, text: event.text, thought: null }));
+          if (event.kind === "thought-draft") drafts.push((d) => ({ ...d, thought: event.text }));
           if (event.kind === "artifact-draft") drafts.push((d) => ({ ...d, artifacts: { ...d.artifacts, [event.name]: { id: event.id, content: event.content } } }));
           /* "Writing" can come in after its words have landed (it waits a moment to settle): that starts nothing new. */
           if (event.kind === "phase") drafts.push((d) => ({ ...d, now: event, ended: false, said: d.said && event.phase === "writing" }));
           continue;
         }
-        if (event.kind === "text" || event.kind === "tool" || event.kind === "artifact") drafts.push((d) => ({ ...d, text: null, said: event.kind === "text" }));
+        if (event.kind === "text" || event.kind === "tool" || event.kind === "artifact") drafts.push((d) => ({ ...d, text: null, thought: null, said: event.kind === "text" }));
+        if (event.kind === "thought") drafts.push((d) => ({ ...d, thought: null }));
         /* What they typed has arrived: they've stopped typing. */
         if (event.kind === "ask") { const by = event.by.toLowerCase(); setTypers((now) => { if (!(by in now)) return now; const rest = { ...now }; delete rest[by]; return rest; }); }
         if (event.kind === "artifact-saved") drafts.push((d) => { if (!(event.name in d.artifacts)) return d; const rest = { ...d.artifacts }; delete rest[event.name]; return { ...d, artifacts: rest }; });
@@ -2464,7 +2467,8 @@ type Tool = Extract<CodeEvent, { kind: "tool" }> & { result?: Extract<CodeEvent,
 type Item =
   | { type: "ask"; seq: number; at: number; event: Extract<CodeEvent, { kind: "ask" }>; /** sent while it worked and never read: it was stopped first */ dropped?: boolean }
   | { type: "text"; seq: number; text: string }
-  | { type: "tools"; seq: number; tools: Tool[]; open: boolean }
+  /** Its thought process: what it thought and the tools it used between two things it said, in order; [start] to [end] is how long it took. */
+  | { type: "tools"; seq: number; tools: Tool[]; steps: Step[]; open: boolean; start?: number; end?: number; /** Its line once the stretch ended, from Haiku ("Counting primes that end in 3"). */ title?: string }
   | { type: "done"; seq: number; at: number; event: Extract<CodeEvent, { kind: "done" }>; /** what it said this turn, to copy */ answer: string }
   | { type: "published"; seq: number; event: Extract<CodeEvent, { kind: "published" }> }
   | { type: "shots"; seq: number; shots: { name: string; caption?: string }[] }
@@ -2486,6 +2490,8 @@ type Item =
   | { type: "question"; seq: number; event: Extract<CodeEvent, { kind: "question" }>; answer?: Extract<CodeEvent, { kind: "question-answer" }> }
   /** Two takes on one message, each its own run of items to its Done; which one the person kept, or which didn't come off. */
   | TakesItem;
+/** One step of its thought process: a thought, or a tool it used. */
+type Step = { kind: "thought"; seq: number; text: string } | { kind: "tool"; tool: Tool };
 type TakesItem = { type: "takes"; seq: number; id: string; takes: Item[][]; kept?: 0 | 1; dropped?: 0 | 1 };
 
 /** Every item, the takes of a pair in order among them. */
@@ -2502,17 +2508,25 @@ function itemsOf(events: StoredEvent[]): Item[] {
   const replied = new Map<string, Extract<CodeEvent, { kind: "question-answer" }>>();
   const projectAnswers = new Map<string, Extract<CodeEvent, { kind: "project-answer" }>>();
   const offered = new Set<string>();
+  const titled = new Map<number, string>();
   const lastDeployed = events.findLast((e) => e.event.kind === "deployed")?.seq ?? 0;
   for (const { event } of events) {
     if (event.kind === "access-answer") answers.set(event.id, event);
     if (event.kind === "project-answer") projectAnswers.set(event.id, event);
     if (event.kind === "question-answer") replied.set(event.id, event);
+    if (event.kind === "process-title") titled.set(event.seq, event.title);
   }
   /* Where items go: the timeline, or the take under way. */
   let into: Item[] = items;
   const pairOf = (id: string) => items.findLast((i): i is TakesItem => i.type === "takes" && i.id === id);
+  /* When the event before happened: its thinking began then, though the thought lands once it's done. */
+  let before: number | undefined;
   for (const { seq, at, event } of events) {
     const last = into.at(-1);
+    /* Something it said or showed after its thought process: that's where the process ended. */
+    if (last?.type === "tools" && last.end === undefined && !/^(thought|tool|tool-result|tool-cost|progress|process-title|steered|dropped|connect|access-answer|question-answer)$/.test(event.kind)) last.end = at;
+    const was = before;
+    before = at;
     switch (event.kind) {
       case "ask": into = items; items.push({ type: "ask", seq, at, event }); said = []; break;
       case "take": {
@@ -2533,7 +2547,14 @@ function itemsOf(events: StoredEvent[]): Item[] {
       case "tool": {
         const tool: Tool = { ...event };
         tools.set(event.id, tool);
-        if (last?.type === "tools") last.tools.push(tool); else into.push({ type: "tools", seq, tools: [tool], open: false });
+        if (last?.type === "tools" && last.end === undefined) { last.tools.push(tool); last.steps.push({ kind: "tool", tool }); }
+        else into.push({ type: "tools", seq, tools: [tool], steps: [{ kind: "tool", tool }], open: false, start: was, title: titled.get(seq) });
+        break;
+      }
+      case "thought": {
+        const step: Step = { kind: "thought", seq, text: event.text };
+        if (last?.type === "tools" && last.end === undefined) last.steps.push(step);
+        else into.push({ type: "tools", seq, tools: [], steps: [step], open: false, start: was, title: titled.get(seq) });
         break;
       }
       case "tool-result": { const tool = tools.get(event.id); if (tool) tool.result = event; break; }
@@ -2611,14 +2632,14 @@ const Chat = memo(function Chat({ workspace, events, drafts, running, blocked, t
   /* An administrator's thank-you for a thumb, shown under its answer. */
   const [thanked, setThanked] = useState<{ chat: string; replies: Record<number, { note: string; at: number }> }>({ chat: "", replies: {} });
   const replies = thanked.chat === workspace.id ? thanked.replies : {};
-  const rateAnswer = (seq: number, rating: 1 | -1 | null, note?: string) => {
+  const rateAnswer = (seq: number, rating: 1 | -1 | null, note?: string, whole?: boolean) => {
     const chat = workspace.id;
     setRated((now) => {
       const next = { ...(now.chat === chat ? now.ratings : {}) };
       if (rating === null) delete next[seq]; else next[seq] = rating;
       return { chat, ratings: next };
     });
-    return code.rate(chat, seq, rating, note).then((next) => setRated({ chat, ratings: next }), (error) => {
+    return code.rate(chat, seq, rating, note, whole).then((next) => setRated({ chat, ratings: next }), (error) => {
       /* Not saved: show what the server has, not what was hoped. */
       code.ratings(chat).then((next) => setRated((now) => now.chat === chat ? { chat, ratings: next } : now), () => {});
       throw error;
@@ -2671,6 +2692,8 @@ const Chat = memo(function Chat({ workspace, events, drafts, running, blocked, t
   /* Only the turn under way may hold a group open; earlier turns stay as they were left. */
   const lastAsk = flat.findLastIndex((i) => i.type === "ask");
   const lastTools = flat.slice(lastAsk + 1).findLast((i) => i.type === "tools");
+  /* Only one thing spins at a time: a stretch is under way only while nothing has come after it, and then it carries the thought coming in. */
+  const liveStretch = running && lastTools && flat.at(-1) === lastTools && !writing.length && !drafts.text?.trim() ? lastTools : undefined;
   const lastPreview = flat.findLast((i) => i.type === "preview")?.seq;
   /* Its questions waiting for an answer take the writing bar's place once its turn is over (until then, Stop stays there). */
   const asked = (flat.findLast((i) => i.type === "question" && !i.answer) as Extract<Item, { type: "question" }> | undefined)?.event;
@@ -2686,7 +2709,7 @@ const Chat = memo(function Chat({ workspace, events, drafts, running, blocked, t
         case "text": return item.seq > liveFrom && (lettedOut.get(`${workspace.id}:${item.seq}`) ?? -1) < item.text.length
           ? <RevealWords key={item.seq} id={`${workspace.id}:${item.seq}`} text={item.text} className="cd-say" />
           : <div key={item.seq} className="cd-say"><Markdown text={item.text} /></div>;
-        case "tools": return <ToolGroup key={item.seq} tools={item.tools} live={running && item === lastTools} />;
+        case "tools": return <Process key={item.seq} item={item} live={item === liveStretch} draft={item === liveStretch ? drafts.thought ?? undefined : undefined} />;
         case "done": return <Done key={item.seq} at={item.at} answer={item.answer} event={item.event} rating={ratings[item.seq] ?? null} reply={ratings[item.seq] ? replies[item.seq] : undefined} asking={asking === item.seq} onRate={rateAnswer.bind(null, item.seq)} kept={!workspace.temp} />;
         case "shots": return <Shots key={item.seq} workspace={workspace} shots={item.shots} />;
         case "sent": return <div key={item.seq} className="cd-sent">
@@ -2731,10 +2754,11 @@ const Chat = memo(function Chat({ workspace, events, drafts, running, blocked, t
   /* What it's writing now, and that it's working: after the last take while a pair runs, else at the end. */
   const tail = <>
     {writing.map(([name, d]) => <ArtifactCard key={`art-${d.id}`} name={name} />)}
+    {running && drafts.thought?.trim() && !drafts.text && !liveStretch ? <ThinkingNow text={drafts.thought} /> : null}
     {drafts.text ? <DraftWords text={drafts.text} /> : null}
     {/* Not while the reply's own words are coming in: those show it's working. */}
     {/* Nor once its words have landed as a reply and nothing new has started: that's the end of the turn on its way. */}
-    {running && !drafts.ended && !drafts.said && !drafts.text?.trim() ? <Working since={workspace.turn?.startedAt ?? null} now={drafts.now} artifact={Object.keys(drafts.artifacts).length > 0} /> : null}
+    {running && !drafts.ended && !drafts.said && !drafts.text?.trim() && !drafts.thought?.trim() && !liveStretch ? <Working since={workspace.turn?.startedAt ?? null} now={drafts.now} artifact={Object.keys(drafts.artifacts).length > 0} /> : null}
   </>;
   const tailInPair = running && items.at(-1)?.type === "takes";
   return <div className="cd-chat">
@@ -3271,6 +3295,160 @@ function PendingMedia({ name, url, video, sending, share, failed, onRemove }: { 
   </span>;
 }
 
+/* ── its thought process ──
+   As Claude shows it: one quiet line that says what it was thinking about and for how long, opening onto
+   what it thought, step by step, with the tools it used in between said in plain words. The machinery (each
+   call with what it was given and what came back) is for developer mode (Settings). */
+
+/** How long it thought, as Claude says it: "12s", "1m 4s". */
+const tookWords = (ms: number) => { const s = Math.round(ms / 1000); return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m${s % 60 ? ` ${s % 60}s` : ""}`; };
+
+/** A thought's heading: its own bold first line when it has one, else its first sentence, short. */
+function thoughtTitle(text: string): string {
+  const first = text.trim().split("\n").find((line) => line.trim())?.trim() ?? "";
+  const heading = /^(?:#{1,6}\s*)?\*\*(.+?)\*\*:?$/.exec(first) ?? /^#{1,6}\s+(.+)$/.exec(first);
+  const plain = (heading ? heading[1] : first).replace(/[*_`#]/g, "").trim();
+  const sentence = heading ? plain : /^(.+?[.!?])(?:\s|$)/.exec(plain)?.[1] ?? plain;
+  return sentence.length > 90 ? `${sentence.slice(0, 88).trimEnd()}…` : sentence;
+}
+
+/* A step's words, as it's under way ("Writing primes.txt") and once done ("Wrote primes.txt"): from what the agent
+   said the step is for when it said (a command's description), else from the tool and what it touched. */
+const irregular: Record<string, [string, string]> = {
+  write: ["writing", "wrote"], run: ["running", "ran"], make: ["making", "made"], read: ["reading", "read"], find: ["finding", "found"],
+  get: ["getting", "got"], build: ["building", "built"], set: ["setting", "set"], put: ["putting", "put"], send: ["sending", "sent"],
+  take: ["taking", "took"], give: ["giving", "gave"], begin: ["beginning", "began"], draw: ["drawing", "drew"], fetch: ["fetching", "fetched"],
+  split: ["splitting", "split"], cut: ["cutting", "cut"], stop: ["stopping", "stopped"], see: ["seeing", "saw"], do: ["doing", "did"],
+  use: ["using", "used"], save: ["saving", "saved"], create: ["creating", "created"], move: ["moving", "moved"], remove: ["removing", "removed"],
+  compute: ["computing", "computed"], compile: ["compiling", "compiled"], update: ["updating", "updated"], generate: ["generating", "generated"],
+};
+/** "Write the primes to a file" → "Writing the primes to a file" (under way) or "Wrote the primes to a file" (done). */
+function sayAs(sentence: string, done: boolean): string {
+  const [first, ...rest] = sentence.trim().split(/\s+/);
+  if (!first) return sentence;
+  const word = first.toLowerCase();
+  const tail = rest.length ? ` ${rest.join(" ")}` : "";
+  /* Already said as it is going or went ("Counting…", "Checked…"): kept. */
+  if (/(ing|ed)$/.test(word) && !irregular[word]) return `${first[0].toUpperCase()}${first.slice(1)}${tail}`;
+  const known = irregular[word];
+  let form: string;
+  if (known) form = known[done ? 1 : 0];
+  else if (done) form = word.endsWith("e") ? `${word}d` : /[^aeiou]y$/.test(word) ? `${word.slice(0, -1)}ied` : `${word}ed`;
+  else form = /[^e]e$/.test(word) ? `${word.slice(0, -1)}ing` : `${word}ing`;
+  /* "…and send both files": a second verb we know goes the same way. */
+  const rest2 = tail.replace(/\band (\w+)/g, (all, verb: string) => irregular[verb.toLowerCase()] ? `and ${irregular[verb.toLowerCase()][done ? 1 : 0]}` : all);
+  return `${form[0].toUpperCase()}${form.slice(1)}${rest2}`;
+}
+
+/** A tool, in plain words: what it did and to what, without commands, paths or output. */
+function plainStep(given: Tool, done = Boolean(given.result)): { words: string; what?: string } {
+  if (given.said) return { words: sayAs(given.said, done) };
+  const said = given.label === "Ran" ? kimonoCommand(given.detail?.replace(/\n…$/, "")) : undefined;
+  if (said) return { words: said.label, what: said.detail?.split("\n")[0] };
+  const first = given.detail?.split("\n")[0]?.trim();
+  const short = first && /^\/?[\w.~-]+(\/[^/\s]+)+$/.test(first) ? first.split("/").pop() : first;
+  const go = (doing: string, did: string) => done ? did : doing;
+  switch (given.label) {
+    case "Ran": return { words: go("Running a command", "Ran a command") };
+    case "Read": return { words: go("Reading", "Read"), what: short };
+    case "Wrote": return { words: go("Writing", "Wrote"), what: short };
+    case "Edited": return { words: go("Editing", "Edited"), what: short };
+    case "Searched for": return { words: go("Searching for", "Searched for"), what: short };
+    case "Searched the web for": return { words: go("Searching the web for", "Searched the web for"), what: short };
+    case "Fetched": return { words: go("Opening", "Opened"), what: short };
+    default: return { words: given.label, what: given.app ? undefined : short };
+  }
+}
+
+/** A step said in one line, for the head: "Writing primes.txt". */
+const stepLine = (tool: Tool, done?: boolean) => { const { words, what } = plainStep(tool, done); return what ? `${words} ${what}` : words; };
+
+function Process({ item, live, draft }: { item: Extract<Item, { type: "tools" }>; live: boolean; /** What it's thinking right now, while this stretch is under way. */ draft?: string }) {
+  const developer = useDeveloper();
+  const thoughts = item.steps.filter((s): s is Extract<Step, { kind: "thought" }> => s.kind === "thought");
+  /* A long job keeps its card with the bar, after what it thought. */
+  const card = item.tools.some((t) => t.progress?.label);
+  /* Nothing thought aloud: a developer sees the calls as before. */
+  if (!thoughts.length && (developer || card)) return <ToolGroup tools={item.tools} live={live} />;
+  const steps = card ? thoughts : item.steps;
+  const block = <ThoughtProcess steps={steps} tools={card ? [] : item.tools} live={live} took={item.start !== undefined && item.end !== undefined ? item.end - item.start : undefined} ended={item.end} developer={developer} titled={item.title} draft={draft} />;
+  return card ? <>{block}<ToolGroup tools={item.tools} live={live} /></> : block;
+}
+
+/** How long a finished stretch waits on its title from Haiku (a second or two) before it settles for words of its own. */
+const titleWait = 12_000;
+
+function ThoughtProcess({ steps, tools, live, took, ended, developer, titled, draft }: { steps: Step[]; tools: Tool[]; live: boolean; took?: number; ended?: number; developer: boolean; titled?: string; draft?: string }) {
+  /* Just ended and not titled yet: it keeps saying Thinking until the title lands, so the line changes once. */
+  /* Only a stretch that thought, or took more than one step, is titled (lib/code/index.ts). One that ended long before
+     this page opened never will be now; one that ends while you watch waits for its title, then gives up. */
+  const gets = steps.some((s) => s.kind === "thought") || tools.length > 1;
+  const [stale] = useState(() => !live && ended !== undefined && Date.now() - ended >= titleWait);
+  const [gaveUp, setGaveUp] = useState(false);
+  const awaiting = gets && !titled && !stale && !gaveUp;
+  useEffect(() => {
+    if (!awaiting || live || ended === undefined) return;
+    const timer = setTimeout(() => setGaveUp(true), Math.max(0, titleWait - (Date.now() - ended)));
+    return () => clearTimeout(timer);
+  }, [awaiting, live, ended]);
+  const [open, setOpen] = useState(false);
+  const thoughts = steps.filter((s): s is Extract<Step, { kind: "thought" }> => s.kind === "thought");
+  const failed = tools.filter((t) => t.result && !t.result.ok).length;
+  /* Live, one line for what it's doing right now: the step under way, or what it's thinking. Done, the line Haiku gave the
+     stretch, until then what it first set out to think about, or the one step it took. Never a pile of tools. */
+  const now = steps.at(-1);
+  const waiting = !live && !titled && awaiting;
+  const title = live
+    ? now?.kind === "tool" && !now.tool.result ? stepLine(now.tool, false) : "Thinking"
+    : titled ?? (waiting ? "Thinking" : thoughts.length ? thoughtTitle(thoughts[0].text) : tools.length === 1 ? stepLine(tools[0], true) : `Took ${tools.length} steps`);
+  const facts = [!live && took !== undefined && took >= 1000 ? tookWords(took) : null].filter(Boolean);
+  return <details className={cx("cd-process", live && "is-live")} open={open} onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}>
+    <summary className="cd-process-head">
+      {/* The one thing spinning: only while it's under way. Waiting on its title, the answer is already coming. */}
+      {live ? <InkLoader tone="plain" label="Thinking" className="cd-morph" /> : <Icon name="spark" />}
+      <span key={title} className={cx("cd-process-title", live && "is-live", titled && !stale && "is-titled")}>{title || "Thought process"}</span>
+      {facts.length ? <span className="cd-process-facts">{facts.join(" · ")}</span> : null}
+      <ProPrice usd={priceOf(tools)} />
+      {failed ? <span className="cd-word">{failed} failed</span> : null}
+      <span className="chev" aria-hidden="true" />
+    </summary>
+    {open ? <div className="cd-process-steps">
+      {steps.map((step) => step.kind === "thought"
+        ? <div key={`t${step.seq}`} className="cd-process-thought"><Markdown text={step.text} /></div>
+        : developer ? <div key={step.tool.id} className="cd-process-call"><ToolRow tool={step.tool} /></div>
+        : <PlainStep key={step.tool.id} tool={step.tool} />)}
+      {live && draft?.trim() ? <div className="cd-process-thought"><Markdown text={draft} streaming /></div> : null}
+      {!live && thoughts.length ? <p className="cd-process-end"><Icon name="check" />Done</p> : null}
+    </div> : null}
+  </details>;
+}
+
+/** One tool of its thought process, said plainly: what it did, and to what. */
+function PlainStep({ tool }: { tool: Tool }) {
+  const { words, what } = plainStep(tool);
+  const state = !tool.result ? "running" : tool.result.ok ? "ok" : "failed";
+  return <div className="cd-process-step" data-state={state}>
+    {/* The head above spins while it runs; this step just shows what it is. */}
+    <span className="cd-process-mark"><ToolMark tool={tool} /></span>
+    <span className="cd-process-words">{words}{tool.app && /^(Used|Connecting|Read how to use)$/.test(tool.label) ? <> <AppName slug={tool.app} /></> : null}{what ? <span className="cd-faint"> {what}</span> : null}</span>
+    {tool.cost ? <ProPrice usd={tool.cost} /> : null}
+    {state === "failed" ? <span className="cd-faint">didn&rsquo;t work</span> : null}
+  </div>;
+}
+
+/** What it is thinking right now, before the thought lands: the same line, its words coming in. */
+function ThinkingNow({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  return <details className="cd-process is-live" open={open} onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}>
+    <summary className="cd-process-head">
+      <InkLoader tone="plain" label="Thinking" className="cd-morph" />
+      <span className="cd-process-title is-live">Thinking</span>
+      <span className="chev" aria-hidden="true" />
+    </summary>
+    {open ? <div className="cd-process-steps"><div className="cd-process-thought"><Markdown text={text} streaming /></div></div> : null}
+  </details>;
+}
+
 /** Tool calls as one pill — "Used 5 tools" — closed until you open it. Each call opens to show what it did. */
 function ToolGroup({ tools, live }: { tools: Tool[]; live: boolean }) {
   /* Long work the agent said it's doing (kimono-progress): one card with a bar, the steps folded under it. */
@@ -3286,7 +3464,8 @@ function ToolGroup({ tools, live }: { tools: Tool[]; live: boolean }) {
  */
 function ProgressGroup({ tools, live }: { tools: Tool[]; live: boolean }) {
   const card = cardOf(tools, live);
-  const steps = tools.filter((t) => !t.progress?.only);
+  /* The steps under the card are the machinery: in developer mode only. */
+  const steps = useDeveloper() ? tools.filter((t) => !t.progress?.only) : [];
   const failed = steps.filter((t) => t.result && !t.result.ok && t.label !== "Ran").length;
   const done = card.state === "done", broke = card.state === "failed";
   const head = <>
@@ -3428,7 +3607,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   </button>;
 }
 
-function Done({ event, at, answer, rating, reply, asking, onRate, kept = true }: { event: Extract<CodeEvent, { kind: "done" }>; at: number; answer: string; rating: 1 | -1 | null; reply?: { note: string; at: number }; asking: boolean; onRate: (rating: 1 | -1 | null, note?: string) => Promise<unknown>; /** False in a temporary chat: nothing of it is kept, so no thumbs. */ kept?: boolean }) {
+function Done({ event, at, answer, rating, reply, asking, onRate, kept = true }: { event: Extract<CodeEvent, { kind: "done" }>; at: number; answer: string; rating: 1 | -1 | null; reply?: { note: string; at: number }; asking: boolean; onRate: (rating: 1 | -1 | null, note?: string, whole?: boolean) => Promise<unknown>; /** False in a temporary chat: nothing of it is kept, so no thumbs. */ kept?: boolean }) {
   const { me } = useContext(ViewerContext);
   /* A thumb holds as soon as it's given; then there's room to say why, and who sees it. */
   const [confirming, setConfirming] = useState<1 | -1 | null>(null);
@@ -3455,26 +3634,34 @@ function Done({ event, at, answer, rating, reply, asking, onRate, kept = true }:
 }
 
 /** Once a thumb is given: who sees it, and room to say why. */
-function RateDialog({ rating, onRate, onClose }: { rating: 1 | -1; onRate: (rating: 1 | -1, note?: string) => Promise<unknown>; onClose: () => void }) {
+function RateDialog({ rating, onRate, onClose }: { rating: 1 | -1; onRate: (rating: 1 | -1, note?: string, whole?: boolean) => Promise<unknown>; onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null);
   const [note, setNote] = useState("");
+  /* Only this message unless they say otherwise. */
+  const [whole, setWhole] = useState(false);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => { box.current?.showModal(); }, []);
   const send = () => {
     setSending(true); setProblem(null);
-    onRate(rating, note.trim() || undefined).then(() => box.current?.close(), (error) => { setSending(false); setProblem(problemText(error)); });
+    onRate(rating, note.trim() || undefined, whole).then(() => box.current?.close(), (error) => { setSending(false); setProblem(problemText(error)); });
   };
   return <dialog ref={box} className="cd-share cd-report" aria-labelledby="cd-rate-title" onClose={onClose} onClick={(event) => { if (event.target === box.current) box.current?.close(); }}>
-    <header><h2 id="cd-rate-title">{rating === 1 ? "Good answer" : "Bad answer"}</h2></header>
+    <header className="cd-rate-head">
+      <h2 id="cd-rate-title">{rating === 1 ? "Good answer" : "Bad answer"}</h2>
+      <button type="button" className="cd-iconbutton" aria-label="Close" onClick={() => box.current?.close()}><Icon name="close" /></button>
+    </header>
     <div className="cd-share-body">
-      <p className="cd-rate-warn" role="note"><Icon name="people" /><span>Admins can see this answer and your feedback. Your name isn&rsquo;t attached.</span></p>
+      <p className="cd-rate-warn" role="note"><Icon name="people" /><span>{whole ? "Admins can see this chat up to here and your feedback." : "Admins can see only this message and your feedback."} Your name isn&rsquo;t attached.</span></p>
       <textarea autoFocus value={note} maxLength={2000} rows={3} placeholder={rating === 1 ? "What was good? (optional)" : "What went wrong? (optional)"} aria-label={rating === 1 ? "What was good?" : "What went wrong?"} onChange={(e) => setNote(e.target.value)} />
+      <label className="cd-rate-whole">
+        <span className="cd-page-words"><b>Send entire conversation</b></span>
+        <JointSwitch name="rate-whole" label="Send entire conversation" defaultChecked={false} onChange={setWhole} />
+      </label>
     </div>
     <footer>
       {problem ? <p className="cd-problem" role="alert">{problem}</p> : null}
       <span className="cd-grow" />
-      <Seal type="button" compact tone="quiet" onClick={() => box.current?.close()}>Skip</Seal>
       <Seal type="button" compact disabled={sending} onClick={send}>{sending ? "Sending" : "Send"}</Seal>
     </footer>
   </dialog>;

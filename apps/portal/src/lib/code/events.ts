@@ -17,7 +17,11 @@ export type CodeEvent =
   | { kind: "ask"; by: string; text: string; attachments: Attachment[]; /** Sent while the agent was working: it reads it as soon as the current step ends. */ queued?: boolean }
   | { kind: "started" }
   | { kind: "text"; text: string }
-  | { kind: "tool"; id: string; name: string; label: string; detail?: string; change?: string; /** A person's own app it used through Composio, by toolkit slug ("gmail"). */ app?: string; /** The Drive space it worked in, when it touched /files/<space>. */ space?: string; /** It ran on one of Composio's own accounts: a Pro Tool, charged to the person's allowance. */ pro?: boolean; /** The Composio tools it ran ("HIGGSFIELD_GENERATE_VIDEO"), to find what each cost. */ tools?: string[]; /** A kimono-progress call: the steps of a long piece of work show as one card with a bar. */ progress?: ToolProgress }
+  /** What it thought before what follows: the summary of its thinking, shown as its thought process. */
+  | { kind: "thought"; text: string }
+  /** A short line for a stretch of its thought process (what it thought and the tools it used between two things it said), from Haiku once the stretch ends. [seq] is the stretch's first event. */
+  | { kind: "process-title"; seq: number; title: string }
+  | { kind: "tool"; id: string; name: string; label: string; detail?: string; /** What it said this step does, in its own words (a command's description): how the step reads to the person. */ said?: string; change?: string; /** A person's own app it used through Composio, by toolkit slug ("gmail"). */ app?: string; /** The Drive space it worked in, when it touched /files/<space>. */ space?: string; /** It ran on one of Composio's own accounts: a Pro Tool, charged to the person's allowance. */ pro?: boolean; /** The Composio tools it ran ("HIGGSFIELD_GENERATE_VIDEO"), to find what each cost. */ tools?: string[]; /** A kimono-progress call: the steps of a long piece of work show as one card with a bar. */ progress?: ToolProgress }
   | { kind: "tool-result"; id: string; ok: boolean; output: string }
   /**
    * How a long piece of work stands, as Kimono read it from the sandbox (ProgressCard) while it ran: [id] is
@@ -55,6 +59,8 @@ export type CodeEvent =
   | { kind: "artifact-saved"; name: string; version: number; title: string }
   /** Never stored: what it is writing right now, sent to whoever is watching. */
   | { kind: "draft"; text: string }
+  /** Never stored: what it is thinking right now, as it thinks it. */
+  | { kind: "thought-draft"; text: string }
   /** Never stored: the chat got its name, so lists showing it load again. */
   | { kind: "renamed"; title: string }
   /** Never stored: a message was changed, so the chat from it on went; whoever is watching loads it again. */
@@ -203,12 +209,14 @@ function quoted(text: string): { text: string; after: string } | undefined {
   return undefined;
 }
 
-function toolLabel(name: string, input: Record<string, unknown>): { label: string; detail?: string; change?: string; app?: string; space?: string; tools?: string[] } {
+function toolLabel(name: string, input: Record<string, unknown>): { label: string; detail?: string; said?: string; change?: string; app?: string; space?: string; tools?: string[] } {
   if (name.startsWith("mcp__composio__")) return composioLabel(name.slice("mcp__composio__".length), input);
   const change = toolChange(name, input);
   const named = toolName(name, input);
   const space = spaceOf(JSON.stringify(input));
-  return { ...named, ...(change ? { change } : {}), ...(space ? { space } : {}) };
+  /* Claude Code asks the agent to say what each command (and each helper) is for, in a few words: the step reads as that. */
+  const said = (name === "Bash" || name === "Task" || name === "Agent") && typeof input.description === "string" ? input.description.trim().replace(/\.$/, "").slice(0, 100) : "";
+  return { ...named, ...(said ? { said } : {}), ...(change ? { change } : {}), ...(space ? { space } : {}) };
 }
 
 /** What a tool call is about, for the status while it runs: the app, the Drive space, or what sort of step. */
@@ -404,7 +412,7 @@ export function translate(line: unknown): Translated {
       const calls: { id: string; input: string }[] = [];
       for (const part of parts) {
         if (part.type === "tool_use" && typeof part.id === "string") calls.push({ id: part.id, input: JSON.stringify(part.input ?? {}) });
-        if (part.type === "thinking" && typeof part.thinking === "string" && part.thinking.trim()) thinking.push(part.thinking.trim());
+        if (part.type === "thinking" && typeof part.thinking === "string" && part.thinking.trim()) { thinking.push(part.thinking.trim()); events.push({ kind: "thought", text: part.thinking.trim() }); }
         if (part.type === "text" && typeof part.text === "string" && part.text.trim()) events.push({ kind: "text", text: part.text });
         if (part.type === "tool_use" && typeof part.id === "string" && typeof part.name === "string") {
           const input = (part.input as Record<string, unknown>) ?? {};

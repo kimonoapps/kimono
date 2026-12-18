@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
@@ -226,11 +227,13 @@ import androidx.compose.ui.text.input.VisualTransformation
 @Stable
 internal class Drafts {
     var text by mutableStateOf<String?>(null)
+    /** What it is thinking right now, as the summary of its thinking comes in. */
+    var thought by mutableStateOf<String?>(null)
     val artifacts = mutableStateMapOf<String, Pair<String, String>>()
     var now by mutableStateOf<CodeEvent.Phase?>(null)
     /** Its words just landed as a reply, and it hasn't started anything since: no Working under it while the turn ends. */
     var said by mutableStateOf(false)
-    fun clear() { text = null; artifacts.clear(); now = null; said = false }
+    fun clear() { text = null; thought = null; artifacts.clear(); now = null; said = false }
 }
 
 @Composable
@@ -253,7 +256,8 @@ fun WorkspaceScreen(code: Code, drive: Drive, platform: Platform, id: String, sh
         val e = stored.event
         if (stored.seq == 0L) {
             when (e) {
-                is CodeEvent.Draft -> drafts.text = e.text
+                is CodeEvent.Draft -> { drafts.text = e.text; drafts.thought = null }
+                is CodeEvent.ThoughtDraft -> drafts.thought = e.text
                 is CodeEvent.ArtifactDraft -> drafts.artifacts[e.name] = e.id to e.content
                 /* "Writing" can come in after its words have landed (it waits a moment to settle): that starts nothing new. */
                 is CodeEvent.Phase -> { drafts.now = e; if (e.phase != "writing") drafts.said = false }
@@ -266,8 +270,9 @@ fun WorkspaceScreen(code: Code, drive: Drive, platform: Platform, id: String, sh
         }
         if (stored.seq <= (events.lastOrNull()?.seq ?: 0)) return
         when (e) {
-            is CodeEvent.Say -> { drafts.text = null; drafts.said = true }
-            is CodeEvent.Tool, is CodeEvent.Artifact -> { drafts.text = null; drafts.said = false }
+            is CodeEvent.Say -> { drafts.text = null; drafts.thought = null; drafts.said = true }
+            is CodeEvent.Tool, is CodeEvent.Artifact -> { drafts.text = null; drafts.thought = null; drafts.said = false }
+            is CodeEvent.Thought -> drafts.thought = null
             is CodeEvent.Ask -> drafts.said = false
             is CodeEvent.ArtifactKept -> drafts.artifacts.remove(e.name)
             is CodeEvent.Done -> drafts.clear()
@@ -445,7 +450,8 @@ private sealed interface Item {
     val key: Long
     data class Ask(override val key: Long, val event: CodeEvent.Ask, val at: Long = 0) : Item
     data class Say(override val key: Long, val text: String) : Item
-    data class Tools(override val key: Long, val calls: MutableList<ToolCall>) : Item
+    /** Its thought process: what it thought and the tools it used between two things it said, in order; [start] to [end] is how long it took. */
+    data class Tools(override val key: Long, val calls: MutableList<ToolCall>, val steps: MutableList<Step> = mutableListOf(), val start: Long? = null) : Item { var end: Long? = null }
     data class Done(override val key: Long, val event: CodeEvent.Done, val at: Long = 0, /** what it said this turn, to copy */ val answer: String = "") : Item
     data class Plain(override val key: Long, val event: CodeEvent) : Item
     data class Shots(override val key: Long, val shots: MutableList<CodeEvent.Image>) : Item
@@ -458,6 +464,12 @@ private sealed interface Item {
         var kept: Int? = null
         var dropped: Int? = null
     }
+}
+
+/** One step of its thought process: a thought, or a tool it used. */
+private sealed interface Step {
+    data class Thought(val seq: Long, val text: String) : Step
+    data class Call(val call: ToolCall) : Step
 }
 
 /** Every item, the takes of a pair in order among them. */
@@ -473,8 +485,15 @@ private fun itemsOf(events: List<StoredCodeEvent>): List<Item> {
     /* Where items go: the timeline, or the take under way. */
     var into: MutableList<Item> = items
     fun pairOf(id: String) = items.lastOrNull { it is Item.Takes && it.id == id } as Item.Takes?
+    /* When the event before happened: its thinking began then, though the thought lands once it's done. */
+    var before: Long? = null
     for (stored in events) {
         val last = into.lastOrNull()
+        val e0 = stored.event
+        /* Something it said or showed after its thought process: that's where the process ended. */
+        if (last is Item.Tools && last.end == null && e0 !is CodeEvent.Thought && e0 !is CodeEvent.Tool && e0 !is CodeEvent.ToolResult && e0 !is CodeEvent.Progress && e0 !is CodeEvent.Steered && e0 !is CodeEvent.Dropped && e0 !is CodeEvent.AccessAnswer && e0 !is CodeEvent.QuestionAnswer && e0 !is CodeEvent.Unknown) last.end = stored.at
+        val was = before
+        before = stored.at
         when (val e = stored.event) {
             is CodeEvent.Ask -> { into = items; items += Item.Ask(stored.seq, e, stored.at); said.clear() }
             is CodeEvent.Take -> {
@@ -491,7 +510,13 @@ private fun itemsOf(events: List<StoredCodeEvent>): List<Item> {
             is CodeEvent.Say -> { into += Item.Say(stored.seq, e.text); said += e.text }
             is CodeEvent.Tool -> {
                 val call = ToolCall(e).also { calls[e.id] = it }
-                if (last is Item.Tools) last.calls += call else into += Item.Tools(stored.seq, mutableListOf(call))
+                if (last is Item.Tools && last.end == null) { last.calls += call; last.steps += Step.Call(call) }
+                else into += Item.Tools(stored.seq, mutableListOf(call), mutableListOf(Step.Call(call)), was)
+            }
+            is CodeEvent.Thought -> {
+                val step = Step.Thought(stored.seq, e.text)
+                if (last is Item.Tools && last.end == null) last.steps += step
+                else into += Item.Tools(stored.seq, mutableListOf(), mutableListOf(step), was)
             }
             is CodeEvent.ToolResult -> calls[e.id]?.result = e
             is CodeEvent.Progress -> calls[e.id]?.probe = e
@@ -599,11 +624,11 @@ private fun ChatBody(code: Code, drive: Drive, platform: Platform, marks: AiMark
             is Item.Ask -> AskBubble(code, platform, people, w, item.event, seq = item.key)
             /* Let out once: scrolled away and back, or already out, it just shows. */
             is Item.Say -> if (item.key > liveFrom && (revealed[item.key] ?: -1) < item.text.length) RevealWords(item.text, from = revealed[item.key]) { revealed[item.key] = it } else Markdown(item.text)
-            is Item.Tools -> ToolGroup(code, marks, item.calls, live = w.running && item === lastTools, open)
-            is Item.Done -> DoneNote(item.event, item.answer, ratings[item.key], asking = asking == item.key, reply = if (ratings[item.key] != null) replies[item.key] else null, kept = !w.temp) { rating, note ->
+            is Item.Tools -> Process(code, marks, item, live = w.running && item === lastTools, open)
+            is Item.Done -> DoneNote(item.event, item.answer, ratings[item.key], asking = asking == item.key, reply = if (ratings[item.key] != null) replies[item.key] else null, kept = !w.temp) { rating, note, whole ->
                 ratings = if (rating == null) ratings - item.key else ratings + (item.key to rating)
                 /* Not saved: show what the server has, not what was hoped. */
-                scope.launch { runCatching { code.rate(w.id, item.key, rating, note) }.onSuccess { ratings = it }.onFailure { runCatching { code.ratings(w.id) }.onSuccess { ratings = it } } }
+                scope.launch { runCatching { code.rate(w.id, item.key, rating, note, whole) }.onSuccess { ratings = it }.onFailure { runCatching { code.ratings(w.id) }.onSuccess { ratings = it } } }
             }
             is Item.Shots -> ShotGallery(code, w, item.shots) { at -> viewing = item.shots.toList() to at }
             is Item.Access -> AccessCard(code, drive, marks, people, w, item.event, item.answer, open)
@@ -670,12 +695,13 @@ private fun ChatBody(code: Code, drive: Drive, platform: Platform, marks: AiMark
                     }
                 }
                 items(if (tailInPair) emptyList() else writing, key = { "writing-${drafts.artifacts[it]?.first ?: it}" }) { name -> ArtifactCard(code, platform, artifacts, name) }
+                item(key = "thinking") { if (!tailInPair && w.running && drafts.text == null) drafts.thought?.takeIf { it.isNotBlank() }?.let { ThinkingNow(it) } }
                 item(key = "draft") { if (!tailInPair) drafts.text?.let { DraftWords(it) } }
                 item(key = "tail") {
                     when {
                         tailInPair -> Spacer(Modifier.size(1.dp))
                         /* Not while the reply's own words are coming in: those show it's working. */
-                        w.running && drafts.text.isNullOrBlank() && !drafts.said -> Working(code, drafts.now, artifact = drafts.artifacts.isNotEmpty())
+                        w.running && drafts.text.isNullOrBlank() && drafts.thought.isNullOrBlank() && !drafts.said -> Working(code, drafts.now, artifact = drafts.artifacts.isNotEmpty())
                         w.running -> Spacer(Modifier.size(1.dp))
                         w.preview != null && !w.preview.stopped && items.lastOrNull() !is Item.Ask -> PreviewCard(code, platform, w, w.preview.url, ready = true)
                         else -> Spacer(Modifier.size(1.dp))
@@ -1312,6 +1338,134 @@ private fun ToolGroup(code: Code, marks: AiMarks, calls: List<ToolCall>, live: B
     }
 }
 
+/* ── its thought process ──
+   As Claude shows it: one quiet line that says what it was thinking about and for how long, opening onto what
+   it thought, step by step, with the tools it used in between said in plain words. The machinery (each call
+   with what it was given and what came back) is for developer mode (Settings), as on the web. */
+
+/** How long it thought, as Claude says it: "12s", "1m 4s". */
+private fun tookWords(ms: Long): String { val s = ((ms + 500) / 1000).toInt(); return if (s < 60) "${s}s" else "${s / 60}m${if (s % 60 > 0) " ${s % 60}s" else ""}" }
+
+private val headingLine = Regex("""^(?:#{1,6}\s*)?\*\*(.+?)\*\*:?$""")
+private val hashLine = Regex("""^#{1,6}\s+(.+)$""")
+private val firstSentence = Regex("""^(.+?[.!?])(?:\s|$)""")
+
+/** A thought's heading: its own bold first line when it has one, else its first sentence, short. */
+private fun thoughtTitle(text: String): String {
+    val first = text.trim().lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
+    val heading = headingLine.find(first) ?: hashLine.find(first)
+    val plain = (heading?.groupValues?.get(1) ?: first).replace(Regex("[*_`#]"), "").trim()
+    val sentence = if (heading != null) plain else firstSentence.find(plain)?.groupValues?.get(1) ?: plain
+    return if (sentence.length > 90) sentence.take(88).trimEnd() + "…" else sentence
+}
+
+/** A tool, in plain words: what it did and to what, without commands, paths or output. */
+@Composable
+private fun plainStep(code: Code, call: ToolCall): Pair<String, String?> {
+    val e = call.event
+    val first = e.detail?.lineSequence()?.firstOrNull()?.trim()
+    val short = if (first != null && Regex("""^/?[\w.~-]+(/[^/\s]+)+$""").matches(first)) first.substringAfterLast('/') else first
+    return when {
+        e.label == "Ran" -> "Ran a command" to null
+        e.app != null && e.label in setOf("Used", "Connecting", "Read how to use") -> "${e.label} ${AppName(code, e.app)}" to null
+        else -> e.label to short
+    }
+}
+
+@Composable
+private fun Process(code: Code, marks: AiMarks, item: Item.Tools, live: Boolean, open: (String) -> Unit) {
+    val developer by app.kimono.data.DeveloperMode.on.collectAsState()
+    val thoughts = item.steps.filterIsInstance<Step.Thought>()
+    /* A long job keeps its card with the bar, after what it thought. */
+    val card = item.calls.any { it.event.progress?.label != null }
+    /* Nothing thought aloud: a developer sees the calls as before. */
+    if (thoughts.isEmpty() && (developer || card)) { ToolGroup(code, marks, item.calls, live, open); return }
+    val took = item.start?.let { s -> item.end?.let { it - s } }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        ThoughtProcess(code, marks, if (card) thoughts else item.steps, if (card) emptyList() else item.calls, live, took, developer, open)
+        if (card) ToolGroup(code, marks, item.calls, live, open)
+    }
+}
+
+@Composable
+private fun ThoughtProcess(code: Code, marks: AiMarks, steps: List<Step>, calls: List<ToolCall>, live: Boolean, took: Long?, developer: Boolean, open: (String) -> Unit) {
+    var shown by remember { mutableStateOf(false) }
+    val thoughts = steps.filterIsInstance<Step.Thought>()
+    val pending = live && (calls.any { it.result == null } || steps.isEmpty())
+    val failed = calls.count { it.result?.ok == false }
+    /* Live, it says what it's on now; done, what it set out to think about. */
+    val title = if (thoughts.isNotEmpty()) thoughtTitle((if (live) thoughts.last() else thoughts.first()).text)
+        else if (calls.size == 1) plainStep(code, calls[0]).let { (words, what) -> listOfNotNull(words, what).joinToString(" ") } else "Used ${calls.size} tools"
+    val facts = listOfNotNull(
+        took?.takeIf { !live && it >= 1000 }?.let { tookWords(it) },
+        if (calls.isNotEmpty() && thoughts.isNotEmpty()) "${calls.size} ${if (calls.size == 1) "tool" else "tools"}" else null,
+        if (failed > 0) "$failed failed" else null,
+    ).joinToString(" · ")
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(RoundedCornerShape(10.dp)).clickable { shown = !shown }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+                if (pending) InkLoader(size = 16.dp)
+                else Icon(kimonoIcon(if (thoughts.isNotEmpty()) "spark" else "gear"), null, modifier = Modifier.size(15.dp), tint = Kata.plum)
+            }
+            Text(title.ifBlank { "Thought process" }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (facts.isNotEmpty()) Text(facts, style = MaterialTheme.typography.labelMedium, color = if (failed > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline, maxLines = 1)
+            Icon(kimonoIcon("chevron"), null, modifier = Modifier.size(12.dp).rotate(if (shown) 90f else 0f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (shown) Row(Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+            /* the thin rule its steps hang from */
+            Box(Modifier.width(1.5.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant))
+            Column(Modifier.padding(start = 14.dp).weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                steps.forEach { step ->
+                    when (step) {
+                        is Step.Thought -> androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) { Markdown(step.text) }
+                        is Step.Call -> if (developer) ToolRow(code, marks, step.call, open) else PlainStep(code, marks, step.call)
+                    }
+                }
+                if (!live && thoughts.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(kimonoIcon("check"), null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.outline)
+                    Text("Done", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
+                }
+            }
+        }
+    }
+}
+
+/** One tool of its thought process, said plainly: what it did, and to what. */
+@Composable
+private fun PlainStep(code: Code, marks: AiMarks, call: ToolCall) {
+    val e = call.event
+    val state = when { call.result == null -> "running"; call.result?.ok == true -> "ok"; else -> "failed" }
+    val (words, what) = plainStep(code, call)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+            /* The head above spins while it runs; this step just shows what it is. */
+            when {
+                e.app != null -> AppLogo(code, e.app, 15.dp, pro = e.pro)
+                e.space != null -> DriveMark(marks, 13.dp)
+                else -> Icon(kimonoIcon(toolIcons[e.label] ?: "gear"), null, modifier = Modifier.size(14.dp), tint = if (state == "failed") MaterialTheme.colorScheme.error else Kata.plum)
+            }
+        }
+        Text(buildString { append(words); if (what != null) { append(' '); append(what) } }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        if (state == "failed") Text("didn't work", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+    }
+}
+
+/** What it is thinking right now, before the thought lands: the same line, its words coming in. */
+@Composable
+private fun ThinkingNow(text: String) {
+    var shown by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(RoundedCornerShape(10.dp)).clickable { shown = !shown }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            InkLoader(size = 16.dp)
+            Text(thoughtTitle(text).ifBlank { "Thinking" }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Icon(kimonoIcon("chevron"), null, modifier = Modifier.size(12.dp).rotate(if (shown) 90f else 0f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (shown) Box(Modifier.padding(start = 26.dp, top = 4.dp)) {
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) { Markdown(text) }
+        }
+    }
+}
+
 /** A card's time left, in words; only when the job or its tool said. */
 private fun leftWords(seconds: Double) = when {
     seconds < 10 -> "almost done"
@@ -1355,7 +1509,9 @@ private fun cardOf(calls: List<ToolCall>, live: Boolean): Card {
 @Composable
 private fun ProgressGroup(code: Code, marks: AiMarks, calls: List<ToolCall>, live: Boolean, open: (String) -> Unit) {
     val card = cardOf(calls, live)
-    val steps = calls.filter { it.event.progress?.only != true }
+    /* The steps under the card are the machinery: in developer mode only. */
+    val developer by app.kimono.data.DeveloperMode.on.collectAsState()
+    val steps = if (developer) calls.filter { it.event.progress?.only != true } else emptyList()
     val failed = steps.count { it.result?.ok == false && it.event.label != "Ran" }
     val done = card.state == "done"
     val ended = done || card.state == "failed" || card.stopped
@@ -1462,13 +1618,13 @@ private fun askingFor(items: List<Item>, ratings: Map<Long, Int>): Long? {
 }
 
 @Composable
-private fun DoneNote(e: CodeEvent.Done, answer: String, rating: Int?, asking: Boolean, reply: String? = null, /** False in a temporary chat: nothing of it is kept, so no thumbs. */ kept: Boolean = true, rate: (Int?, String?) -> Unit) {
+private fun DoneNote(e: CodeEvent.Done, answer: String, rating: Int?, asking: Boolean, reply: String? = null, /** False in a temporary chat: nothing of it is kept, so no thumbs. */ kept: Boolean = true, rate: (Int?, String?, Boolean) -> Unit) {
     @Suppress("DEPRECATION") val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) { if (copied) { kotlinx.coroutines.delay(1500); copied = false } }
     /* A thumb holds as soon as it's given; then there's room to say why, and who sees it. */
     var confirming by remember { mutableStateOf<Int?>(null) }
-    val give = { next: Int -> if (rating == next) rate(null, null) else { rate(next, null); confirming = next } }
+    val give = { next: Int -> if (rating == next) rate(null, null, false) else { rate(next, null, false); confirming = next } }
     val thumbs: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
             /* An answer worth a thumb (they sound put out or pleased, or it took long): the thumbs come forward and ask. */
@@ -1512,18 +1668,24 @@ private fun DoneNote(e: CodeEvent.Done, answer: String, rating: Int?, asking: Bo
     }
     confirming?.let { next ->
         var note by remember(next) { mutableStateOf("") }
+        /* Only this message unless they say otherwise. */
+        var whole by remember(next) { mutableStateOf(false) }
         InkDialog(
             title = if (next == 1) "Good answer" else "Bad answer",
             icon = if (next == 1) "thumb-up" else "thumb-down",
             onDismiss = { confirming = null },
+            closable = true,
             actions = {
-                Seal("Skip", compact = true, tone = SealTone.Quiet, onClick = { confirming = null })
-                Seal("Send", compact = true, onClick = { rate(next, note.trim().ifBlank { null }); confirming = null })
+                Seal("Send", compact = true, onClick = { rate(next, note.trim().ifBlank { null }, whole); confirming = null })
             },
         ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Admins can see this answer and your feedback. Your name isn’t attached.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text((if (whole) "Admins can see this chat up to here and your feedback." else "Admins can see only this message and your feedback.") + " Your name isn’t attached.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedTextField(note, { note = it.take(2000) }, placeholder = { Text(if (next == 1) "What was good? (optional)" else "What went wrong? (optional)") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable { whole = !whole }.padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Send entire conversation", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        androidx.compose.material3.Switch(whole, { whole = it })
+                    }
                 }
         }
     }

@@ -40,7 +40,7 @@ import { hostedNote, isProjectCommand, offeredProject, projectNote } from "./sit
 import { answersOf, answerText, askedId, askNote, isAskCommand, questionsDir, questionsOf } from "./questions";
 import { debridNote, debridReady, isDebridCommand, watchDebrid } from "./debrid";
 import { createRepository, dropChatBranch, ensurePushHook, gitAccountOf, ownProject, repositoryFor } from "./forgejo";
-import { suggestTitle } from "./title";
+import { suggestTitle, titleProcess } from "./title";
 import { db as driveDb } from "../drive";
 import { notesConfig } from "../notes/config";
 import { ensureNotebook } from "../notes/model";
@@ -640,6 +640,17 @@ async function run(config: CodeConfig, workspace: Workspace, user: ApiUser, turn
   const proCalls = new Map<string, { at: number; tools: string[] }>();
   /* The card this turn put up, if any: followed on after the turn only while the sandbox watches its job. */
   let probe: ProgressProbe | undefined;
+  /* The stretch of its thought process under way: what it thought and did since it last said something. When it next
+     says something, or the turn ends, Haiku gives the stretch its line. */
+  let stretch: { seq: number; last: number; thoughts: string[]; steps: string[] } | null = null;
+  /* What the chat shows within a stretch; anything else recorded (a reply, files it sent, a question) ends it there, as on screen. */
+  const within = /^(thought|tool|tool-result|tool-cost|progress|process-title|steered|dropped|connect|access-answer|question-answer)$/;
+  const endStretch = () => {
+    const ended = stretch;
+    stretch = null;
+    if (!ended || (!ended.thoughts.length && ended.steps.length < 2)) return;
+    void titleProcess(config, workspace, ended.thoughts, ended.steps).then((title) => { if (title) record(workspace.id, turn, { kind: "process-title", seq: ended.seq, title }); });
+  };
   /* kimono-ask calls, by id, until they answer with the questions they wrote. */
   const asking = new Set<string>();
   /* kimono-skill calls, by id, until they answer with the skill they wrote. */
@@ -809,7 +820,15 @@ async function run(config: CodeConfig, workspace: Workspace, user: ApiUser, turn
         for (const event of translated.events) {
           /* An app it used that the person never connected ran on Composio's account: a Pro Tool, marked with its bolt. */
           if (event.kind === "tool" && event.app && event.label === "Used" && await ranAsPro(db(), config, workspace.owner, portalOrigin(), event.app).catch(() => false)) event.pro = true;
-          record(workspace.id, turn, event);
+          const stored = record(workspace.id, turn, event);
+          /* Something else was recorded since the stretch's last step (files it sent, a question it asked): that ended it. */
+          if (stretch && stored.seq > stretch.last + 1 && eventsAfter(db(), workspace.id, stretch.last, 200).some((e) => e.seq < stored.seq && !within.test(e.event.kind))) endStretch();
+          if (event.kind === "thought" || event.kind === "tool") {
+            stretch ??= { seq: stored.seq, last: stored.seq, thoughts: [], steps: [] };
+            if (event.kind === "thought") stretch.thoughts.push(event.text);
+            else stretch.steps.push(event.said || [event.label, event.app, event.detail?.split("\n")[0]].filter(Boolean).join(" "));
+          } else if (!within.test(event.kind)) endStretch();
+          if (stretch && within.test(event.kind)) stretch.last = stored.seq;
           /* A long job's card: follow it in the sandbox from now on. */
           if (event.kind === "tool" && event.progress?.label) probe = followProgress(config, workspace, turn, event.id, event.progress.label);
           /* A tool of theirs answered: what it cost counts against the month's Pro Tools allowance at once. */
@@ -843,6 +862,7 @@ async function run(config: CodeConfig, workspace: Workspace, user: ApiUser, turn
       live.carryOn?.delete(workspace.id);
       return;
     }
+    endStretch();
     const outcome = { ...finish(result, done, failure, context), model };
     console.info(`Kimono AI turn ${turn}: ended ${outcome.ok ? "ok" : outcome.cancelled ? "stopped" : "failed"} ${Date.now() - timing.start}ms after it started${timing.firstWord ? `, ${Date.now() - timing.firstWord}ms after the first word` : ""}`);
     /* What it read while it worked is answered already; what it didn't is taken back. */

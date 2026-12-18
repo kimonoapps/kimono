@@ -6,6 +6,7 @@ import { auth } from "@/auth";
 import { getAppDefinition } from "@/lib/definitions";
 import { getPlatformSettings, saveToolApiCallerKey } from "@/lib/settings";
 import { apiField } from "@/lib/tool-apis/catalog";
+import { developerMode } from "@/lib/developer";
 
 export type KeyResult = { key?: string; error?: string; revoked?: boolean };
 
@@ -13,6 +14,8 @@ export async function manageApiKey(apiId: string, intent: "create" | "rotate" | 
   const session = await auth();
   if (!session?.user || !["owner", "admin"].includes(session.user.role)) return { error: "Only administrators can manage API keys." };
   if (!["create", "rotate", "revoke"].includes(intent)) return { error: "Unknown key action." };
+  /* New keys come from Kimono Tools, which is in developer mode; taking one away never waits for it. */
+  if (intent !== "revoke" && !developerMode(session.user.username)) return { error: "Turn on Developer mode in Settings to make keys." };
   try {
     const definition = await getAppDefinition("kimono-tools");
     const settings = await getPlatformSettings();
