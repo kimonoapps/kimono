@@ -1,3 +1,4 @@
+import { registerHooks } from 'node:module';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
@@ -52,4 +53,38 @@ test('listing shows live keys only, newest work included', () => {
   keys.revokeKey('ren', mine.key.id);
   assert.deepEqual(keys.listKeys('ren').map((k) => k.name), ['Two']);
   assert.deepEqual(keys.listKeys('nobody'), []);
+});
+
+test('streaming uploads authenticate a live key without proxy headers, other routes refuse it', async () => {
+  const { key, token } = keys.mintKey('sam', 'Backups', 'backup-folder');
+  // Use a real Drive key and database with a request outside Next's proxy.
+  const stubs = new Map([
+    ['next/headers', `export const headers = async () => new Headers({ authorization: 'Bearer ${token}' });`],
+    ['./account', 'export const unreachable = null;'],
+    ['./app-tokens', 'export const verifyAppToken = async () => null;'],
+    ['./attempts', 'export const tooManyGuesses = () => false;'],
+    ['./directory', 'export const readStanding = async () => ({ active: true });'],
+    ['./kimono-read', 'export const TOKEN_PREFIX = "reader_", verifyDeviceToken = () => null;'],
+    ['./route-mark', 'export const ROUTE_HEADER = "route", ROUTE_KEY_HEADER = "mark", routeKey = () => "internal";'],
+    ['./session-epochs', 'export const signedOutBefore = async () => 0;'],
+  ]);
+  const hooks = registerHooks({
+    resolve(name, context, next) {
+      if (context.parentURL?.endsWith('/api-v1.ts') && stubs.has(name)) {
+        return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(stubs.get(name)) };
+      }
+      return next(name, context);
+    },
+  });
+  try {
+    const { apiUser, driveUploadUser } = await import('../src/lib/api-v1.ts');
+    assert.equal(await apiUser(), null);
+    const user = await driveUploadUser();
+    assert.equal(user.username, 'sam');
+    assert.deepEqual(user.key, { id: key.id, folder: 'backup-folder' });
+    keys.revokeKey('sam', key.id);
+    assert.equal(await driveUploadUser(), null);
+  } finally {
+    hooks.deregister();
+  }
 });
