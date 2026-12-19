@@ -1,5 +1,5 @@
 import { apiError, apiUser, crossSite, unauthorized } from "@/lib/api-v1";
-import { db, drive, DriveProblem, largestFile, publicLinksAllowed, promisedBytes, root, staleUploads, startGuestUpload, startReplace, startUpload, typeOf } from "@/lib/drive";
+import { db, drive, DriveProblem, largestFile, nodeFor, publicLinksAllowed, promisedBytes, root, staleUploads, startGuestUpload, startReplace, startUpload, typeOf } from "@/lib/drive";
 import { freeBytes, removePart, reserveBytes } from "@/lib/drive/storage";
 import { tusHeaders } from "@/lib/drive/tus";
 
@@ -22,6 +22,9 @@ import { tusHeaders } from "@/lib/drive/tus";
  * began>` instead of `folder`. If someone else's edit landed first, the new
  * bytes are kept beside it as a copy (Kimono-Conflict: kept-as-copy).
  *
+ * A Drive key (lib/drive/keys.ts) uploads the same way, but only into the one
+ * folder it was made for.
+ *
  * Someone without an account adds files through a space's link instead,
  * when it lets people add: they send `link` (and `name`, if they give one)
  * in the metadata, `folder` being optional, and no sign-in.
@@ -36,7 +39,14 @@ export async function POST(request: Request) {
   return drive(async () => {
     const size = Number(request.headers.get("upload-length"));
     const file = { name: meta.filename, size, mime: typeOf(meta.filename ?? "") };
+    /* A Drive key already names its folder, so a program carrying one need not repeat it. */
+    if (user?.key && !meta.folder && !meta.replaces) meta.folder = user.key.folder;
     if (user && !meta.folder && !meta.replaces) throw new DriveProblem("Say which folder the file goes in.");
+    /* A Drive key is tied to one folder: the file it starts, or the one it replaces, belongs there. */
+    if (user?.key) {
+      const folder = meta.replaces ? nodeFor(db(), meta.replaces, user.username, "editor").parentId : meta.folder;
+      if (folder !== user.key.folder) throw new DriveProblem("This key may only write to its own folder.", 403);
+    }
     if (!user) await publicLinksAllowed();
     const limit = await largestFile();
     /* Abandoned uploads give their room back before anyone is told the disk is full. */

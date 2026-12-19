@@ -10,6 +10,10 @@ export async function GET(_request: Request, { params }: Context) {
   const { id } = await params;
   return drive(() => {
     const node = nodeFor(db(), id, user.username);
+    /* A Drive key sees its own folder and what is in it, nothing else of the person's. */
+    if (user.key && node.id !== user.key.folder && node.parentId !== user.key.folder) {
+      throw new DriveProblem("This key may only read its own folder.", 403);
+    }
     if (node.kind === "folder") return apiJson(childrenOf(db(), id, user.username));
     return apiJson({ file: asSeenBy(db(), withoutBlob(node), user.username) });
   });

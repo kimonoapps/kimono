@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { auth, roleFromGroups } from "@/auth";
 import { unreachable } from "./account";
 import { verifyAppToken } from "./app-tokens";
+import { KEY_PREFIX, verifyKey } from "./drive/keys";
 import { tooManyGuesses } from "./attempts";
 import { readStanding } from "./directory";
 import { TOKEN_PREFIX, verifyDeviceToken } from "./kimono-read";
@@ -18,7 +19,11 @@ import { signedOutBefore } from "./session-epochs";
  * session (the website) or the phone app's bearer token, never both: once an
  * Authorization header is sent, the cookie is not looked at.
  */
-export type ApiUser = { username: string; name?: string | null; email?: string | null; role: string; sessionId?: string; via: "browser" | "app" };
+export type ApiUser = {
+  username: string; name?: string | null; email?: string | null; role: string; sessionId?: string; via: "browser" | "app";
+  /** Set when a Drive key signed the request: it may only touch this folder (lib/drive/keys.ts). */
+  key?: { id: string; folder: string };
+};
 
 export function apiError(status: number, error: string) {
   return Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
@@ -43,6 +48,7 @@ async function appUser(authorization: string): Promise<ApiUser | null> {
   const bearer = /^Bearer\s+(\S+)$/i.exec(authorization);
   if (!bearer) return null;
   if (bearer[1].startsWith(TOKEN_PREFIX)) return readerUser(bearer[1]);
+  if (bearer[1].startsWith(KEY_PREFIX)) return keyUser(bearer[1]);
   const token = await verifyAppToken(bearer[1]);
   if (!token) return null;
   if (token.signedInAt < await signedOutBefore(token.username)) return null;
@@ -70,6 +76,29 @@ async function readerUser(raw: string): Promise<ApiUser | null> {
   const standing = await readStanding(token.username);
   if (standing && !standing.active) return null;
   return { username: token.username, role: roleFromGroups(standing?.groups ?? []), via: "app" };
+}
+
+/*
+ * A Drive key (lib/drive/keys.ts), carried by a program that keeps one folder
+ * up to date. It may start an upload, send its bytes, and read a node, and
+ * nothing else; which folder is then checked by the Drive routes themselves.
+ * The route comes from the proxy (proxy.ts) with a key only this server
+ * process knows, as a Kimono Reader's does.
+ */
+async function keyUser(raw: string): Promise<ApiUser | null> {
+  const h = await headers();
+  if (h.get(ROUTE_KEY_HEADER) !== routeKey()) return null;
+  const [method = "", path = ""] = (h.get(ROUTE_HEADER) ?? "").split(" ");
+  const starting = method === "POST" && path === "/api/v1/drive/uploads";
+  const sending = /^\/api\/v1\/drive\/uploads\/[^/]+$/.test(path) && ["HEAD", "PATCH", "DELETE"].includes(method);
+  const reading = method === "GET" && /^\/api\/v1\/drive\/nodes\/[^/]+$/.test(path);
+  if (!starting && !sending && !reading) return null;
+  const token = verifyKey(raw);
+  if (!token) return null;
+  if (token.createdAt < await signedOutBefore(token.username)) return null;
+  const standing = await readStanding(token.username);
+  if (standing && !standing.active) return null;
+  return { username: token.username, role: roleFromGroups(standing?.groups ?? []), via: "app", key: { id: token.id, folder: token.folder } };
 }
 
 /** Whether a request authenticates with the app's bearer token rather than a cookie. */
