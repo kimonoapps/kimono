@@ -93,6 +93,20 @@ async function keyUser(raw: string): Promise<ApiUser | null> {
   const sending = /^\/api\/v1\/drive\/uploads\/[^/]+$/.test(path) && ["HEAD", "PATCH", "DELETE"].includes(method);
   const reading = method === "GET" && /^\/api\/v1\/drive\/nodes\/[^/]+$/.test(path);
   if (!starting && !sending && !reading) return null;
+  return verifiedDriveUser(raw);
+}
+
+/** Only called by the streaming upload handlers. They run outside proxy.ts,
+ * so the handler itself establishes the route. All other callers use apiUser.
+ */
+export async function driveUploadUser(): Promise<ApiUser | null> {
+  const authorization = (await headers()).get("authorization");
+  const bearer = authorization && /^Bearer\s+(\S+)$/i.exec(authorization);
+  if (bearer && bearer[1].startsWith(KEY_PREFIX)) return verifiedDriveUser(bearer[1]);
+  return apiUser();
+}
+
+async function verifiedDriveUser(raw: string): Promise<ApiUser | null> {
   const token = verifyKey(raw);
   if (!token) return null;
   if (token.createdAt < await signedOutBefore(token.username)) return null;

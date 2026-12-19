@@ -1,4 +1,4 @@
-import { apiError, apiUser, crossSite, unauthorized } from "@/lib/api-v1";
+import { apiError, driveUploadUser, crossSite, unauthorized } from "@/lib/api-v1";
 import { db, drive, DriveProblem, largestFile, nodeFor, publicLinksAllowed, promisedBytes, root, staleUploads, startGuestUpload, startReplace, startUpload, typeOf } from "@/lib/drive";
 import { freeBytes, removePart, reserveBytes } from "@/lib/drive/storage";
 import { tusHeaders } from "@/lib/drive/tus";
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
   if (refused) return refused;
   if (request.headers.get("tus-resumable") !== "1.0.0") return apiError(412, "Use tus 1.0.0.");
   const meta = metadata(request.headers.get("upload-metadata"));
-  const user = meta.link === undefined ? await apiUser() : null;
+  const user = meta.link === undefined ? await driveUploadUser() : null;
   if (!user && meta.link === undefined) return unauthorized();
   return drive(async () => {
     const size = Number(request.headers.get("upload-length"));

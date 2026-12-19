@@ -1,6 +1,6 @@
 import { mkdir, open } from "node:fs/promises";
 import { dirname } from "node:path";
-import { apiError, apiUser, crossSite } from "@/lib/api-v1";
+import { apiError, driveUploadUser, crossSite } from "@/lib/api-v1";
 import { db, drive, DriveProblem, endUpload, finishUpload, newId, recordReceived, root, uploadFor, type Upload } from "@/lib/drive";
 import { keepUpload, partPath, removeBlob, removePart } from "@/lib/drive/storage";
 import { tusHeaders } from "@/lib/drive/tus";
@@ -33,8 +33,12 @@ async function takeOver(id: string, onStop: () => void = () => {}) {
 
 /** Members' uploads are theirs; a guest's is reached by its id alone, while the link still lets people add. */
 async function uploadOf(id: string): Promise<Upload> {
-  const user = await apiUser();
-  return uploadFor(db(), id, user?.username ?? null);
+  const user = await driveUploadUser();
+  const upload = uploadFor(db(), id, user?.username ?? null);
+  if (user?.key && upload.parentId !== user.key.folder) {
+    throw new DriveProblem("This key may only access uploads in its own folder.", 403);
+  }
+  return upload;
 }
 
 /** The bytes really on disk, reconciled with the record: a crash can leave the two apart. */
