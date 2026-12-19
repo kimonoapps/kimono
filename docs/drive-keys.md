@@ -41,7 +41,8 @@ everywhere ends every key, as it ends app and reader tokens.
     Authorization: Bearer kd_…
 
 and then the ordinary tus upload: create with `Upload-Length` and
-`Upload-Metadata: filename <base64>, folder <base64>`, then `PATCH` the bytes.
+`Upload-Metadata: filename <base64>`, then `PATCH` the bytes. The `folder` may
+be left out: a key already names its folder, and a new file goes there.
 To overwrite the copy already there, send `replaces <file id>` and
 `base <its contentVersion>` instead of `folder`, and read the current
 `contentVersion` from `GET /api/v1/drive/nodes/:id` first. If someone else's

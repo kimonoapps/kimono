@@ -39,6 +39,8 @@ export async function POST(request: Request) {
   return drive(async () => {
     const size = Number(request.headers.get("upload-length"));
     const file = { name: meta.filename, size, mime: typeOf(meta.filename ?? "") };
+    /* A Drive key already names its folder, so a program carrying one need not repeat it. */
+    if (user?.key && !meta.folder && !meta.replaces) meta.folder = user.key.folder;
     if (user && !meta.folder && !meta.replaces) throw new DriveProblem("Say which folder the file goes in.");
     /* A Drive key is tied to one folder: the file it starts, or the one it replaces, belongs there. */
     if (user?.key) {
