@@ -6,7 +6,7 @@
  * kp- and sits under .kp.
  */
 .kp{
-  --k-primary:var(--k-app-accent); --k-on-primary:var(--k-paper-lift);
+  --k-primary:var(--k-app-accent); --k-on-primary:var(--k-on-accent);
   /* The accent as ink: deep enough to read on paper by day, pale enough by night. */
   --mark:color-mix(in srgb,var(--k-primary) 78%,var(--k-on-surface)); --bleed:var(--k-primary);
   --tint:color-mix(in srgb,var(--k-primary) 16%,var(--k-container));

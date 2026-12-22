@@ -6,6 +6,7 @@ import { stateDir } from "../state";
 import type { MusicConfig } from "./config";
 import { MusicProblem } from "./model";
 import { pace } from "./pace";
+import { poorCopy } from "./quality";
 
 import { forgetSession, forgetStream, streamOf } from "./youtube";
 
@@ -30,7 +31,7 @@ const leaveFree = 10 * 1024 ** 3;
 const freeOnDisk = () => { try { const f = statfsSync(dir); return f.bavail * f.bsize; } catch { return Infinity; } };
 const chunk = 2 * 1024 * 1024;
 
-type Entry = { size: number; mime: string; at: number };
+type Entry = { size: number; mime: string; at: number; /** Fetched knowing a poor copy from a proper one: this is the best there was. */ best?: boolean };
 type Job = { size: number; mime: string; got: number; done: boolean; failed: Error | null; wake: Set<() => void>; via: "youtube.js" | "yt-dlp" };
 
 /* Why a song last failed to arrive: each way tried and what it said, for Music's "Why?" (and the logs). */
@@ -87,10 +88,13 @@ function evict() {
 /* ── Filling ───────────────────────────────────────────────────────────── */
 
 type Source = { size: number; mime: string; body: AsyncIterable<Uint8Array> };
+/** YouTube.js was only offered a poor copy: yt-dlp may do better, and nothing is broken. */
+class PoorCopy extends MusicProblem {}
 
 /* The fast way: the address YouTube.js found, asked a couple of megabytes at a time (bigger asks get slowed down). */
-async function viaYoutubeJs(videoId: string): Promise<Source> {
+async function viaYoutubeJs(videoId: string, poorWillDo = true): Promise<Source> {
   const stream = await streamOf(videoId);
+  if (stream.poor && !poorWillDo) throw new PoorCopy("YouTube only offered it a low-quality copy");
   const first = await fetch(stream.url, { headers: { range: `bytes=0-${Math.min(chunk, stream.size) - 1}` }, signal: AbortSignal.timeout(15_000) });
   if (first.status !== 206 && first.status !== 200) {
     forgetStream(videoId);
@@ -134,12 +138,15 @@ async function fill(config: MusicConfig, videoId: string, job: Job, ready: (ok: 
     const fastAllowed = process.env.KIMONO_MUSIC_YOUTUBEJS !== "off";
     if (fastAllowed && Date.now() >= s.fastOffUntil) {
       triedFast = true;
-      try { source = await viaYoutubeJs(videoId); }
+      try { source = await viaYoutubeJs(videoId, false); }
       catch (error) {
+        if (error instanceof PoorCopy) { triedFast = false; notes.push(`youtube.js: ${error.message}`); }
+        else {
         /* Sits out ten minutes, then gets another go. */
         s.fastOffUntil = Date.now() + 10 * 60_000;
         notes.push(`youtube.js: ${said(error)}`);
         console.warn(`music: youtube.js couldn't get ${videoId}, using yt-dlp for a while: ${error instanceof Error ? error.message : error}`);
+        }
       }
     }
     let skip = 0;
@@ -155,6 +162,8 @@ async function fill(config: MusicConfig, videoId: string, job: Job, ready: (ok: 
           job.via = "youtube.js";
         }
       }
+      /* Carrying on partway only works in the very same file: another copy's bytes would be noise from there on, and kept. */
+      if (skip && source.size !== job.size) throw new MusicProblem("The two copies differ, so it can't carry on partway.");
       job.size = source.size; job.mime = source.mime;
       ready(true);
       try {
@@ -183,7 +192,7 @@ async function fill(config: MusicConfig, videoId: string, job: Job, ready: (ok: 
     }
     closeSync(fd);
     renameSync(part, fileOf(videoId));
-    s.index[videoId] = { size: job.size, mime: job.mime, at: tick() };
+    s.index[videoId] = { size: job.size, mime: job.mime, at: tick(), best: true };
     s.failures.delete(videoId);
     pace().fine();
     evict();
@@ -206,11 +215,17 @@ async function fill(config: MusicConfig, videoId: string, job: Job, ready: (ok: 
   }
 }
 
+/** How long (ms) since a poor copy was last asked for before it's fetched again. */
+const RESTED = 30 * 60_000;
+
 /** Starts getting a song into the cache (once, however many ask), and answers when its length is known. */
-async function begin(config: MusicConfig, videoId: string, settled?: () => void): Promise<Job | Entry> {
-  const entry = kept(videoId);
-  if (entry) { settled?.(); return entry; }
+async function begin(config: MusicConfig, videoId: string, settled?: () => void, seconds = 0): Promise<Job | Entry> {
   const s = state();
+  const lastAsked = s.index[videoId]?.at ?? 0;
+  const entry = kept(videoId);
+  /* A poor copy kept from before is fetched again, once, when nobody has touched it for a while (someone partway through it needs that same file). */
+  const again = entry && !entry.best && !s.jobs.has(videoId) && Date.now() - lastAsked > RESTED && poorCopy(entry.size, seconds);
+  if (entry && !again && !s.jobs.has(videoId)) { settled?.(); return entry; }
   let job = s.jobs.get(videoId);
   if (job) settled?.();
   if (!job) {
@@ -223,7 +238,12 @@ async function begin(config: MusicConfig, videoId: string, settled?: () => void)
     await new Promise<void>((woke) => { waiting.wake.add(woke); });
     while (!waiting.size && !waiting.done) await new Promise<void>((woke) => { waiting.wake.add(woke); });
   }
-  if (job.failed) throw new MusicProblem("This song won't play right now.", 502);
+  if (job.failed) {
+    /* Nothing better to be had: the copy there is still plays. */
+    const had = kept(videoId);
+    if (had) return had;
+    throw new MusicProblem("This song won't play right now.", 502);
+  }
   return job;
 }
 
@@ -268,8 +288,8 @@ export function prefetch(config: MusicConfig, videoId: string) {
 export type Served = { body: ReadableStream<Uint8Array>; size: number; mime: string; range: { start: number; end: number } | null };
 
 /** A song's audio, whole or a byte range, from the cache, waiting for bytes still on their way. */
-export async function serveAudio(config: MusicConfig, videoId: string, range?: { start: number; end?: number }, settled?: () => void): Promise<Served> {
-  const got = await begin(config, videoId, settled);
+export async function serveAudio(config: MusicConfig, videoId: string, range?: { start: number; end?: number }, settled?: () => void, seconds = 0): Promise<Served> {
+  const got = await begin(config, videoId, settled, seconds);
   const job = "wake" in got ? got : null;
   const size = got.size;
   if (range && range.start >= size) throw new MusicProblem("That range isn't in the song.", 416);
@@ -279,8 +299,9 @@ export async function serveAudio(config: MusicConfig, videoId: string, range?: {
   let fd: number | null = null;
   const open = () => {
     if (fd !== null) return fd;
-    /* The finished file if it's there, else the part being written (the same bytes, the rename keeps an open file). */
-    try { fd = openSync(fileOf(videoId), "r"); } catch { fd = openSync(partOf(videoId), "r"); }
+    /* The part being written while it's arriving (a poor copy it replaces may still be there), else the finished file: the same bytes, the rename keeps an open file. */
+    const [first, second] = job && !job.done ? [partOf(videoId), fileOf(videoId)] : [fileOf(videoId), partOf(videoId)];
+    try { fd = openSync(first, "r"); } catch { fd = openSync(second, "r"); }
     return fd;
   };
   const body = new ReadableStream<Uint8Array>({

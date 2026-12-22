@@ -70,6 +70,8 @@ type Player = {
   /** Takes over a queue without stopping what's playing: what leaving a party leaves you with. */
   adopt(tracks: Track[], index: number, source: Source): void;
   audioElement(): HTMLAudioElement | null;
+  /** The audio, handed to a listen party until `setRemote(null)`: what this player was about to load or seek to is let go. */
+  lendAudio(): HTMLAudioElement;
 };
 
 /** Something else holding the queue (a listen party): what it has, and what each control does there. */
@@ -159,6 +161,8 @@ export function MusicProvider({ you, children }: { you: Person; children: ReactN
   const live = useRef({ tracks, index, repeat, shuffle, source });
   /* A listen party, while you're in one: it holds the queue (see setRemote). */
   const remoteRef = useRef<Remote | null>(null);
+  /* A party has the audio (from joining, a moment before its queue arrives): nothing here touches it. */
+  const lent = useRef(false);
   useLayoutEffect(() => { live.current = { tracks, index, repeat, shuffle, source }; });
   const current = tracks[index] ?? null;
 
@@ -278,7 +282,7 @@ export function MusicProvider({ you, children }: { you: Person; children: ReactN
   useEffect(() => {
     musicApi.queue().then(({ queue }) => {
       restored.current = true;
-      if (!queue?.tracks.length || live.current.tracks.length) return;
+      if (!queue?.tracks.length || live.current.tracks.length || lent.current) return;
       setTracks(queue.tracks); setIndex(queue.index); setSource(queue.source); setShuffleState(queue.shuffle); setRepeat(queue.repeat);
       /* Ready to carry on, but it doesn't start by itself. */
       const el = audio.current;
@@ -327,7 +331,9 @@ export function MusicProvider({ you, children }: { you: Person; children: ReactN
     load(order, at, true);
   }, [load]);
 
+  /* These four are also the keyboard's, the headphones' and the lock screen's: in a party they act on it too. */
   const toggle = useCallback(() => {
+    if (remoteRef.current) { remoteRef.current.toggle(); return; }
     const el = audio.current;
     if (!el || !live.current.tracks.length) return;
     if (el.paused) {
@@ -336,8 +342,9 @@ export function MusicProvider({ you, children }: { you: Person; children: ReactN
     } else el.pause();
   }, [load]);
 
-  const next = useCallback(() => void advance(true), [advance]);
+  const next = useCallback(() => { if (remoteRef.current) remoteRef.current.next(); else void advance(true); }, [advance]);
   const prev = useCallback(() => {
+    if (remoteRef.current) { remoteRef.current.prev(); return; }
     const el = audio.current;
     if (!el) return;
     const { tracks: list, index: i } = live.current;
@@ -346,6 +353,7 @@ export function MusicProvider({ you, children }: { you: Person; children: ReactN
   }, [load]);
 
   const seek = useCallback((seconds: number) => {
+    if (remoteRef.current) { remoteRef.current.seek(Math.max(0, seconds)); return; }
     const el = audio.current;
     if (!el) return;
     if (!el.getAttribute("src") || el.readyState === 0) { startAt.current = seconds; return; }
@@ -484,7 +492,7 @@ export function MusicProvider({ you, children }: { you: Person; children: ReactN
     if (!ms) return;
     const set = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => { try { ms.setActionHandler(action, handler); } catch { /* not offered here */ } };
     set("play", () => toggle());
-    set("pause", () => audio.current?.pause());
+    set("pause", () => { if (!remoteRef.current) audio.current?.pause(); else if (!audio.current?.paused) toggle(); });
     set("nexttrack", () => next());
     set("previoustrack", () => prev());
     set("seekto", (d) => { if (d.seekTime !== undefined) seek(d.seekTime); });
@@ -512,13 +520,14 @@ export function MusicProvider({ you, children }: { you: Person; children: ReactN
 
   /* ── A listen party holding the queue ─────────────────────────────── */
   const [remote, setRemoteState] = useState<Remote | null>(null);
-  const setRemote = useCallback((r: Remote | null) => { remoteRef.current = r; setRemoteState(r); }, []);
+  const setRemote = useCallback((r: Remote | null) => { remoteRef.current = r; if (!r) lent.current = false; setRemoteState(r); }, []);
   const adopt = useCallback((list: Track[], i: number, src: Source) => {
     setTracks(list); setIndex(Math.max(0, Math.min(i, list.length - 1))); setSource(src);
     const t = list[i];
     if (t) heard.current = { key: t.key, seconds: 0, last: audio.current?.currentTime ?? 0 };
   }, []);
   const audioElement = useCallback(() => getAudio(), []);
+  const lendAudio = useCallback(() => { lent.current = true; startAt.current = 0; return getAudio(); }, []);
 
   const value = useMemo<Player>(() => {
     const r = remote;
@@ -536,9 +545,9 @@ export function MusicProvider({ you, children }: { you: Person; children: ReactN
       pick: r ? (list: Track[], i: number) => { const t = list[i]; if (t) r.addToQueue([t]); } : (list: Track[], i: number, src: Source) => play(list, i, src),
       setShuffle: r ? notInParty : setShuffle, cycleRepeat: r ? notInParty : cycleRepeat, setVolume, setMuted,
       ratingOf, rate, panel, setPanel, nowPlaying, setNowPlaying, say, holdToast,
-      inParty: Boolean(r), setRemote, adopt, audioElement,
+      inParty: Boolean(r), setRemote, adopt, audioElement, lendAudio,
     };
-  }, [remote, you, arriving, tracks, index, current, source, playing, shuffle, repeat, muted, play, toggle, next, prev, seek, jump, playNext, addToQueue, playNowAlone, remove, move, setShuffle, cycleRepeat, setVolume, setMuted, ratingOf, rate, panel, setPanel, nowPlaying, setNowPlaying, say, holdToast, setRemote, adopt, audioElement]);
+  }, [remote, you, arriving, tracks, index, current, source, playing, shuffle, repeat, muted, play, toggle, next, prev, seek, jump, playNext, addToQueue, playNowAlone, remove, move, setShuffle, cycleRepeat, setVolume, setMuted, ratingOf, rate, panel, setPanel, nowPlaying, setNowPlaying, say, holdToast, setRemote, adopt, audioElement, lendAudio]);
   const liveValue = useMemo<PlayerLive>(() => ({ waiting, volume, toast }), [waiting, volume, toast]);
 
   return <PlayerContext.Provider value={value}><LiveContext.Provider value={liveValue}>{children}</LiveContext.Provider></PlayerContext.Provider>;

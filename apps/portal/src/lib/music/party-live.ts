@@ -2,10 +2,10 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import type { MusicConfig } from "./config";
-import { musicDb, radio, tracksFor } from "./index";
+import { getReady, musicDb, radio, tracksFor } from "./index";
 import { MusicProblem } from "./model";
 import {
-  addChat, addSongs, command, leave, liveParties, loadParty, mayJoin, migrateParties, newParty, nowPlaying, parseCommand, positionOf, reactions, replaceWith, report, saveParty, seen, tick, viewOf,
+  addChat, addSongs, command, heardLength, leave, liveParties, loadParty, mayAsk, mayJoin, migrateParties, newParty, nowPlaying, parseCommand, positionOf, reactions, replaceWith, report, saveParty, seen, tick, viewOf,
   type ChatLine, type MemberState, type Party, type PartyView,
 } from "./party";
 
@@ -23,7 +23,7 @@ export type LiveEvent =
   | { type: "ended" };
 
 type Listener = { client: string; username: string; send: (event: LiveEvent) => void };
-type Room = { party: Party; listeners: Set<Listener>; reacted: Map<string, number[]>; growing: boolean };
+type Room = { party: Party; listeners: Set<Listener>; reacted: Map<string, number[]>; growing: boolean; /** The songs last got ready ahead of their turn. */ readied?: string };
 
 const cache = globalThis as unknown as { kimonoMusicParties?: Map<string, Room>; kimonoMusicPartyClock?: ReturnType<typeof setInterval>; kimonoMusicPartyDb?: boolean };
 const rooms: Map<string, Room> = (cache.kimonoMusicParties ??= new Map());
@@ -64,7 +64,17 @@ function commit(room: Room, next: Party) {
   if (changed) {
     saveParty(db(), next);
     tell(room, { type: "state", state: viewOf(next, Date.now()) });
+    readyNext(room);
   }
+}
+
+/* The next two songs are fetched while this one plays: a silent wait between songs is when a phone in a pocket puts the app to sleep. */
+function readyNext(room: Room) {
+  const { tracks, index, ended } = room.party;
+  const next = tracks.slice(index + 1, index + 3).map((t) => t.key);
+  if (!clockConfig || ended || !next.length || room.readied === next.join()) return;
+  room.readied = next.join();
+  void getReady(clockConfig, next).catch(() => null);
 }
 
 /* When the queue runs out, songs like the last one (as the host likes them) keep it going. */
@@ -130,7 +140,7 @@ export async function startParty(cfg: MusicConfig, username: string, keys: strin
   const id = randomBytes(9).toString("base64url");
   const p = newParty(id, username, tracks, Math.min(index, tracks.length - 1), position, asked, Date.now());
   /* It starts where you were, playing, for whoever is there. */
-  const started: Party = { ...p, playing: true, at: Date.now() + 500 };
+  const started: Party = { ...p, playing: true, at: Date.now() };
   saveParty(db(), started);
   rooms.set(id, { party: started, listeners: new Set(), reacted: new Map(), growing: false });
   runClock();
@@ -157,13 +167,15 @@ export async function partiesFor(username: string) {
   return out;
 }
 
+const closedDoor = "Only the host's friends can join from a link. Ask someone in the party to invite you.";
+
 async function allowed(room: Room, username: string) {
   return mayJoin(room.party, username, await friendsOf(room.party.host));
 }
 
 export async function partyNow(id: string, username: string) {
   const room = must(id);
-  if (!(await allowed(room, username))) throw new MusicProblem("This listen party is for the host's friends.", 403);
+  if (!(await allowed(room, username))) throw new MusicProblem(closedDoor, 403);
   const { people, personIn } = await import("../friends");
   const everyone = await people();
   const names = [...new Set([room.party.host, ...room.party.members.map((m) => m.username), ...room.party.chat.map((c) => c.username)])];
@@ -198,7 +210,7 @@ export async function act(cfg: MusicConfig, id: string, username: string, raw: R
   const now = Date.now();
   const room = must(id);
   const u = username.toLowerCase();
-  if (!(await allowed(room, u))) return { status: 403, body: { ok: false, error: "This listen party is for the host's friends." } };
+  if (!(await allowed(room, u))) return { status: 403, body: { ok: false, error: closedDoor } };
   const client = typeof raw.client === "string" && /^[A-Za-z0-9_-]{6,64}$/.test(raw.client) ? raw.client : null;
   const type = String(raw.type ?? "");
   const answer = (status = 200, extra: Record<string, unknown> = {}) => ({ status, body: { ok: status < 300, ...extra, state: viewOf(room.party, Date.now()) } });
@@ -213,8 +225,9 @@ export async function act(cfg: MusicConfig, id: string, username: string, raw: R
     return { status: 200, body: { ok: true } };
   }
   if (type === "invite") {
-    const friends = new Set(await friendsOf(room.party.host));
-    const asked = keys(raw.usernames).map((x) => x.toLowerCase()).filter((x) => friends.has(x) || x === room.party.host);
+    const [theirs, yours] = await Promise.all([friendsOf(room.party.host), friendsOf(u)]);
+    const asked = mayAsk(room.party, u, keys(raw.usernames), theirs, yours);
+    if (!asked.length) return answer(403, { error: "You can only ask friends along." });
     commit(room, { ...room.party, invited: [...new Set([...room.party.invited, ...asked])], seq: room.party.seq + 1 });
     return answer();
   }
@@ -228,7 +241,8 @@ export async function act(cfg: MusicConfig, id: string, username: string, raw: R
     const state = raw.state as MemberState;
     if (!states.has(state)) return { status: 400, body: { ok: false, error: "That isn't a state." } };
     const fresh = !room.party.members.some((m) => m.client === client);
-    const next = report(room.party, { client, username: u }, state, typeof raw.key === "string" ? raw.key : null, now);
+    const key = typeof raw.key === "string" ? raw.key : null;
+    const next = heardLength(report(room.party, { client, username: u }, state, key, now), key, raw.duration);
     const { party } = tick(next, now);
     commit(room, fresh ? { ...party, seq: party.seq + 1 } : party);
     return answer();

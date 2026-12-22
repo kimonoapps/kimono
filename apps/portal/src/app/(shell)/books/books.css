@@ -364,7 +364,7 @@
 .kb .kb-rate-btn:active{transform:scale(.9)}
 .kb .kb-rate-btn[aria-pressed="true"]{border-radius:var(--k-r-l);background:var(--k-primary);color:var(--k-on-primary)}
 .kb .kb-rate-btn[aria-pressed="true"] svg{fill:currentColor;animation:kb-pop var(--k-t-seat) var(--k-spring) both}
-.kb .kb-rate-btn.kb-love[aria-pressed="true"]{background:var(--k-suo);color:var(--k-paper-lift)}
+.kb .kb-rate-btn.kb-love[aria-pressed="true"]{background:var(--k-suo);color:var(--k-on-accent)}
 .kb .kb-rate-btn.kb-down[aria-pressed="true"]{background:var(--k-on-surface-variant);color:var(--k-container-low)}
 
 /* ───── Files ───── */

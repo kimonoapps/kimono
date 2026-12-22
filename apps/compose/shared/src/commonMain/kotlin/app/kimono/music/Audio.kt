@@ -15,6 +15,11 @@ interface MusicAudio {
     fun seek(seconds: Double)
     /** Playback speed, for keeping to a listen party's timeline (within ±5%). */
     fun setRate(rate: Float)
+    /**
+     * Silent now but about to play: the moment between a listen party's songs. While [on] the phone
+     * keeps the app going with the screen off, as it does while a song plays.
+     */
+    fun hold(on: Boolean) {}
     /** Stops and lets go of the song and the system's controls. */
     fun stop()
     /** Seconds into the song now. */

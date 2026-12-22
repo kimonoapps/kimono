@@ -7,11 +7,14 @@
  * set: where anyone should be is position + (now − at) while playing.
  *
  * - Anyone in the party can play, pause, seek, skip, and add to the queue.
- *   A seek or a skip made against an older state (seq) than the party's is
- *   refused as stale: someone else moved first. Play and pause always land.
+ *   A seek or a skip made before the party's last one (moved) is refused as
+ *   stale: someone else moved first. Someone joining or queueing a song in
+ *   between doesn't count. Play and pause always land.
  * - A new song waits for everyone to have it loaded (the first play of a
  *   song can take seconds while the server fetches it), at most a few
  *   seconds, then starts for everyone a moment ahead, together.
+ * - A song lasts as long as its audio does, as a player that loaded it says:
+ *   the recording is often some seconds off the length it's listed with.
  * - When a song ends the next starts; when the queue runs out the server adds
  *   songs like the last one (./party-live.ts), so a party doesn't go quiet.
  * - Each player keeps to the timeline itself, with Watch Together's maths
@@ -43,6 +46,10 @@ export type Party = {
   members: Member[];
   chat: ChatLine[];
   seq: number;
+  /** The seq of the last skip or seek: what the next one must have seen. (Parties kept from before it was have none.) */
+  moved?: number;
+  /** How long the audio of song `key` really is, in seconds, once a player has said. */
+  length?: { key: string; seconds: number } | null;
   started: number;
   ended: boolean;
 };
@@ -50,8 +57,12 @@ export type Party = {
 export const party = {
   /** A player not heard from in this long has left. */
   goneAfter: 30_000,
+  /** After this long a new song starts once anyone has it: one slow player joins in when it's ready. */
+  waitForAll: 4_000,
   /** The longest a new song waits for anyone to load it. */
   waitAtMost: 12_000,
+  /** A player that hasn't even said it's loading the song by then (a phone asleep in a pocket) isn't waited for. */
+  answersIn: 3_000,
   /** How far ahead a song starts once everyone has it, so all start together. */
   leadIn: 700,
   chatKept: 200,
@@ -68,6 +79,21 @@ export function positionOf(p: Pick<Party, "playing" | "position" | "at">, now: n
   return p.playing ? Math.max(0, p.position + Math.max(0, now - p.at) / 1000) : p.position;
 }
 
+/** How long the song on now lasts, in seconds: its audio's own length once known, else the length it's listed with. */
+export function songLength(p: Party) {
+  const song = nowPlaying(p);
+  return song ? (p.length?.key === song.key ? p.length.seconds : song.duration) : 0;
+}
+
+/** A player saying how long song `key` is. The first word on the song playing stands; one nowhere near its listed length (some players read double) is passed over. */
+export function heardLength(p: Party, key: string | null, seconds: unknown): Party {
+  const song = nowPlaying(p);
+  if (!song || key !== song.key || p.length?.key === key) return p;
+  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 1) return p;
+  if (song.duration && (seconds < song.duration * 0.5 || seconds > song.duration * 1.5)) return p;
+  return { ...p, length: { key, seconds } };
+}
+
 export function newParty(id: string, host: string, tracks: Track[], index: number, position: number, invited: string[], now: number): Party {
   return {
     id, host: host.toLowerCase(), invited: [...new Set(invited.map((u) => u.toLowerCase()))], open: true,
@@ -79,17 +105,21 @@ export function newParty(id: string, host: string, tracks: Track[], index: numbe
 
 /* A change everyone must hear about: a new seq. */
 const bump = (p: Party): Party => ({ ...p, seq: p.seq + 1 });
+/* The same, for a skip or a seek. */
+const moveOn = (p: Party): Party => ({ ...p, seq: p.seq + 1, moved: p.seq + 1 });
 
 /** Moves to song `index` from the start: it plays once everyone here has it loaded. */
 export function startSong(p: Party, index: number, now: number): Party {
   const here = p.members.filter((m) => present(m, now)).map((m) => m.client);
-  return bump({ ...p, index, position: 0, at: now, playing: false, waiting: { for: here, since: now } });
+  return moveOn({ ...p, index, position: 0, at: now, playing: false, waiting: { for: here, since: now } });
 }
 
 /** A player saying how it is: loading or ready for song `key`. Being heard from keeps it in the party. */
 export function report(p: Party, who: { client: string; username: string }, state: MemberState, key: string | null, now: number): Party {
   const others = p.members.filter((m) => m.client !== who.client);
   const was = p.members.find((m) => m.client === who.client);
+  /* "Loading" and "ready" are sent moments apart and can land the other way round: ready for a song stays ready for it. */
+  if (state === "loading" && was?.state === "ready" && key !== null && was.key === key) state = "ready";
   const member: Member = { client: who.client, username: who.username.toLowerCase(), state, key, seen: now, joined: was?.joined ?? now };
   return { ...p, members: [...others, member] };
 }
@@ -113,16 +143,18 @@ export function tick(p: Party, now: number): { party: Party; changed: boolean; w
   const song = nowPlaying(p);
   if (p.waiting && song) {
     const ready = new Set(p.members.filter((m) => present(m, now) && m.state === "ready" && m.key === song.key).map((m) => m.client));
-    const still = p.waiting.for.filter((c) => !ready.has(c) && p.members.some((m) => m.client === c && present(m, now)));
-    if (!still.length || now - p.waiting.since >= party.waitAtMost) {
-      return { party: bump({ ...p, waiting: null, playing: true, position: 0, at: now + party.leadIn }), changed: true, wantMore: false };
+    const silent = now - p.waiting.since >= party.answersIn;
+    const still = p.waiting.for.filter((c) => !ready.has(c) && p.members.some((m) => m.client === c && present(m, now) && (!silent || m.key === song.key)));
+    if (!still.length || (ready.size > 0 && now - p.waiting.since >= party.waitForAll) || now - p.waiting.since >= party.waitAtMost) {
+      return { party: bump({ ...p, waiting: null, playing: true, at: now + party.leadIn }), changed: true, wantMore: false };
     }
     if (still.length !== p.waiting.for.length) return { party: { ...p, waiting: { ...p.waiting, for: still } }, changed: true, wantMore: false };
     return { party: p, changed: false, wantMore: false };
   }
-  if (p.playing && song && song.duration && positionOf(p, now) >= song.duration - 0.25) {
+  const length = songLength(p);
+  if (p.playing && song && length && positionOf(p, now) >= length - 0.25) {
     if (p.index + 1 < p.tracks.length) return { party: startSong(p, p.index + 1, now), changed: true, wantMore: p.index + 2 >= p.tracks.length };
-    return { party: bump({ ...p, playing: false, position: song.duration, at: now }), changed: true, wantMore: true };
+    return { party: bump({ ...p, playing: false, position: length, at: now }), changed: true, wantMore: true };
   }
   return { party: p, changed: false, wantMore: false };
 }
@@ -151,7 +183,8 @@ export type Outcome = { ok: true; party: Party } | { ok: false; reason: "stale" 
 /** A command from anyone in the party, made against the state `seenSeq`. */
 export function command(p: Party, cmd: Command, seenSeq: number, now: number): Outcome {
   const at = positionOf(p, now);
-  const stale = seenSeq < p.seq;
+  /* A song picked by its place needs the queue as it is now; a skip or a seek, only the last one of those. */
+  const stale = seenSeq < (cmd.type === "jump" ? p.seq : p.moved ?? p.seq);
   const inQueue = (i: number) => i >= 0 && i < p.tracks.length;
   switch (cmd.type) {
     case "play":
@@ -159,13 +192,14 @@ export function command(p: Party, cmd: Command, seenSeq: number, now: number): O
       if (!nowPlaying(p)) return { ok: false, reason: "invalid", party: p };
       return { ok: true, party: bump({ ...p, playing: true, position: at, at: now + 300 }) };
     case "pause":
+      /* Paused while a song was being got: it's ready to play from where it was, and doesn't start by itself. */
+      if (p.waiting) return { ok: true, party: bump({ ...p, waiting: null, playing: false, at: now }) };
       if (!p.playing) return { ok: true, party: p };
       return { ok: true, party: bump({ ...p, playing: false, position: at, at: now }) };
     case "seek": {
       if (stale) return { ok: false, reason: "stale", party: p };
-      const song = nowPlaying(p);
-      const position = Math.min(cmd.position, Math.max(0, (song?.duration ?? cmd.position) - 1));
-      return { ok: true, party: bump({ ...p, position, at: now + (p.playing ? 300 : 0) }) };
+      const position = Math.min(cmd.position, Math.max(0, (songLength(p) || cmd.position + 1) - 1));
+      return { ok: true, party: moveOn({ ...p, position, at: now + (p.playing ? 300 : 0) }) };
     }
     case "jump":
       if (stale) return { ok: false, reason: "stale", party: p };
@@ -175,7 +209,7 @@ export function command(p: Party, cmd: Command, seenSeq: number, now: number): O
       return inQueue(p.index + 1) ? { ok: true, party: startSong(p, p.index + 1, now) } : { ok: false, reason: "invalid", party: p };
     case "prev":
       if (stale) return { ok: false, reason: "stale", party: p };
-      if (at > 3 || p.index === 0) return { ok: true, party: bump({ ...p, position: 0, at: now + (p.playing ? 300 : 0) }) };
+      if (at > 3 || p.index === 0) return { ok: true, party: moveOn({ ...p, position: 0, at: now + (p.playing ? 300 : 0) }) };
       return { ok: true, party: startSong(p, p.index - 1, now) };
     case "remove": {
       if (!inQueue(cmd.index) || cmd.index === p.index) return { ok: false, reason: "invalid", party: p };
@@ -202,7 +236,7 @@ export function addSongs(p: Party, tracks: Track[], where: "now" | "next" | "end
   if (where === "now") return startSong(grown, Math.min(p.index + 1, queue.length - 1), now);
   /* A party that had run out picks up with what was added. */
   const song = nowPlaying(p);
-  const over = !p.playing && !p.waiting && song && p.position >= song.duration - 0.5 && p.index + 1 < queue.length;
+  const over = !p.playing && !p.waiting && song && p.position >= songLength(p) - 0.5 && p.index + 1 < queue.length;
   return over ? startSong(grown, p.index + 1, now) : grown;
 }
 
@@ -224,6 +258,14 @@ export function addChat(p: Party, username: string, text: string, id: string, no
 export function mayJoin(p: Party, username: string, friendsOfHost: string[]): boolean {
   const u = username.toLowerCase();
   return u === p.host || p.invited.includes(u) || (p.open && friendsOfHost.includes(u));
+}
+
+/** Who `by` may ask along: the host and the host's friends, and (for someone in the party) their own friends too. */
+export function mayAsk(p: Party, by: string, usernames: string[], friendsOfHost: string[], friendsOfBy: string[]): string[] {
+  const b = by.toLowerCase();
+  const here = b === p.host || p.members.some((m) => m.username === b);
+  const ok = new Set([p.host, ...friendsOfHost, ...(here ? friendsOfBy : [])]);
+  return [...new Set(usernames.map((u) => u.toLowerCase()))].filter((u) => ok.has(u));
 }
 
 export type PartyView = Omit<Party, "members" | "chat"> & {

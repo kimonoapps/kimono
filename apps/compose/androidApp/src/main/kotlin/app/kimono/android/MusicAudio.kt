@@ -63,7 +63,14 @@ class AndroidMusicAudio(private val context: Context) : MusicAudio {
         else { if (wake.isHeld) wake.release(); runCatching { if (wifi?.isHeld == true) wifi.release() } }
     }
     /** Playing, or meant to be: loading or between songs. The service stays in the foreground for it. */
-    val active: Boolean get() = wantPlay
+    val active: Boolean get() = wantPlay || held
+    /* Between a listen party's songs: silent, but the next one is coming. */
+    private var held = false
+    override fun hold(on: Boolean) {
+        if (on == held) return
+        held = on
+        if (on) awake(true) else if (!wantPlay) awake(false)
+    }
     /* Some streams (HE-AAC signalled implicitly) read at twice their real length: their clock is scaled back to the song's. */
     private var scale = 1.0
     /* Even volume: how loud the song playing comes out (MediaPlayer only turns down). */
@@ -226,7 +233,7 @@ class AndroidMusicAudio(private val context: Context) : MusicAudio {
 
     override fun pause() {
         wantPlay = false
-        awake(false)
+        awake(held)
         val p = player ?: return
         if (prepared && p.isPlaying) p.pause()
         events?.changed(false, false)
@@ -250,7 +257,7 @@ class AndroidMusicAudio(private val context: Context) : MusicAudio {
 
     override fun stop() {
         dropNext()
-        player?.release(); player = null; prepared = false; wantPlay = false
+        player?.release(); player = null; prepared = false; wantPlay = false; held = false
         awake(false)
         audioManager.abandonAudioFocusRequest(focus)
         if (noisyOn) { runCatching { context.unregisterReceiver(noisy) }; noisyOn = false }
@@ -293,7 +300,7 @@ class AndroidMusicAudio(private val context: Context) : MusicAudio {
             .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_PLAY_FROM_MEDIA_ID or PlaybackState.ACTION_PLAY_FROM_SEARCH)
             .setState(if (!prepared && wantPlay) PlaybackState.STATE_BUFFERING else if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, (position * 1000).toLong(), if (playing) rate else 0f)
             .build())
-        MusicService.refresh(context, this, playing || wantPlay)
+        MusicService.refresh(context, this, playing || active)
     }
 
     fun notification(playing: Boolean): Notification {

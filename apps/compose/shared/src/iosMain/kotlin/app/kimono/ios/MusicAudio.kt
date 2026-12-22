@@ -49,6 +49,8 @@ import platform.MediaPlayer.MPNowPlayingInfoPropertyElapsedPlaybackTime
 import platform.MediaPlayer.MPNowPlayingInfoPropertyPlaybackRate
 import platform.MediaPlayer.MPRemoteCommandCenter
 import platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess
+import platform.UIKit.UIApplication
+import platform.UIKit.UIBackgroundTaskInvalid
 import platform.UIKit.UIImage
 import platform.darwin.DISPATCH_QUEUE_PRIORITY_DEFAULT
 import platform.darwin.dispatch_async
@@ -247,7 +249,20 @@ class IosMusicAudio : MusicAudio {
         if (player.rate > 0f) player.setRate(rate)
     }
 
+    /* iOS suspends an app soon after its audio goes quiet; a background task buys about half a minute, longer than a party ever waits for a song. */
+    private var held = UIBackgroundTaskInvalid
+    override fun hold(on: Boolean) {
+        if (on == (held != UIBackgroundTaskInvalid)) return
+        if (on) held = UIApplication.sharedApplication.beginBackgroundTaskWithExpirationHandler { letGo() } else letGo()
+    }
+    private fun letGo() {
+        val task = held
+        held = UIBackgroundTaskInvalid
+        if (task != UIBackgroundTaskInvalid) UIApplication.sharedApplication.endBackgroundTask(task)
+    }
+
     override fun stop() {
+        letGo()
         player.pause()
         dropNext()
         player.removeAllItems()

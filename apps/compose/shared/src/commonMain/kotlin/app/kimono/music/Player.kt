@@ -229,6 +229,9 @@ class MusicPlayer(val music: Music, private val platform: Platform, val download
 
     /* ── Loading and the clock ──────────────────────────────────────────── */
 
+    /** Whether the audio has [key] loaded and ready: a party starting on it needn't load it again. */
+    internal fun holds(key: String) = loadedKey == key && !waiting && audio?.isReady == true
+
     /** Loads [track] and plays it unless told not to. Party loads go through here too. */
     internal fun load(track: Track, autoplay: Boolean, at: Double = 0.0) {
         val engine = audio ?: run { say("This phone can't play music."); return }

@@ -93,6 +93,65 @@ test('a skip against an older state is refused; play and pause always land', () 
   assert.equal(P.command(moved.party, { type: 'pause' }, seq, 1200).ok, true);
 });
 
+test('someone joining or queueing a song in between doesn\'t turn a skip down', () => {
+  let p = joined(P.newParty('party0005', 'ana', [tune(1), tune(2), tune(3)], 0, 0, [], 0), 'c-ana-1', 'ana', 0);
+  p = P.startSong(p, 0, 0);
+  const seq = p.seq;
+  p = P.addSongs(p, [tune(4)], 'end', 500);
+  assert.ok(p.seq > seq);
+  const next = P.command(p, { type: 'next' }, seq, 1000);
+  assert.equal(next.ok, true);
+  /* A song picked by its place still needs the queue as it is. */
+  assert.equal(P.command(p, { type: 'jump', index: 2 }, seq, 1000).reason, 'stale');
+});
+
+test('a song lasts as long as its audio, and the party goes on when that ends', () => {
+  let p = { ...P.newParty('party0006', 'ana', [tune(1, 200), tune(2)], 0, 0, [], 0), playing: true, at: 0 };
+  p = P.heardLength(p, 'dz:1', 190);
+  assert.equal(P.songLength(p), 190);
+  /* The first word stands; another song's, or one read at double, is passed over. */
+  assert.equal(P.songLength(P.heardLength(p, 'dz:1', 150)), 190);
+  assert.equal(P.songLength(P.heardLength({ ...p, length: null }, 'dz:1', 400)), 200);
+  assert.equal(P.songLength(P.heardLength({ ...p, length: null }, 'dz:2', 190)), 200);
+  assert.equal(P.tick(p, 189_000).changed, false);
+  assert.equal(P.tick(p, 190_000).party.index, 1);
+  /* The queue run out at the audio's end picks up with what's added. */
+  const out = P.tick({ ...p, tracks: [tune(1, 200)] }, 190_000).party;
+  assert.equal(out.playing, false);
+  assert.equal(P.addSongs(out, [tune(3)], 'end', 191_000).index, 1);
+});
+
+test('a phone asleep, still on the line, doesn\'t hold everyone up; one that\'s loading does', () => {
+  let p = joined(joined(P.newParty('party0009', 'ana', [tune(1), tune(2)], 0, 0, [], 0), 'c-ana-1', 'ana', 0, 'dz:1', 'ready'), 'c-ben-1', 'ben', 0, 'dz:1', 'ready');
+  p = joined(P.startSong(p, 1, 1000), 'c-ana-1', 'ana', 1500, 'dz:2', 'ready');
+  p = P.seen(p, ['c-ben-1'], 4000);
+  assert.equal(P.tick(p, 3000).party.playing, false);
+  assert.equal(P.tick(p, 4000).party.playing, true);
+  const loading = joined(p, 'c-ben-1', 'ben', 1600, 'dz:2');
+  assert.equal(P.tick(loading, 4000).party.playing, false);
+  /* Not for long, once someone has it; with nobody ready it's worth the wait. */
+  assert.equal(P.tick(loading, 5000).party.playing, true);
+  const nobody = joined({ ...loading, members: loading.members.map((m) => ({ ...m, state: 'loading' })) }, 'c-ana-1', 'ana', 1600, 'dz:2');
+  assert.equal(P.tick(nobody, 9000).party.playing, false);
+  assert.equal(P.tick(nobody, 13_000).party.playing, true);
+});
+
+test('ready isn\'t undone by a "loading" that lands after it, and a pause while waiting holds', () => {
+  let p = joined(P.newParty('party0007', 'ana', [tune(1)], 0, 0, [], 0), 'c-ana-1', 'ana', 0);
+  p = P.startSong(p, 0, 0);
+  const paused = P.command(p, { type: 'pause' }, p.seq, 100).party;
+  assert.equal(paused.waiting, null);
+  assert.equal(P.tick(paused, 60_000).party.playing, false);
+  p = joined(joined(p, 'c-ana-1', 'ana', 200, 'dz:1', 'ready'), 'c-ana-1', 'ana', 210, 'dz:1', 'loading');
+  assert.equal(P.tick(p, 220).party.playing, true);
+});
+
+test('anyone in the party can ask their own friends; someone who isn\'t in it, only the host\'s', () => {
+  const p = joined(P.newParty('party0008', 'ana', [tune(1)], 0, 0, ['ben'], 0), 'c-ben-1', 'ben', 0);
+  assert.deepEqual(P.mayAsk(p, 'ben', ['Dee', 'cy', 'zed'], ['ben', 'cy'], ['dee']), ['dee', 'cy']);
+  assert.deepEqual(P.mayAsk(p, 'cy', ['dee'], ['ben', 'cy'], ['dee']), []);
+});
+
 test('only the host, those asked and (while open) the host\'s friends may join', () => {
   const p = P.newParty('party0004', 'ana', [tune(1)], 0, 0, ['ben'], 0);
   assert.ok(P.mayJoin(p, 'ana', []));
@@ -100,4 +159,24 @@ test('only the host, those asked and (while open) the host\'s friends may join',
   assert.ok(P.mayJoin(p, 'cy', ['cy']));
   assert.ok(!P.mayJoin({ ...p, open: false }, 'cy', ['cy']));
   assert.ok(!P.mayJoin(p, 'dee', ['cy']));
+});
+
+test('the proper copy of a song is taken over a dub, a pressed one or a thin one; a thin one is told apart', async () => {
+  const { bestOf, poorCopy } = await import('../src/lib/music/quality.ts');
+  const proper = { bitrate: 129_000, is_original: true };
+  assert.equal(bestOf([{ bitrate: 49_000 }, { bitrate: 131_000, is_drc: true, is_original: true }, { bitrate: 140_000, is_original: false }, proper]), proper);
+  assert.ok(poorCopy(1_225_000, 200));
+  assert.ok(!poorCopy(3_240_000, 200));
+  assert.ok(!poorCopy(1_225_000, 0));
+});
+
+test('keeping time with a party is loose: a couple of seconds out is left alone, and the speed is never touched', async () => {
+  const { step } = await import('../src/lib/music/keep-time.ts');
+  const at = (seconds, more = {}) => step({ want: 100, at: seconds, length: 200, ended: false, busy: false, paused: false, moved: false, sinceJump: Infinity, lead: 0, ...more });
+  assert.deepEqual(at(97.5), { rest: false, seek: null });
+  assert.deepEqual(at(102.5), { rest: false, seek: null });
+  assert.equal(at(96).seek, 100);
+  assert.equal(at(98, { moved: true }).seek, 100);
+  assert.equal(at(96, { sinceJump: 1000 }).seek, null);
+  assert.equal(at(96, { busy: true }).seek, null);
 });
