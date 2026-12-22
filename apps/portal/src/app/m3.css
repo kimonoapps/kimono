@@ -109,7 +109,7 @@
 .hold { min-height: 72px; border-radius: var(--k-r-full); font-size: 16px; --base: transparent; background: var(--k-primary-container); color: var(--k-on-primary-container); }
 .hold::before { display: none; }
 .hold .fill { position: absolute; inset: 0; z-index: 0; background: var(--k-suo); opacity: 0; }
-.hold.done { background: var(--k-suo); color: var(--k-paper-lift); }
+.hold.done { background: var(--k-suo); color: var(--k-on-accent); }
 .hold .petal { position: absolute; z-index: 1; width: 10px; height: 8px; border-radius: 60% 0 60% 0; background: var(--k-paper-lift); pointer-events: none; opacity: .92; }
 .hold .label-wrap { display: grid; justify-items: center; gap: 6px; }
 /* empty state: cookie on secondary container */
@@ -242,8 +242,8 @@ details[open] > summary .chev { transform: rotate(-135deg); margin-top: 3px; }
 .you-picture { position: relative; }
 .you-picture .k-ink-portrait { width: 112px; height: 112px; }
 .you-picture .portrait { width: 92px; height: 92px; font-size: 44px; background: transparent; box-shadow: none; }
-.you-camera { position: absolute; right: -2px; bottom: 4px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--k-primary); color: var(--k-paper-lift); box-shadow: 0 0 0 4px var(--k-surface); }
-.you-camera .line-icon { width: 20px; height: 20px; color: var(--k-paper-lift); }
+.you-camera { position: absolute; right: -2px; bottom: 4px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--k-primary); color: var(--k-on-accent); box-shadow: 0 0 0 4px var(--k-surface); }
+.you-camera .line-icon { width: 20px; height: 20px; color: var(--k-on-accent); }
 /* The version sits well below everything, quiet: it's there when asked for, not read in passing. */
 .you .you-version { text-align: center; margin: 72px 0 24px; font: var(--k-weight-mono) 11.5px var(--k-face-mono); letter-spacing: .02em; color: color-mix(in srgb, var(--k-on-surface-variant) 45%, transparent); }
 .pw-rule { display: flex; align-items: center; gap: 12px; font-size: 15px; color: var(--k-on-surface-variant); }
