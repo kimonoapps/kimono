@@ -13,7 +13,7 @@ const songPath = (key: string) => `/music/song/${key.startsWith("dz:") ? key.sli
 /**
  * The song playing now: its title, then the artists, then the album. In a listen party it's the
  * party's song on the party's clock (players don't save their own queue while in one), with Listen
- * together; otherwise the queue they last saved, with Ask to join (lib/music/asks). Only a listen
+ * together when it's their own; otherwise the queue they last saved, with Ask to join (lib/music/asks). Only a listen
  * party is listening together: a shared playlist isn't.
  */
 export function musicPresence(username: string, now: number): Presence | null {
@@ -31,7 +31,8 @@ export function musicPresence(username: string, now: number): Presence | null {
     art: { url: t.album?.cover ?? null, caption: t.album?.title ?? t.title },
     time: { start, end: t.duration > 0 ? start + t.duration * 1000 : null },
     open: kimonoUrl(songPath(t.key)),
-    join: party
+    /* A guest's party is open to the host's friends, not theirs: their own friends ask, and they let them in. */
+    join: party && party.open && party.host === username.toLowerCase()
       ? { label: "Listen together", url: kimonoUrl(`/music/party/${encodeURIComponent(party.id)}`) }
       : { label: "Ask to join", url: kimonoUrl(`/music?ask=${encodeURIComponent(username.toLowerCase())}`) },
     at,

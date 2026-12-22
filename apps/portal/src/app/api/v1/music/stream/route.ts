@@ -1,5 +1,5 @@
 import { apiError, apiUser, unauthorized } from "@/lib/api-v1";
-import { musicSettings, MusicProblem, onServer, recordingOf } from "@/lib/music";
+import { musicSettings, MusicProblem, onServer, recordingOf, tracksFor } from "@/lib/music";
 import { serveAudio } from "@/lib/music/audio";
 import { pace } from "@/lib/music/pace";
 
@@ -36,7 +36,8 @@ export async function GET(request: Request) {
   }
   try {
     const video = await recordingOf(key);
-    const served = await serveAudio(config, video, parseRange(request.headers.get("range")), settled);
+    const [track] = await tracksFor([key], 1);
+    const served = await serveAudio(config, video, parseRange(request.headers.get("range")), settled, track?.duration);
     const headers = new Headers({ "content-type": served.mime, "accept-ranges": "bytes", "cache-control": "private, max-age=86400" });
     if (served.range) {
       headers.set("content-range", `bytes ${served.range.start}-${served.range.end}/${served.size}`);

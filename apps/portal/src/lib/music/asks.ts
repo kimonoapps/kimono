@@ -36,23 +36,25 @@ async function people() {
 }
 
 /**
- * Asks `to`, a friend who's playing music, whether `from` can listen along. Only a friend who shows
- * what they play can be asked. When `to` is already in a party `from` may join, it's a yes at once.
+ * Asks `to`, a friend, whether `from` can listen along. When `to` is already in a party `from` may
+ * join, it's a yes at once. A friend who keeps what they play to themselves can be asked too, but
+ * they're only ever asked: nothing here says whether they're playing or in a party until they answer.
  */
 export async function askToListen(from: string, to: string): Promise<ListenAsk> {
   const f = lower(from), t = lower(to), now = Date.now();
   if (f === t) throw new MusicProblem("That's you.", 400);
   const { friendsOfUser } = await import("../friends");
-  if (!friendsOfUser(t).includes(f) || !(await sees(f, t, "playing"))) throw new MusicProblem("You can only ask friends.", 403);
+  if (!friendsOfUser(t).includes(f)) throw new MusicProblem("You can only ask friends.", 403);
+  const shown = await sees(f, t, "playing");
   const party = partyWith(t, now);
   const q = getQueue(t);
-  if (!party && (!q?.playing || now - Date.parse(q.updatedAt) > PLAYING)) throw new MusicProblem("They've stopped listening.", 409);
+  if (shown && !party && (!q?.playing || now - Date.parse(q.updatedAt) > PLAYING)) throw new MusicProblem("They've stopped listening.", 409);
   const asks = live(now);
   const same = asks.filter((a) => a.from === f && a.to === t);
   const made = (answer: ListenAsk["answer"], partyId: string | null): ListenAsk =>
     ({ id: `l${randomBytes(9).toString("base64url")}`, from: f, to: t, at: now, answer, partyId, answeredAt: answer === "waiting" ? null : now });
   /* Their party's open to friends (or they've asked you already): straight in. */
-  if (party && mayJoin(party, f, friendsOfUser(party.host))) {
+  if (shown && party && mayJoin(party, f, friendsOfUser(party.host))) {
     const ask = made("yes", party.id);
     keep([...asks.filter((a) => !(a.from === f && a.to === t)), ask]);
     return ask;

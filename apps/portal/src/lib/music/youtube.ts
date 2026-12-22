@@ -4,6 +4,7 @@ import { Innertube, Platform } from "youtubei.js";
 import { matchScore, MusicProblem, plainTitle, songOfVideo, videoTrack, type Candidate, type Track } from "./model";
 import { poExpires, poToken } from "./po-token";
 import { pace } from "./pace";
+import { bestOf, POOR } from "./quality";
 
 /*
  * YouTube.js asks for an evaluator to run the player's signature and "n"
@@ -169,7 +170,7 @@ export async function recordingCandidates(track: Track) {
   return { query, offered: out };
 }
 
-export type Stream = { url: string; size: number; mime: string; expires: number };
+export type Stream = { url: string; size: number; mime: string; /** Only a low-quality copy was offered. */ poor: boolean; expires: number };
 
 const streams = new Map<string, Stream>();
 
@@ -182,12 +183,12 @@ export async function streamOf(videoId: string): Promise<Stream> {
   seen.set(videoId, loudnessIn(info));
   if (info.playability_status?.status && info.playability_status.status !== "OK") throw new MusicProblem(`YouTube won't play it: ${info.playability_status.reason ?? info.playability_status.status}`, 404);
   const formats = (info.streaming_data?.adaptive_formats ?? []).filter((f) => f.has_audio && !f.has_video && f.mime_type.startsWith("audio/mp4"));
-  const format = formats.sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))[0];
+  const format = bestOf(formats);
   if (!format?.content_length) throw new MusicProblem("YouTube has no audio for it.", 404);
   const address = new URL(await format.decipher(yt.session.player));
   address.searchParams.set("pot", await poToken(videoId));
   const expires = Number(address.searchParams.get("expire")) * 1000 || Date.now() + 3 * 3600_000;
-  const stream = { url: address.toString(), size: Number(format.content_length), mime: format.mime_type.split(";")[0], expires: expires - 10 * 60_000 };
+  const stream = { url: address.toString(), size: Number(format.content_length), mime: format.mime_type.split(";")[0], poor: (format.bitrate ?? POOR) < POOR, expires: expires - 10 * 60_000 };
   streams.set(videoId, stream);
   if (streams.size > 500) for (const [k, v] of streams) if (Date.now() >= v.expires) streams.delete(k);
   return stream;

@@ -96,9 +96,7 @@ export function PartyProvider({ children }: { children: ReactNode }) {
   const join = useCallback(async (id: string) => {
     if (player.current?.id === id) { setOpen(true); return; }
     player.current?.stop();
-    const audio = p.audioElement();
-    if (!audio) return;
-    const pp = new PartyPlayer(id, clientId(), audio, {
+    const pp = new PartyPlayer(id, clientId(), p.lendAudio(), {
       view: (v) => setView(v),
       chat: (lines, fresh) => { setChat((c) => fresh ? [...c, ...lines] : lines); if (fresh && !openRef.current) setUnread((u) => u + lines.length); },
       react: (username, emoji) => {
@@ -140,7 +138,7 @@ export function PartyProvider({ children }: { children: ReactNode }) {
     if (!pp || !view) return;
     const remote: Remote = {
       tracks: view.tracks, index: view.index, source: { kind: "party", id: view.id, title: "Listening together" },
-      toggle: () => void pp.send({ type: pp.view?.playing || pp.view?.waiting ? "pause" : "play" }),
+      toggle: () => pp.blocked ? pp.unblock() : void pp.send({ type: pp.view?.playing || pp.view?.waiting ? "pause" : "play" }),
       next: () => void pp.send({ type: "next" }),
       prev: () => void pp.send({ type: "prev" }),
       seek: (s) => void pp.send({ type: "seek", position: s }),
@@ -290,12 +288,14 @@ function InviteDialog({ title, action, onDone, exclude = [] }: { title: string; 
   const box = useRef<HTMLDialogElement>(null);
   const [friends, setFriends] = useState<Person[] | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  useEffect(() => { box.current?.showModal(); void friendsList().then((f) => setFriends(f.filter((x) => !exclude.includes(x.username)))); }, [exclude]);
+  /* Once, as it opens: the party changing behind it (a song, someone joining) mustn't open it or load the list again. */
+  useEffect(() => { box.current?.showModal(); void friendsList().then(setFriends); }, []);
+  const askable = friends?.filter((f) => !exclude.includes(f.username)) ?? null;
   return createPortal(<dialog ref={box} className="km-ask km-invite" onClose={() => onDone(null)} onClick={(e) => { if (e.target === box.current) box.current?.close(); }}>
     <form method="dialog" onSubmit={(e) => { e.preventDefault(); const who = [...picked]; box.current?.close(); onDone(who); }}>
       <h2 className="km-ask-title">{title}</h2>
-      {friends === null ? <p className="km-ask-text">…</p> : friends.length ? <div className="km-invite-list">
-        {friends.map((f) => <label key={f.username} className={cx("km-invite-row", picked.has(f.username) && "km-on")}>
+      {askable === null ? <p className="km-ask-text">…</p> : askable.length ? <div className="km-invite-list">
+        {askable.map((f) => <label key={f.username} className={cx("km-invite-row", picked.has(f.username) && "km-on")}>
           <input type="checkbox" checked={picked.has(f.username)} onChange={(e) => setPicked((s) => { const n = new Set(s); if (e.target.checked) n.add(f.username); else n.delete(f.username); return n; })} />
           <Portrait name={f.name} username={f.username} picture={f.picture} size={36} /><span>{f.name}</span>
           <PartyIcon name="check" className="km-invite-tick" />
