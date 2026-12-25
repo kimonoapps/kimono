@@ -18,6 +18,8 @@ export type Place = {
   url: string | null;
   /** In search results near a spot (where you are, or a town), how far it is in km. */
   away?: number;
+  /** Masjidbox's links for this masjid, credited to Kimono Times, shown as they come: report an error (always), claim it (only when it isn't managed yet). */
+  links?: { report?: string; claim?: string };
 };
 
 /** One day. `times` is Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha. */

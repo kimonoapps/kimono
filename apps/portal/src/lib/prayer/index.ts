@@ -16,6 +16,7 @@ import {
 } from "./sources";
 
 export * from "./model";
+export { masjidboxSuggestLink } from "./sources";
 
 /*
  * 礼 Kimono Times, server side. Everyone picks a place (a Mawaqit mosque, a
@@ -53,7 +54,7 @@ CREATE TABLE IF NOT EXISTS areas (key TEXT PRIMARY KEY, data TEXT NOT NULL, fetc
   return database;
 }
 
-const publicPlace = ({ id, kind, name, detail, url }: PlaceRecord): Place => ({ id, kind, name, detail, url });
+const publicPlace = ({ id, kind, name, detail, url, links }: PlaceRecord): Place => ({ id, kind, name, detail, url, ...(links ? { links } : {}) });
 
 function rememberPlace(place: PlaceRecord) {
   db().prepare("INSERT INTO places (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data").run(place.id, JSON.stringify(place));

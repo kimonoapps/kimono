@@ -149,6 +149,28 @@ export async function masjidboxTimes(place: PlaceRecord): Promise<Fetched> {
   return { timezone, days, name: landing.name, detail: landing.address };
 }
 
+/* ---------- Masjidbox Hub ---------- */
+
+/*
+ * Masjidbox's Hub API (hub.masjidbox.com/docs), with the project's secret key
+ * from MASJIDBOX_KEY. Its terms ask every app that shows its data for the
+ * attribution line, Report an error and Claim this masjid by the times, and
+ * Add your mosque wherever mosques are listed or searched.
+ */
+const hubKey = () => process.env.MASJIDBOX_KEY?.trim() || null;
+
+/** The Add your mosque page, credited to Kimono Times; short-lived, so asked for at each tap. Null without a key or an answer. */
+export async function masjidboxSuggestLink(): Promise<string | null> {
+  const key = hubKey();
+  if (!key) return null;
+  const response = await fetch("https://hub.masjidbox.com/v1/referrals/link?surface=suggest", {
+    headers: { Authorization: `Bearer ${key}`, "User-Agent": agent }, signal: AbortSignal.timeout(8_000),
+  }).catch(() => null);
+  if (!response?.ok) return null;
+  const body = await response.json().catch(() => null) as { url?: unknown } | null;
+  return typeof body?.url === "string" && /^https:\/\/[a-z0-9.-]*masjidbox\.com\//.test(body.url) ? body.url : null;
+}
+
 /* ---------- calculated ---------- */
 
 export function calculatedPlace(latitude: number, longitude: number, timezone: string, name?: string, country: string | null = null): PlaceRecord {
