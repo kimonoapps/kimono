@@ -49,6 +49,8 @@ type Player = {
    */
   pick(tracks: Track[], index: number, source: Source): void;
   remove(index: number): void;
+  /** Empties what's after the song playing. Not in a listen party, whose queue is everyone's. */
+  clearQueue(): void;
   move(from: number, to: number): void;
   setShuffle(on: boolean): void;
   cycleRepeat(): void;
@@ -392,6 +394,15 @@ export function MusicProvider({ you, children }: { you: Person; children: ReactN
     if (at < i) setIndex(i - 1);
   }, []);
 
+  const clearQueue = useCallback(() => {
+    const { tracks: list, index: i } = live.current;
+    if (list.length <= i + 1) return;
+    setTracks(list.slice(0, i + 1));
+    /* Shuffle off later shouldn't bring the cleared songs back. */
+    unshuffled.current = null;
+    say("Queue cleared");
+  }, [say]);
+
   const move = useCallback((from: number, to: number) => {
     const { tracks: list, index: i } = live.current;
     if (from === to || from === i) return;
@@ -541,13 +552,14 @@ export function MusicProvider({ you, children }: { you: Person; children: ReactN
       play: r ? (list: Track[], start = 0) => r.play(list, start) : play,
       toggle: r ? r.toggle : toggle, next: r ? r.next : next, prev: r ? r.prev : prev, seek: r ? r.seek : seek, jump: r ? r.jump : jump,
       playNext: r ? r.playNext : playNext, addToQueue: r ? r.addToQueue : addToQueue, remove: r ? r.remove : remove, move: r ? r.move : move,
+      clearQueue: r ? () => say("The party's queue is everyone's: take songs out one at a time.") : clearQueue,
       playNow: r ? r.playNow : playNowAlone,
       pick: r ? (list: Track[], i: number) => { const t = list[i]; if (t) r.addToQueue([t]); } : (list: Track[], i: number, src: Source) => play(list, i, src),
       setShuffle: r ? notInParty : setShuffle, cycleRepeat: r ? notInParty : cycleRepeat, setVolume, setMuted,
       ratingOf, rate, panel, setPanel, nowPlaying, setNowPlaying, say, holdToast,
       inParty: Boolean(r), setRemote, adopt, audioElement, lendAudio,
     };
-  }, [remote, you, arriving, tracks, index, current, source, playing, shuffle, repeat, muted, play, toggle, next, prev, seek, jump, playNext, addToQueue, playNowAlone, remove, move, setShuffle, cycleRepeat, setVolume, setMuted, ratingOf, rate, panel, setPanel, nowPlaying, setNowPlaying, say, holdToast, setRemote, adopt, audioElement, lendAudio]);
+  }, [remote, you, arriving, tracks, index, current, source, playing, shuffle, repeat, muted, play, toggle, next, prev, seek, jump, playNext, addToQueue, playNowAlone, remove, clearQueue, move, setShuffle, cycleRepeat, setVolume, setMuted, ratingOf, rate, panel, setPanel, nowPlaying, setNowPlaying, say, holdToast, setRemote, adopt, audioElement, lendAudio]);
   const liveValue = useMemo<PlayerLive>(() => ({ waiting, volume, toast }), [waiting, volume, toast]);
 
   return <PlayerContext.Provider value={value}><LiveContext.Provider value={liveValue}>{children}</LiveContext.Provider></PlayerContext.Provider>;

@@ -1,7 +1,7 @@
 "use client";
 
 import { Crossing, useCrossTo } from "@/components/crossing";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { blotPath, cx, inkRandom, MorphLoader, ringPath, Seal, Carousel, EmptyState, SectionHeader } from "@kimono/ui";
 import { byline, clock, forget, hrefOf, musicApi, share, type Album, type Artist, type Playlist, type RatedKind, type Rating, type Track } from "./api";
@@ -260,9 +260,60 @@ export function Shelf({ title, href, children }: { title: string; href?: string;
   </section>;
 }
 
+/**
+ * Holding something opens its menu: a right click, or on a touch screen a press
+ * held half a second. The click that ends a hold doesn't also open the thing.
+ */
+function useHold(open: (at: HTMLElement) => void) {
+  const timer = useRef<number | undefined>(undefined);
+  const held = useRef(false);
+  const stop = () => clearTimeout(timer.current);
+  useEffect(() => stop, []);
+  return {
+    onContextMenu: (e: ReactMouseEvent<HTMLElement>) => { e.preventDefault(); stop(); open(e.currentTarget); },
+    onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
+      held.current = false;
+      if (e.pointerType !== "touch") return;
+      const at = e.currentTarget;
+      stop();
+      timer.current = window.setTimeout(() => { held.current = true; open(at); }, 500);
+    },
+    onPointerUp: stop, onPointerCancel: stop, onPointerLeave: stop,
+    /* A scroll isn't a hold. */
+    onPointerMove: (e: ReactPointerEvent<HTMLElement>) => { if (e.movementX ** 2 + e.movementY ** 2 > 16) stop(); },
+    onClickCapture: (e: ReactMouseEvent<HTMLElement>) => { if (held.current) { held.current = false; e.preventDefault(); e.stopPropagation(); } },
+  };
+}
+
+/** What you can do with a whole album or single from its card: its songs are fetched when one is picked. */
+export function albumItems(album: Album, p: ReturnType<typeof usePlayer>): Item[] {
+  const source = { kind: "album", id: album.key, title: album.title };
+  const songs = async () => (album.tracks?.length ? album.tracks : (await musicApi.album(album.key)).album.tracks);
+  const lineUp = (act: (tracks: Track[]) => void) => async () => {
+    try { const tracks = await songs(); if (tracks.length) act(tracks); } catch { p.say("That album didn't load."); }
+  };
+  const kind = album.kind === "ep" ? "EP" : album.kind === "single" ? "single" : album.kind === "compile" ? "compilation" : "album";
+  return [
+    /* Listening together, the party holds the queue: an album joins it rather than replacing it. */
+    ...(p.inParty ? [] : [{ label: "Play", icon: "play" as const, run: lineUp((t) => p.play(t, 0, source)) }]),
+    { label: "Play next", icon: "next", run: lineUp(p.playNext) },
+    { label: "Add to queue", icon: "queue", run: lineUp(p.addToQueue) },
+    { label: "Add to playlist", icon: "playlistAdd", divide: true, sub: async () => {
+      try { return await playlistItems((await songs()).map((t) => t.key), p.say)(); } catch { p.say("That album didn't load."); return []; }
+    } },
+    { label: `Go to ${kind}`, icon: "album", href: hrefOf.album(album.key), divide: true },
+    ...(album.artist?.key ? [{ label: "Go to artist", icon: "person" as const, href: hrefOf.artist(album.artist.key) }] : []),
+    { label: "Share", icon: "share", run: async () => { const said = await share(hrefOf.album(album.key), [album.title, album.artist?.name].filter(Boolean).join(" · ")); if (said) p.say(said); } },
+  ];
+}
+
+/** An album or single: its cover plays it, and holding (or right-clicking) the card opens its menu. */
 export function AlbumCard({ album, sub }: { album: Album; sub?: string }) {
   const p = usePlayer();
-  return <div className="km-card">
+  const [menu, setMenu] = useState<HTMLElement | null>(null);
+  const hold = useHold(setMenu);
+  /* The menu sits beside the card, not in it: a portal's clicks would still reach the card's handlers. */
+  return <>{menu ? <Menu anchor={menu} items={albumItems(album, p)} onClose={() => setMenu(null)} /> : null}<div className="km-card km-card-holds" {...hold}>
     <div className="km-card-pic">
       <Crossing kind="kakejiku" href={hrefOf.album(album.key)} tabIndex={-1} aria-hidden="true"><Cover src={album.cover} className="km-card-art" /></Crossing>
       <PlayOver label={`Play ${album.title}`} onPlay={async () => {
@@ -274,7 +325,7 @@ export function AlbumCard({ album, sub }: { album: Album; sub?: string }) {
       <span className="km-card-title">{album.title}</span>
       <span className="km-card-sub">{sub ?? [album.artist?.name, album.year].filter(Boolean).join(" · ")}</span>
     </Crossing>
-  </div>;
+  </div></>;
 }
 
 export function ArtistCard({ artist }: { artist: Artist }) {
