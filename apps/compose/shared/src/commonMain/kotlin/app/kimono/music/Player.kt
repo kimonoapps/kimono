@@ -578,6 +578,16 @@ class MusicPlayer(val music: Music, private val platform: Platform, val download
         save(); suggest()
     }
 
+    /** Empties what's up next, keeping the song playing. A listen party's queue is everyone's, so it's left alone. */
+    fun clearQueue() {
+        if (party != null || tracks.size <= index + 1) return
+        tracks = tracks.take(index + 1)
+        /* Shuffle off later shouldn't bring the cleared songs back. */
+        unshuffled = null
+        say("Queue cleared")
+        save(); suggest()
+    }
+
     fun move(from: Int, to: Int) {
         party?.let { it.move(from, to); return }
         if (from !in tracks.indices || to !in tracks.indices || from == to) return

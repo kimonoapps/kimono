@@ -250,7 +250,7 @@ fun Bars(color: Color = MaterialTheme.colorScheme.primary, moving: Boolean = tru
 
 /** A song in a list: tap plays from here, hold (or …) for its menu. */
 @Composable
-fun SongRow(player: MusicPlayer, track: Track, onPlay: () -> Unit, go: MusicGo, number: Int? = null, art: Boolean = true) {
+fun SongRow(player: MusicPlayer, track: Track, onPlay: () -> Unit, go: MusicGo, number: Int? = null, art: Boolean = true, onRemove: (() -> Unit)? = null) {
     var menu by remember { mutableStateOf(false) }
     val now = player.current?.key == track.key
     val keep = rememberKeep(player, track.key)
@@ -279,7 +279,7 @@ fun SongRow(player: MusicPlayer, track: Track, onPlay: () -> Unit, go: MusicGo, 
         IconButton(onClick = { menu = true }, modifier = Modifier.size(36.dp)) { Icon(kimonoIcon("more"), "More", Modifier.size(20.dp)) }
     }
     }
-    if (menu) SongMenu(player, track, go) { menu = false }
+    if (menu) SongMenu(player, track, go, onRemove) { menu = false }
 }
 
 /**
@@ -372,10 +372,10 @@ fun TextButtonSmall(label: String, onClick: () -> Unit) {
  * and sliding further out when it's the one playing.
  */
 @Composable
-fun SleeveTile(title: String, caption: String, cover: String?, playing: Boolean, width: Dp = 148.dp, covers: List<String> = emptyList(), round: Boolean = false, onClick: () -> Unit) {
+fun SleeveTile(title: String, caption: String, cover: String?, playing: Boolean, width: Dp = 148.dp, covers: List<String> = emptyList(), round: Boolean = false, onHold: (() -> Unit)? = null, onClick: () -> Unit) {
     /* Only the one playing shows its record, sliding out of the sleeve; the rest are just their covers. */
     val out by animateFloatAsState(if (playing) .42f else 0f, spring(dampingRatio = .6f, stiffness = 200f), label = "out")
-    Column(Modifier.width(width).clickable(onClick = onClick)) {
+    Column(Modifier.width(width).then(if (onHold != null) Modifier.combinedClickable(onClick = onClick, onLongClick = onHold) else Modifier.clickable(onClick = onClick))) {
         Box(Modifier.width(width).height(width * (1f + .0f)), contentAlignment = Alignment.BottomStart) {
             if (!round && out > .01f) Vinyl(cover, spinning = playing, size = width * .88f, modifier = Modifier.align(Alignment.CenterStart).offset(x = width * (.02f + out * .45f)))
             if (covers.size >= 4) Mosaic(covers, width * .92f, Modifier.align(Alignment.CenterStart).graphicsLayer { shadowElevation = 6f; shape = RoundedCornerShape(10.dp); clip = true })
@@ -386,9 +386,13 @@ fun SleeveTile(title: String, caption: String, cover: String?, playing: Boolean,
     }
 }
 
+/** An album or single: a tap opens it, holding it brings up its menu. */
 @Composable
-fun AlbumTile(player: MusicPlayer, album: Album, go: MusicGo, width: Dp = 148.dp) =
-    SleeveTile(album.title, listOfNotNull(album.artist?.name, album.year?.toString()).joinToString(" · "), album.cover, player.current?.album?.key == album.key && player.playing, width) { go(MusicRoutes.album(album.key)) }
+fun AlbumTile(player: MusicPlayer, album: Album, go: MusicGo, width: Dp = 148.dp) {
+    var menu by remember { mutableStateOf(false) }
+    SleeveTile(album.title, listOfNotNull(album.artist?.name, album.year?.toString()).joinToString(" · "), album.cover, player.current?.album?.key == album.key && player.playing, width, onHold = { menu = true }) { go(MusicRoutes.album(album.key)) }
+    if (menu) AlbumMenu(player, album, go, opened = false) { menu = false }
+}
 
 @Composable
 fun ArtistTile(artist: Artist, go: MusicGo, width: Dp = 120.dp) {
@@ -398,21 +402,27 @@ fun ArtistTile(artist: Artist, go: MusicGo, width: Dp = 120.dp) {
     }
 }
 
+/** A playlist: a tap opens it, holding it brings up its menu. */
 @Composable
-fun PlaylistTile(player: MusicPlayer, pl: Playlist, go: MusicGo, width: Dp = 148.dp) =
+fun PlaylistTile(player: MusicPlayer, pl: Playlist, go: MusicGo, width: Dp = 148.dp) {
+    var menu by remember { mutableStateOf(false) }
     SleeveTile(pl.name, when {
         pl.invited -> "Asked by ${pl.owner ?: "a friend"}"
         pl.owner != null -> "By ${pl.owner}"
         pl.shared > 0 -> "Shared · ${songs(pl.count)}"
         pl.public -> "Public · ${songs(pl.count)}"
         else -> songs(pl.count)
-    }, pl.covers.firstOrNull(), player.source?.kind == "playlist" && player.source?.id == pl.id && player.playing, width, covers = pl.covers) { go(MusicRoutes.playlist(pl.id)) }
+    }, pl.covers.firstOrNull(), player.source?.kind == "playlist" && player.source?.id == pl.id && player.playing, width, covers = pl.covers, onHold = { menu = true }) { go(MusicRoutes.playlist(pl.id)) }
+    if (menu) CollectionMenu(player, pl.name, pl.owner?.let { "By $it" } ?: "Playlist", { Mosaic(pl.covers, 56.dp) }, "playlist:${pl.id}", null, { player.music.playlist(pl.id).tracks }, QueueSource("playlist", pl.id, pl.name), onDismiss = { menu = false }) {
+        InkMenuItem("Go to playlist", { menu = false; go(MusicRoutes.playlist(pl.id)) }, icon = "go")
+    }
+}
 
 /* ── A song's menu ──────────────────────────────────────────────────────── */
 
-/** What you can do with a song, in groups: your marks, what to do, where to go. */
+/** What you can do with a song, in groups: your marks, what to do, where to go. [onRemove] takes it out of the playlist it's shown in. */
 @Composable
-fun SongMenu(player: MusicPlayer, track: Track, go: MusicGo, onDismiss: () -> Unit) {
+fun SongMenu(player: MusicPlayer, track: Track, go: MusicGo, onRemove: (() -> Unit)? = null, onDismiss: () -> Unit) {
     var adding by remember { mutableStateOf(false) }
     val (keepLabel, keepIcon, keepDo) = keepChoice(player, rememberKeep(player, track.key), track)
     InkSheet(onDismissRequest = onDismiss, seed = "song:${track.key}", easyClose = true) {
@@ -432,6 +442,7 @@ fun SongMenu(player: MusicPlayer, track: Track, go: MusicGo, onDismiss: () -> Un
         InkMenuItem("Add to playlist", { adding = true }, icon = "list")
         InkMenuItem("More like this", { onDismiss(); go(MusicRoutes.like(track.key)) }, icon = "spark")
         InkMenuItem(keepLabel, { keepDo(); onDismiss() }, icon = keepIcon)
+        if (onRemove != null) InkMenuItem("Remove from this playlist", { onRemove(); onDismiss() }, icon = "trash", danger = true)
         HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))
         InkMenuItem("Go to song", { onDismiss(); go(MusicRoutes.song(track.key)) }, icon = "go")
         /* A YouTube song's channel and thumbnail have no pages (blank keys). */
@@ -485,6 +496,70 @@ fun AddToPlaylist(player: MusicPlayer, tracks: List<Track>, onDone: () -> Unit) 
             }
         }
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+/* ── An album's or a playlist's menu ────────────────────────────────────── */
+
+/**
+ * What you can do with a whole album or playlist, from holding its tile or its page's "…":
+ * play it, line it up after this song or at the end of the queue, put it in a playlist.
+ * [known] are its songs if they're here already; if not they're fetched as the menu opens.
+ * [more] adds what only this one has (where to go, share, rename…).
+ */
+@Composable
+fun CollectionMenu(
+    player: MusicPlayer, title: String, caption: String, art: @Composable () -> Unit, seed: String,
+    known: List<Track>?, load: suspend () -> List<Track>, source: QueueSource? = null, onDismiss: () -> Unit,
+    more: @Composable ColumnScope.() -> Unit = {},
+) {
+    var tracks by remember(seed) { mutableStateOf(known) }
+    var adding by remember { mutableStateOf(false) }
+    LaunchedEffect(seed) {
+        if (tracks == null) app.kimono.data.attempt { load() }
+            .onSuccess { tracks = it }.onFailure { player.say(it.message ?: "Those songs didn't load."); onDismiss() }
+    }
+    val ready = tracks.orEmpty().isNotEmpty()
+    /* Offline, only what's downloaded can be lined up. */
+    fun lineUp(act: (List<Track>) -> Unit) {
+        val here = tracks.orEmpty().filter { player.playable(it) }
+        if (here.isEmpty()) player.say("Offline · download songs to play them with no connection") else act(here)
+        onDismiss()
+    }
+    InkSheet(onDismissRequest = onDismiss, seed = seed, easyClose = true) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            art()
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(tracks?.let { listOf(caption, songs(it.size)).filter { c -> c.isNotBlank() }.distinct().joinToString(" · ") } ?: caption,
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (tracks == null) app.kimono.ui.InkLoader(size = 24.dp)
+        }
+        HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))
+        /* Listening together, the party holds the queue: these join it rather than replace it. */
+        if (player.party == null) InkMenuItem("Play", { player.play(tracks.orEmpty(), 0, source, shuffled = false); onDismiss() }, icon = "play", enabled = ready)
+        InkMenuItem("Play next", { lineUp(player::playNext) }, icon = "play", enabled = ready)
+        InkMenuItem("Add to queue", { lineUp(player::addToQueue) }, icon = "plus", enabled = ready)
+        InkMenuItem("Add to playlist", { adding = true }, icon = "list", enabled = ready)
+        HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))
+        more()
+        Spacer(Modifier.height(8.dp))
+    }
+    if (adding) AddToPlaylist(player, tracks.orEmpty()) { adding = false; onDismiss() }
+}
+
+/** An album's menu. [opened]: shown on the album's own page, so there's no "Go to album". */
+@Composable
+fun AlbumMenu(player: MusicPlayer, album: Album, go: MusicGo, opened: Boolean, onDismiss: () -> Unit) {
+    val kind = when (album.kind) { "single" -> "Single"; "ep" -> "EP"; "compile" -> "Compilation"; else -> "Album" }
+    CollectionMenu(
+        player, album.title, listOfNotNull(kind, album.artist?.name).joinToString(" · "), { Cover(album.cover, 56.dp) }, "album:${album.key}",
+        album.tracks.ifEmpty { null }, { player.music.album(album.key).album.tracks }, QueueSource("album", album.key, album.title), onDismiss,
+    ) {
+        if (!opened) InkMenuItem("Go to ${kind.lowercase().replace("ep", "EP")}", { onDismiss(); go(MusicRoutes.album(album.key)) }, icon = "go")
+        album.artist?.takeIf { it.key.isNotBlank() }?.let { a -> InkMenuItem("Go to ${a.name}", { onDismiss(); go(MusicRoutes.artist(a.key)) }, icon = "person") }
+        InkMenuItem("Share", { onDismiss(); player.share("/music/album/${Music.idOf(album.key)}") }, icon = "share")
     }
 }
 

@@ -374,7 +374,11 @@ function QueueList() {
         {p.playing ? <Bars /> : null}
       </div>
     </> : null}
-    <h3 className="k-label km-queue-label">{p.source ? `Next from ${p.source.title}` : "Next"}</h3>
+    <div className="km-queue-next">
+      <h3 className="k-label km-queue-label">{p.source ? `Next from ${p.source.title}` : "Next"}</h3>
+      {/* Everything after this song, gone at once (on your own: a party's queue is everyone's). */}
+      {next.length && !p.inParty ? <button type="button" className="k-see-all" onClick={p.clearQueue}>Clear</button> : null}
+    </div>
     {next.length ? <ol className="km-queue-list">
       {next.map(({ t, at }) => <li key={`${t.key}-${at}`} className={cx("km-qrow", drag === at && "km-dragging", over === at && drag !== null && drag !== at && "km-over")}
         draggable onDragStart={(e) => { setDrag(at); e.dataTransfer.effectAllowed = "move"; }}

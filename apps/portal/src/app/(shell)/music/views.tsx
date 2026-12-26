@@ -375,6 +375,7 @@ export function AlbumView({ id }: { id: string }) {
       <PlayActions tracks={album.tracks} source={source} />
       <RateMarks kind="album" keyOf={key} />
       <MoreButton label="More for this album" items={() => [
+        { label: "Play next", icon: "next", run: () => p.playNext(album.tracks) },
         { label: "Add to queue", icon: "queue", run: () => p.addToQueue(album.tracks) },
         { label: "Add to playlist", icon: "playlist", sub: playlistItems(album.tracks.map((t) => t.key), p.say) },
         { label: "Copy link", icon: "share", run: async () => { const said = await share(hrefOf.album(key), [album.title, album.artist?.name].filter(Boolean).join(" · ")); if (said) p.say(said); } },

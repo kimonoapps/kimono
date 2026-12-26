@@ -101,7 +101,7 @@ fun MusicArtistScreen(player: MusicPlayer, id: String, go: MusicGo, back: () -> 
 fun MusicAlbumScreen(player: MusicPlayer, id: String, go: MusicGo, back: () -> Unit) {
     val key = Music.keyOf(id)
     val (page, problem, retry) = loaded(key, player.music.known<AlbumPage>("album?key=dz%3A$id")) { player.music.album(key) }
-    var adding by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
     Scaffold(containerColor = MaterialTheme.colorScheme.surface, topBar = { KimonoTopBar("", onBack = back) }) { pad ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = pad.calculateTopPadding(), bottom = 24.dp)) {
             val p = page
@@ -124,14 +124,14 @@ fun MusicAlbumScreen(player: MusicPlayer, id: String, go: MusicGo, back: () -> U
             }
             item {
                 PlayAll(player, a.tracks, src, Modifier.padding(vertical = 12.dp)) {
-                    IconButton(onClick = { adding = true }) { Icon(kimonoIcon("plus"), "Add to playlist") }
+                    IconButton(onClick = { menu = true }) { Icon(kimonoIcon("more"), "More") }
                 }
             }
             itemsIndexed(a.tracks, key = { _, t -> t.key }) { i, t -> SongRow(player, t, { player.pick(a.tracks, i, src) }, go, number = i + 1, art = false) }
             a.artist?.let { ar -> item { Seal("More by ${ar.name}", { go(MusicRoutes.artist(ar.key)) }, tone = SealTone.Quiet, compact = true, modifier = Modifier.padding(20.dp)) } }
         }
     }
-    if (adding) page?.album?.tracks?.let { AddToPlaylist(player, it) { adding = false } }
+    if (menu) page?.album?.let { AlbumMenu(player, it, go, opened = true) { menu = false } }
 }
 
 /* ── Song ───────────────────────────────────────────────────────────────── */
@@ -220,7 +220,7 @@ fun MusicPlaylistScreen(player: MusicPlayer, id: String, go: MusicGo, back: () -
         KimonoTopBar("", onBack = back) {
             if (page?.who == "owner") IconButton(onClick = { sharing = true }) { Icon(kimonoIcon("people"), "Share") }
             if (page?.public == true || page?.who == "owner") IconButton(onClick = { player.share("/music/playlist/$id") }) { Icon(kimonoIcon("share"), "Send the link") }
-            if (page?.edits == true || page?.who == "member") IconButton(onClick = { menu = true }) { Icon(kimonoIcon("more"), "More") }
+            if (page != null) IconButton(onClick = { menu = true }) { Icon(kimonoIcon("more"), "More") }
         }
     }) { pad ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = pad.calculateTopPadding(), bottom = 24.dp)) {
@@ -258,21 +258,25 @@ fun MusicPlaylistScreen(player: MusicPlayer, id: String, go: MusicGo, back: () -
             }
             item { PlayAll(player, p.tracks, src, Modifier.padding(vertical = 12.dp)) }
             if (p.tracks.isEmpty()) item { Text(if (p.edits) "Add songs from any song's menu." else "Nothing in it yet.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp)) }
-            itemsIndexed(p.tracks, key = { i, t -> "$i" + t.key }) { i, t -> SongRow(player, t, { player.pick(p.tracks, i, src) }, go) }
+            itemsIndexed(p.tracks, key = { i, t -> "$i" + t.key }) { i, t ->
+                /* Whoever may change the songs can take one out from its menu. */
+                SongRow(player, t, { player.pick(p.tracks, i, src) }, go, onRemove = if (p.edits) ({ change { player.music.setPlaylist(id, p.tracks.filterIndexed { n, _ -> n != i }.map { it.key }) } }) else null)
+            }
         }
     }
     val p = page
     if (arranging && p != null) ArrangeSheet(p, onMove = { from, to -> change { player.music.setPlaylist(id, p.tracks.map { it.key }.toMutableList().apply { add(to, removeAt(from)) }) } }, onRemove = { i -> change { player.music.setPlaylist(id, p.tracks.filterIndexed { n, _ -> n != i }.map { it.key }) } }) { arranging = false }
-    if (menu && p != null) InkSheet(onDismissRequest = { menu = false }) {
+    if (menu && p != null) CollectionMenu(
+        player, p.name, if (p.who == "owner") "Playlist" else "By ${p.owner?.name?.ifBlank { null } ?: p.owner?.username.orEmpty()}",
+        { Mosaic(p.tracks.mapNotNull { it.cover }.distinct().take(4), 56.dp) }, "playlist:$id", p.tracks, { p.tracks }, QueueSource("playlist", id, p.name), onDismiss = { menu = false },
+    ) {
         if (p.edits && p.tracks.isNotEmpty()) InkMenuItem("Arrange songs", { menu = false; arranging = true }, icon = "move")
-        InkMenuItem("Add to queue", { menu = false; player.addToQueue(p.tracks) }, icon = "plus")
         /* Only the owner renames, shares or deletes; anyone on it can leave. */
         if (p.who == "owner") {
             InkMenuItem("Rename", { menu = false; renaming = true }, icon = "edit")
             InkMenuItem("Share", { menu = false; sharing = true }, icon = "people")
             InkMenuItem("Delete playlist", { menu = false; deleting = true }, icon = "trash", danger = true)
-        } else InkMenuItem("Leave playlist", { menu = false; leaving = true }, icon = "out", danger = true)
-        Spacer(Modifier.height(8.dp))
+        } else if (p.who == "member") InkMenuItem("Leave playlist", { menu = false; leaving = true }, icon = "out", danger = true)
     }
     if (sharing && p != null) PlaylistShareSheet(player, p, onChange = { work -> change(work = work) }) { sharing = false }
     if (renaming && p != null) {

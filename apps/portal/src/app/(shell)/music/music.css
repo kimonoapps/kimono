@@ -177,6 +177,8 @@
 .km-shelf-row .k-carousel-rail > * { width: var(--km-card); }
 .km-card { position: relative; display: grid; align-content: start; gap: 4px; scroll-snap-align: start; padding: 10px; margin: -10px; border-radius: var(--k-r-l); transition: background var(--k-t-state) var(--k-ease-settle); }
 .km-card:hover { background: var(--k-container-low); }
+/* A held album card opens its menu: no browser callout or text selection over it. */
+.km-card-holds { -webkit-touch-callout: none; user-select: none; }
 .km-card-link { display: grid; gap: 4px; min-width: 0; }
 .km-card-link:hover { text-decoration: none !important; }
 .km-card-art { width: 100%; height: auto; border-radius: var(--k-r-m); }
@@ -376,6 +378,8 @@
 .km-queue > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--k-space-2); }
 .km-queue .k-heading { font-size: 22px; }
 .km-queue-label { margin: var(--k-space-4) 0 var(--k-space-2); }
+.km-queue-next { display: flex; align-items: center; justify-content: space-between; gap: var(--k-space-3); }
+.km-queue-next .k-see-all { margin-top: var(--k-space-2); }
 .km-queue-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .km-qrow { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 4px 6px; border-radius: var(--k-r-m); transition: background var(--k-t-state); }
 .km-qrow:hover { background: color-mix(in srgb, var(--k-on-surface) 6%, transparent); }

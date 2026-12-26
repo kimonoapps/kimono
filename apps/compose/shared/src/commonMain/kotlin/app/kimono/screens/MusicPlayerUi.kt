@@ -398,6 +398,8 @@ private fun QueuePanel(player: MusicPlayer) {
         item(key = "head") {
             Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Up next", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                /* Everything after this song, gone at once (on your own: a party's queue is everyone's). */
+                if (!inParty && next.isNotEmpty()) TextButtonSmall("Clear") { player.clearQueue() }
                 /* Infinite play, as Apple Music has it: on, songs like the last carry on after the queue. */
                 if (!inParty) Toggle(player.autoplay, onClick = { player.toggleAutoplay() }) { MusicGlyph("infinity", it, 24.dp) }
             }
